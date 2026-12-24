@@ -2520,6 +2520,15 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Scan_InvalidTarget" xml:space="preserve">
     <value>无效目标：{0}</value>
   </data>
+  <data name="Scan_LinkNotFollowed" xml:space="preserve">
+    <value>联接、符号链接或装载的卷，未跟随（如需检查，请将其指定为单独的目标）</value>
+  </data>
+  <data name="Scan_LinksNotFollowedMany" xml:space="preserve">
+    <value>“{1}”下另有 {0} 个联接、符号链接或装载的卷，未跟随</value>
+  </data>
+  <data name="Scan_LinksNotFollowedOne" xml:space="preserve">
+    <value>“{1}”下另有 {0} 个联接、符号链接或装载的卷，未跟随</value>
+  </data>
   <data name="Scan_ListingFailed" xml:space="preserve">
     <value>无法列出内容：{0}</value>
   </data>

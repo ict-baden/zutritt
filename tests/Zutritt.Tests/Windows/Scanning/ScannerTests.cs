@@ -174,7 +174,35 @@ public sealed class ScannerTests
         Assert.DoesNotContain(node.Aces, a => a.Sid == BackupOperators); // Rechte des Ziels
         Assert.DoesNotContain(result.Folders, f => f.Path.StartsWith(link + "\\", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(2, result.FoldersVisited); // root und Verweis, nichts dahinter
-        Assert.Empty(result.Errors);
+        // Gespeichert mit seinen Rechten und dem Hinweis, dass dahinter nichts geprüft ist
+        Assert.True(node.PermissionsRead);
+        Assert.StartsWith("Junction, symbolischer Link oder eingehängtes Volume, nicht verfolgt", node.Error);
+        Assert.Equal(link, Assert.Single(result.Errors).Path);
+    }
+
+    [Fact]
+    public async Task Junction_ohne_eigene_Rechte_wird_genannt_Kompatibilitaets_Verknuepfung_nicht()
+    {
+        // Bisher fehlte „Volume2“ ohne ein Wort, auch wenn dahinter „Jeder: Vollzugriff“ steht
+        using var tmp = new TempFolder();
+        using var outside = new TempFolder();
+        Grant(outside.Sub("geheim"), Everyone, FileSystemRights.FullControl);
+        var link = P(tmp, "Volume2");
+        using var junction = Junction(link, outside.Path);
+        var compatibility = P(tmp, "Anwendungsdaten");
+        using var second = Junction(compatibility, outside.Path);
+        SetRawDaclNoFollow(compatibility, $"D:AI(D;;CC;;;WD)(A;;FA;;;{CurrentUserSid})");
+
+        var result = await Scan(tmp.Path);
+
+        var note = Assert.Single(result.Errors);
+        Assert.Equal((link, "Junction, symbolischer Link oder eingehängtes Volume, nicht verfolgt (zum Prüfen als eigenes Ziel angeben)"), (note.Path, note.Message));
+        Assert.DoesNotContain(result.Folders, f => f.Path == link);
+        Assert.Null(Assert.Single(result.Folders, f => f.Path == compatibility).Error);
+        var finding = Assert.Single(FindingRules.Evaluate(result), f => f.RuleId == "ZT09");
+        Assert.Equal((link, Severity.Info), (finding.Path, finding.Severity));
+        // Bis zur Tiefe 1 geprüft: Dahinter wäre auch bei einem gewöhnlichen Ordner Schluss
+        Assert.Empty((await Scan(new ScanRequest { Targets = [tmp.Path], MaxDepth = 1 })).Errors);
     }
 
     [Fact]

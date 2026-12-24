@@ -2525,6 +2525,15 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
   <data name="Scan_InvalidTarget" xml:space="preserve">
     <value>Ungültiges Ziel: {0}</value>
   </data>
+  <data name="Scan_LinkNotFollowed" xml:space="preserve">
+    <value>Junction, symbolischer Link oder eingehängtes Volume, nicht verfolgt (zum Prüfen als eigenes Ziel angeben)</value>
+  </data>
+  <data name="Scan_LinksNotFollowedMany" xml:space="preserve">
+    <value>{0} weitere Verweise (Junction, symbolischer Link oder eingehängtes Volume) unter „{1}“, nicht verfolgt</value>
+  </data>
+  <data name="Scan_LinksNotFollowedOne" xml:space="preserve">
+    <value>{0} weiterer Verweis (Junction, symbolischer Link oder eingehängtes Volume) unter „{1}“, nicht verfolgt</value>
+  </data>
   <data name="Scan_ListingFailed" xml:space="preserve">
     <value>Inhalt nicht auflistbar: {0}</value>
   </data>

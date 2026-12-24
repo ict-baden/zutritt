@@ -52,7 +52,7 @@
         <img alt="Übersicht page: result tiles for 18,734 folders checked, 41 with their own permissions, 20 people, 2 unreadable, and findings by severity; below it the form for a new scan." src="docs/assets/screenshots/overview-light.png" width="290">
       </picture>
       <br><b>Scan shares, servers and folders</b><br>
-      <code>\\server\share</code>, a whole server, local folders or all shares of this PC. Junctions are recorded but not followed.
+      <code>\\server\share</code>, a whole server, local folders or all shares of this PC. Junctions and mounted volumes are named but not followed.
     </td>
     <td width="33%" valign="top">
       <picture>

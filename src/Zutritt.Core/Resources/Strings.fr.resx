@@ -2525,6 +2525,15 @@ Les rapports déjà enregistrés sont conservés.</value>
   <data name="Scan_InvalidTarget" xml:space="preserve">
     <value>Cible non valide : {0}</value>
   </data>
+  <data name="Scan_LinkNotFollowed" xml:space="preserve">
+    <value>jonction, lien symbolique ou volume monté, non suivi (pour le vérifier, l’indiquer comme cible à part entière)</value>
+  </data>
+  <data name="Scan_LinksNotFollowedMany" xml:space="preserve">
+    <value>{0} autres jonctions, liens symboliques ou volumes montés sous « {1} », non suivis</value>
+  </data>
+  <data name="Scan_LinksNotFollowedOne" xml:space="preserve">
+    <value>{0} autre jonction, lien symbolique ou volume monté sous « {1} », non suivi</value>
+  </data>
   <data name="Scan_ListingFailed" xml:space="preserve">
     <value>Impossible d’afficher le contenu : {0}</value>
   </data>

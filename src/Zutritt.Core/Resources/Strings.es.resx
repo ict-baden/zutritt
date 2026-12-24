@@ -2525,6 +2525,15 @@ Los informes ya guardados se conservan.</value>
   <data name="Scan_InvalidTarget" xml:space="preserve">
     <value>Destino no válido: {0}</value>
   </data>
+  <data name="Scan_LinkNotFollowed" xml:space="preserve">
+    <value>unión, vínculo simbólico o volumen montado, no se ha seguido (para comprobarlo, indicarlo como destino propio)</value>
+  </data>
+  <data name="Scan_LinksNotFollowedMany" xml:space="preserve">
+    <value>{0} uniones, vínculos simbólicos o volúmenes montados más en «{1}», no se han seguido</value>
+  </data>
+  <data name="Scan_LinksNotFollowedOne" xml:space="preserve">
+    <value>{0} unión, vínculo simbólico o volumen montado más en «{1}», no se ha seguido</value>
+  </data>
   <data name="Scan_ListingFailed" xml:space="preserve">
     <value>No se puede listar el contenido: {0}</value>
   </data>

@@ -2716,6 +2716,18 @@ Reports that have already been saved are kept.</value>
     <value>Invalid target: {0}</value>
     <comment>{0} = reason</comment>
   </data>
+  <data name="Scan_LinkNotFollowed" xml:space="preserve">
+    <value>junction, symbolic link or mounted volume, not followed (add it as a target of its own to check it)</value>
+    <comment>follows “Not checked: ” (Finding_NotChecked) or “Folder only partly checked: ”</comment>
+  </data>
+  <data name="Scan_LinksNotFollowedMany" xml:space="preserve">
+    <value>{0} more junctions, symbolic links or mounted volumes under “{1}”, not followed</value>
+    <comment>{0} = number, {1} = target; more links than are named individually</comment>
+  </data>
+  <data name="Scan_LinksNotFollowedOne" xml:space="preserve">
+    <value>{0} more junction, symbolic link or mounted volume under “{1}”, not followed</value>
+    <comment>{0} = 1, {1} = target; more links than are named individually</comment>
+  </data>
   <data name="Scan_ListingFailed" xml:space="preserve">
     <value>Contents cannot be listed: {0}</value>
     <comment>{0} = reason</comment>

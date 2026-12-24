@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
 using Zutritt.Core.Platform;
 using Zutritt.Core.Resources;
@@ -58,6 +59,11 @@ internal sealed class ScanRun
     private string? _fileExpectation;
     private FolderNode? _fileInheritanceFolder;
     private InheritanceExpectation? _fileInheritance;
+
+    /// <summary>So viele nicht verfolgte Verweise je Wurzel bekommen einen eigenen Hinweis, der Rest einen gemeinsamen.</summary>
+    internal const int MaxLinkNotes = 10;
+    private int _linkNotes;
+    private string? _firstLinkBeyond;
 
     /// <param name="progressIntervalMs">Mindestabstand zwischen zwei Fortschrittsmeldungen innerhalb einer Phase.</param>
     public ScanRun(IScanPlatform platform, ScanResult result, IProgress<ScanProgress>? progress, long progressIntervalMs, CancellationToken ct)
@@ -325,6 +331,8 @@ internal sealed class ScanRun
         }
 
         // Tiefensuche mit eigenem Stapel statt Rekursion: Bäume mit Hunderten Ebenen sprengen so keinen Aufrufstapel.
+        _linkNotes = 0;
+        _firstLinkBeyond = null;
         var stack = new Stack<Pending>();
         stack.Push(new Pending(root.Path, 0, null, null, shareUnc, IsLink: false, Expected: null, root.InDfsRoot));
         while (stack.Count > 0)
@@ -332,6 +340,25 @@ internal sealed class ScanRun
             _ct.ThrowIfCancellationRequested();
             VisitDirectory(stack.Pop(), stack);
         }
+        if (_firstLinkBeyond is not null)
+        {
+            int more = _linkNotes - MaxLinkNotes;
+            AddError(_firstLinkBeyond, Texts.Format(Texts.Plural(more, Strings.Scan_LinksNotFollowedOne, Strings.Scan_LinksNotFollowedMany), more, root.Path));
+        }
+    }
+
+    /// <summary>
+    /// Was hinter einem nicht verfolgten Verweis liegt, ist nicht geprüft – das muss dastehen (ZT09), am Pfad des Verweises: So
+    /// weiß auch der Vergleich, dass dort nichts „behoben“ ist. Ist der Verweis selbst gespeichert (eigene Rechte), trägt er
+    /// den Hinweis, sonst steht er nur in der Fehlerliste.
+    /// </summary>
+    private void NoteLink(FolderNode node, bool stored)
+    {
+        // Schon als nicht lesbar gemeldet, oder eine Kompatibilitäts-Verknüpfung von Windows, die nur auf einen Ordner daneben zeigt
+        if (node.Error is not null || FindingRules.IsCompatibilityLinkDeny(node, SidCatalog.Everyone)) return;
+        if (stored) node.Error = Strings.Scan_LinkNotFollowed;
+        else if (++_linkNotes <= MaxLinkNotes) AddError(node.Path, Strings.Scan_LinkNotFollowed);
+        else _firstLinkBeyond ??= node.Path;
     }
 
     private string? RootShareUnc(Root root)
@@ -355,10 +382,12 @@ internal sealed class ScanRun
 
     private void VisitDirectory(Pending item, Stack<Pending> stack)
     {
-        // Verknüpfungen (Junctions, symbolische Links) nicht verfolgen: Schleifen und doppelt gezählte Bäume vermeiden.
+        // Verknüpfungen (Junctions, symbolische Links, eingehängte Volumes) nicht verfolgen, nur nennen (NoteLink): Schleifen und
+        // doppelt gezählte Bäume vermeiden, ein Volume lässt sich über das Netz nicht sicher von einer Junction unterscheiden.
         // Die Wurzel aber schon, falls sie selbst eine ist – sie wurde ausdrücklich als Ziel genannt.
         bool isRoot = item.Depth == 0;
-        bool descend = (isRoot || !item.IsLink) && (_request.MaxDepth is not int max || item.Depth < max);
+        bool withinDepth = _request.MaxDepth is not int max || item.Depth < max;
+        bool descend = (isRoot || !item.IsLink) && withinDepth;
 
         // Die Wurzel liest ihren Elternordner bei Bedarf selbst, alle anderen bekommen ihn mit.
         var node = _platform.ReadSecurity(item.Path, item.Depth, isFile: false, followLinks: isRoot, item.ParentDescriptor,
@@ -373,6 +402,8 @@ internal sealed class ScanRun
         bool store = item.Depth == 0 || node.Error is not null || node.InheritanceBroken || node.HasExplicitAces
                      || item.ParentSignature is null || signature != item.ParentSignature || node.InheritanceDiffers;
         if (store) _result.Folders.Add(node);
+        // An der Tiefengrenze ginge es auch bei einem gewöhnlichen Ordner nicht weiter
+        if (item.IsLink && !isRoot && withinDepth) NoteLink(node, store);
 
         if (descend)
         {

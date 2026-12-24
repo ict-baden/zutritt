@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Identity;
 using Zutritt.Tests.Analysis;
 using Zutritt.Core.Model;
@@ -174,10 +175,46 @@ public sealed class FakePlatformTests
         Assert.Equal([@"\\FS01\Labor"], platform.DfsQueries);
     }
 
+    [Fact]
+    public async Task Nicht_verfolgte_Verweise_stehen_einzeln_da_der_Rest_als_Zahl()
+    {
+        var platform = new FakeScanPlatform().Folder(@"D:\Daten").Folder(@"D:\Andere").Folder(@"D:\Andere\Link", link: true);
+        for (int i = 1; i <= 13; i++) platform.Folder($@"D:\Daten\L{i:00}", link: true).Folder($@"D:\Daten\L{i:00}\Dahinter", explicitAce: true);
+        platform.Folder(@"D:\Daten\L99", explicitAce: true, link: true); // eigene Rechte: steht als Ordner im Ergebnis
+
+        var scan = await new Scanner(platform, (_, _) => { }, FindingRules.Evaluate).RunAsync(new ScanRequest { Targets = [@"D:\Daten", @"D:\Andere"] });
+
+        Assert.Equal([.. Enumerable.Range(1, 11).Select(i => $@"D:\Daten\L{i:00}"), @"D:\Daten\L99", @"D:\Andere\Link"],
+            scan.Errors.Select(e => e.Path).OrderBy(p => p.StartsWith(@"D:\Andere", StringComparison.Ordinal)).ThenBy(p => p, StringComparer.Ordinal));
+        Assert.Equal(@"3 weitere Verweise (Junction, symbolischer Link oder eingehängtes Volume) unter „D:\Daten“, nicht verfolgt",
+            scan.Errors.Single(e => e.Path == @"D:\Daten\L11").Message);
+        Assert.DoesNotContain(scan.Folders, f => f.Path.EndsWith("Dahinter", StringComparison.Ordinal));
+        var zt09 = scan.Findings.Where(f => f.RuleId == "ZT09").ToList();
+        Assert.Equal(13, zt09.Count);
+        Assert.StartsWith("Nicht geprüft: Junction, symbolischer Link oder eingehängtes Volume, nicht verfolgt", zt09.Single(f => f.Path.EndsWith("L01", StringComparison.Ordinal)).Message);
+        Assert.StartsWith("Ordner nur teilweise geprüft: Junction, ", zt09.Single(f => f.Path.EndsWith("L99", StringComparison.Ordinal)).Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // Verweis mit eigenen Rechten
+    public async Task Hinter_einem_neuen_Verweis_ist_nichts_behoben(bool ownRights)
+    {
+        static Task<ScanResult> Run(FakeScanPlatform p) => new Scanner(p, (_, _) => { }, FindingRules.Evaluate).RunAsync(new ScanRequest { Targets = [@"D:\Daten"] });
+        // „Archiv“ ist auf ein eigenes Volume umgezogen und jetzt eingehängt; „Alt“ ist wirklich ohne eigene Rechte
+        var older = await Run(new FakeScanPlatform().Folder(@"D:\Daten").Folder(@"D:\Daten\Archiv").Folder(@"D:\Daten\Archiv\A", explicitAce: true)
+            .Folder(@"D:\Daten\Alt", explicitAce: true));
+        var newer = await Run(new FakeScanPlatform().Folder(@"D:\Daten").Folder(@"D:\Daten\Archiv", explicitAce: ownRights, link: true).Folder(@"D:\Daten\Alt"));
+
+        var c = ScanComparer.Compare(older, newer);
+        Assert.Equal([@"D:\Daten\Archiv\A"], c.UncheckedFolders);
+        Assert.Equal([@"D:\Daten\Alt"], c.FoldersRemoved);
+    }
+
     /// <summary>Plattform im Speicher: Ordner mit Rechten und Fehlern, auf Wunsch Freigaben und DFS-Ziele.</summary>
     private sealed class FakeScanPlatform : IScanPlatform
     {
-        private readonly Dictionary<string, (bool ExplicitAce, string? ListError)> _folders = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, (bool ExplicitAce, string? ListError, bool Link)> _folders = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ShareInfo> _shares = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, DfsTarget> _dfs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -207,9 +244,9 @@ public sealed class FakePlatformTests
         public ManualResetEventSlim? HangOnShares { get; init; }
         public int ResolversCreated { get; private set; }
 
-        public FakeScanPlatform Folder(string path, bool explicitAce = false, string? listError = null)
+        public FakeScanPlatform Folder(string path, bool explicitAce = false, string? listError = null, bool link = false)
         {
-            _folders[path] = (explicitAce, listError);
+            _folders[path] = (explicitAce, listError, link);
             return this;
         }
 
@@ -273,9 +310,9 @@ public sealed class FakePlatformTests
 
         public string? ListDirectory(string directory, List<DirEntry> entries)
         {
-            foreach (var path in _folders.Keys)
+            foreach (var (path, folder) in _folders)
                 if (WindowsPath.Parent(path) is { } parent && parent.Equals(directory, StringComparison.OrdinalIgnoreCase))
-                    entries.Add(new DirEntry(WindowsPath.LastSegment(path), IsDirectory: true, IsLink: false));
+                    entries.Add(new DirEntry(WindowsPath.LastSegment(path), IsDirectory: true, folder.Link));
             return _folders.TryGetValue(directory, out var f) ? f.ListError : null;
         }
     }
