@@ -537,12 +537,20 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>The comparison failed</value>
   </data>
+  <data name="Cmp_GroupsIncompleteMany" xml:space="preserve">
+    <value>The members of {0} groups could not be read completely in either run. Only the members that were read are compared: changes through these groups may be missing, or may appear only because different members could be read.</value>
+    <comment>{0} = number of groups</comment>
+  </data>
+  <data name="Cmp_GroupsIncompleteOne" xml:space="preserve">
+    <value>The members of {0} group could not be read completely in either run. Only the members that were read are compared: changes through it may be missing, or may appear only because different members could be read.</value>
+    <comment>{0} = 1</comment>
+  </data>
   <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
-    <value>The members of {0} groups could be read in only one of the runs – access through them is not compared.</value>
+    <value>The members of {0} groups could be read completely in only one of the runs – access through them is not compared.</value>
     <comment>{0} = number of groups</comment>
   </data>
   <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
-    <value>The members of {0} group could be read in only one of the runs – access through it is not compared.</value>
+    <value>The members of {0} group could be read completely in only one of the runs – access through it is not compared.</value>
     <comment>{0} = 1</comment>
   </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">

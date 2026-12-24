@@ -28,6 +28,8 @@ public static class ComparisonNotes
             notes.Add(Count(comparison.NewFindingsNotCheckedBefore, Strings.Cmp_NotCheckedBeforeOne, Strings.Cmp_NotCheckedBeforeMany));
         if (comparison.GroupsNotCompared.Count > 0)
             notes.Add(Count(comparison.GroupsNotCompared.Count, Strings.Cmp_GroupsNotComparedOne, Strings.Cmp_GroupsNotComparedMany));
+        if (comparison.GroupsIncomplete.Count > 0)
+            notes.Add(Count(comparison.GroupsIncomplete.Count, Strings.Cmp_GroupsIncompleteOne, Strings.Cmp_GroupsIncompleteMany));
         return notes;
     }
 

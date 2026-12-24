@@ -511,11 +511,17 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Cmp_Failed" xml:space="preserve">
     <value>La comparaison a échoué</value>
   </data>
+  <data name="Cmp_GroupsIncompleteMany" xml:space="preserve">
+    <value>Les membres de {0} groupes n’ont pu être lus entièrement dans aucune des analyses. Seuls les membres lus sont comparés : des modifications passant par ces groupes peuvent manquer, ou n’apparaître que parce que les membres lisibles n’étaient pas les mêmes.</value>
+  </data>
+  <data name="Cmp_GroupsIncompleteOne" xml:space="preserve">
+    <value>Les membres de {0} groupe n’ont pu être lus entièrement dans aucune des analyses. Seuls les membres lus sont comparés : des modifications passant par ce groupe peuvent manquer, ou n’apparaître que parce que les membres lisibles n’étaient pas les mêmes.</value>
+  </data>
   <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
-    <value>Les membres de {0} groupes n’ont pu être lus que dans une des analyses – les droits obtenus par ces groupes ne sont pas comparés.</value>
+    <value>Les membres de {0} groupes n’ont pu être lus entièrement que dans une des analyses – les droits obtenus par ces groupes ne sont pas comparés.</value>
   </data>
   <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
-    <value>Les membres de {0} groupe n’ont pu être lus que dans une des analyses – les droits obtenus par ce groupe ne sont pas comparés.</value>
+    <value>Les membres de {0} groupe n’ont pu être lus entièrement que dans une des analyses – les droits obtenus par ce groupe ne sont pas comparés.</value>
   </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (hérité)</value>

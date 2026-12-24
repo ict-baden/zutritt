@@ -504,11 +504,17 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Cmp_Failed" xml:space="preserve">
     <value>比较失败</value>
   </data>
+  <data name="Cmp_GroupsIncompleteMany" xml:space="preserve">
+    <value>有 {0} 个组的成员在两次扫描中都无法完整读取。只比较了已读取的成员：通过这些组产生的更改可能缺失，也可能只是因为两次可读取的成员不同而出现。</value>
+  </data>
+  <data name="Cmp_GroupsIncompleteOne" xml:space="preserve">
+    <value>有 {0} 个组的成员在两次扫描中都无法完整读取。只比较了已读取的成员：通过该组产生的更改可能缺失，也可能只是因为两次可读取的成员不同而出现。</value>
+  </data>
   <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
-    <value>有 {0} 个组的成员只在其中一次扫描中可读——通过这些组获得的权限未作比较。</value>
+    <value>有 {0} 个组的成员只在其中一次扫描中可完整读取——通过这些组获得的权限未作比较。</value>
   </data>
   <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
-    <value>有 {0} 个组的成员只在其中一次扫描中可读——通过该组获得的权限未作比较。</value>
+    <value>有 {0} 个组的成员只在其中一次扫描中可完整读取——通过该组获得的权限未作比较。</value>
   </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value>（继承）</value>

@@ -511,11 +511,17 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>La comparación ha fallado</value>
   </data>
+  <data name="Cmp_GroupsIncompleteMany" xml:space="preserve">
+    <value>Los miembros de {0} grupos no se pudieron leer por completo en ninguno de los análisis. Solo se comparan los miembros leídos: puede que falten cambios a través de estos grupos, o que aparezcan solo porque no se pudieron leer los mismos miembros.</value>
+  </data>
+  <data name="Cmp_GroupsIncompleteOne" xml:space="preserve">
+    <value>Los miembros de {0} grupo no se pudieron leer por completo en ninguno de los análisis. Solo se comparan los miembros leídos: puede que falten cambios a través de este grupo, o que aparezcan solo porque no se pudieron leer los mismos miembros.</value>
+  </data>
   <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
-    <value>Los miembros de {0} grupos solo se pudieron leer en uno de los análisis; los permisos a través de ellos no se comparan.</value>
+    <value>Los miembros de {0} grupos solo se pudieron leer por completo en uno de los análisis; los permisos a través de ellos no se comparan.</value>
   </data>
   <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
-    <value>Los miembros de {0} grupo solo se pudieron leer en uno de los análisis; los permisos a través de él no se comparan.</value>
+    <value>Los miembros de {0} grupo solo se pudieron leer por completo en uno de los análisis; los permisos a través de él no se comparan.</value>
   </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (heredado)</value>

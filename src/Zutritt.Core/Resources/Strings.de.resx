@@ -509,11 +509,17 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>Der Vergleich ist fehlgeschlagen</value>
   </data>
+  <data name="Cmp_GroupsIncompleteMany" xml:space="preserve">
+    <value>Die Mitglieder von {0} Gruppen waren in keinem der Läufe vollständig lesbar. Verglichen sind nur die gelesenen: Änderungen über sie können fehlen oder nur daher kommen, dass nicht dieselben Mitglieder lesbar waren.</value>
+  </data>
+  <data name="Cmp_GroupsIncompleteOne" xml:space="preserve">
+    <value>Die Mitglieder von {0} Gruppe waren in keinem der Läufe vollständig lesbar. Verglichen sind nur die gelesenen: Änderungen über sie können fehlen oder nur daher kommen, dass nicht dieselben Mitglieder lesbar waren.</value>
+  </data>
   <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
-    <value>Die Mitglieder von {0} Gruppen waren nur in einem der Läufe lesbar – Rechte über sie sind nicht verglichen.</value>
+    <value>Die Mitglieder von {0} Gruppen waren nur in einem der Läufe vollständig lesbar – Rechte über sie sind nicht verglichen.</value>
   </data>
   <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
-    <value>Die Mitglieder von {0} Gruppe waren nur in einem der Läufe lesbar – Rechte über sie sind nicht verglichen.</value>
+    <value>Die Mitglieder von {0} Gruppe waren nur in einem der Läufe vollständig lesbar – Rechte über sie sind nicht verglichen.</value>
   </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (geerbt)</value>

@@ -26,8 +26,10 @@ public static class ScanComparer
     /// nächsthöheren gespeicherten Ordner erbt – sonst sähe jede neue Ausnahme so aus, als hätten alle Personen
     /// dort gerade erst Zugriff bekommen. Hat einer der Läufe keine Gruppen aufgelöst, werden die effektiven Rechte
     /// auf beiden Seiten ohne Gruppenmitgliedschaften verglichen (direkte Einträge, Jeder, Authentifizierte Benutzer).
-    /// Ebenso zählt eine einzelne Gruppe nicht, deren Mitglieder in einem der Läufe nicht lesbar waren.</item>
-    /// <item>Mitgliedschaften nur für Gruppen, deren Mitglieder in beiden Läufen bekannt sind.</item>
+    /// Ebenso zählt eine einzelne Gruppe nicht, deren Mitglieder nur in einem der Läufe vollständig lesbar waren
+    /// (<see cref="ComparisonResult.GroupsNotCompared"/>).</item>
+    /// <item>Mitgliedschaften für alle anderen Gruppen. Waren die Mitglieder in keinem der Läufe vollständig lesbar, zählen die
+    /// gelesenen – lieber eine Änderung zu viel als eine verschweigen (<see cref="ComparisonResult.GroupsIncomplete"/>).</item>
     /// <item>Haben die Läufe einen anderen Umfang (Dateien, Tiefe, administrative Freigaben, Gruppen, Ebene für ZT06), wird nur
     /// der gemeinsame Umfang verglichen (<see cref="ScanScope.Restrict"/>); <see cref="ComparisonResult.ScopeDifferences"/>
     /// nennt die Unterschiede, damit Oberfläche und Berichte darauf hinweisen.</item>
@@ -52,6 +54,7 @@ public static class ScanComparer
         CompareFolders(older, newer, oldFolders, newFolders, newReach, result);
         CompareShares(older, newer, oldReach, newReach, result);
         CompareFindings(older, newer, oldReach, newReach, result);
+        FindUnreadGroups(older, newer, result);
         CompareAccess(older, newer, oldFolders, newFolders, result);
         CompareMemberships(older, newer, result);
         return result;
@@ -227,11 +230,10 @@ public static class ScanComparer
         // Hat ein Lauf keine Gruppen aufgelöst, fehlen dort alle Mitgliedschaften. Dann zählen auf beiden Seiten nur
         // direkte Einträge, Jeder und Authentifizierte Benutzer – sonst sähe jedes Gruppenrecht neu vergeben aus.
         bool membership = older.Request.ResolveGroups && newer.Request.ResolveGroups;
-        // Dasselbe im Kleinen: Waren die Mitglieder einer Gruppe in einem Lauf nicht lesbar, zählt sie auf keiner Seite
-        var unreadable = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.MembersUnknown)
-            .Select(p => p.Sid).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var oldCtx = new AccessContext(older, membership, unreadable);
-        var newCtx = new AccessContext(newer, membership, unreadable);
+        // Dasselbe im Kleinen: Kennt nur ein Lauf alle Mitglieder einer Gruppe, zählt sie auf keiner Seite
+        var notCompared = result.GroupsNotCompared.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var oldCtx = new AccessContext(older, membership, notCompared);
+        var newCtx = new AccessContext(newer, membership, notCompared);
 
         var people = older.Principals.Values.Concat(newer.Principals.Values)
             .Where(p => p.Kind == PrincipalKind.Benutzer)
@@ -394,17 +396,37 @@ public static class ScanComparer
 
     // ---------- Mitgliedschaften ----------
 
+    /// <summary>
+    /// Gruppen, deren Mitglieder nicht (vollständig) bekannt sind. „Unbekannt“ heißt nicht „keine gelesen“: Bei einem Lauf über
+    /// mehrere Server stehen an einer VORDEFINIERT-Gruppe die Mitglieder der Server, die geantwortet haben.
+    /// </summary>
+    private static void FindUnreadGroups(ScanResult older, ScanResult newer, ComparisonResult result)
+    {
+        // Ohne Gruppenauflösung ist jede Gruppe unbekannt – das nennt schon der Umfang
+        if (!older.Request.ResolveGroups || !newer.Request.ResolveGroups) return;
+
+        foreach (var group in newer.Principals.Values.Concat(older.Principals.Values.Where(p => !newer.Principals.ContainsKey(p.Sid)))
+                     .Where(IsGroup).OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase))
+        {
+            // Kommt die Gruppe nur in einem Lauf vor, stand sie im anderen an keinem Ordner: Das ist kein fehlendes Wissen
+            bool? before = older.Principals.TryGetValue(group.Sid, out var o) ? o.MembersUnknown : null;
+            bool? after = newer.Principals.TryGetValue(group.Sid, out var n) ? n.MembersUnknown : null;
+            if (before != true && after != true) continue;
+            (before == false || after == false ? result.GroupsNotCompared : result.GroupsIncomplete).Add(group.Sid);
+        }
+    }
+
     private static void CompareMemberships(ScanResult older, ScanResult newer, ComparisonResult result)
     {
         // Ohne Gruppenauflösung sind alle Mitgliederlisten leer – das wäre kein echter Austritt
         if (!older.Request.ResolveGroups || !newer.Request.ResolveGroups) return;
 
+        var notCompared = result.GroupsNotCompared.ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var oldGroup in older.Principals.Values.OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase))
         {
             if (!newer.Principals.TryGetValue(oldGroup.Sid, out var newGroup)) continue;
             if (!IsGroup(oldGroup) || !IsGroup(newGroup)) continue;
-            if (oldGroup.MembersUnknown != newGroup.MembersUnknown) result.GroupsNotCompared.Add(newGroup.Sid);
-            if (oldGroup.MembersUnknown || newGroup.MembersUnknown) continue;
+            if (notCompared.Contains(newGroup.Sid)) continue;
 
             var before = new HashSet<string>(oldGroup.Members, StringComparer.OrdinalIgnoreCase);
             var after = new HashSet<string>(newGroup.Members, StringComparer.OrdinalIgnoreCase);

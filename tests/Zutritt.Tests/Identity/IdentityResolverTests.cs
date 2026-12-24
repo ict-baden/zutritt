@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Identity;
 using Zutritt.Core.Model;
 using Zutritt.Tests.TestSupport;
@@ -851,6 +852,36 @@ public class IdentityResolverTests
         Assert.Equal([WellKnownSids.AuthenticatedUsers], scan.Principals[WellKnownSids.BuiltinUsers].Members);
         Assert.True(scan.Principals[WellKnownSids.BuiltinUsers].MembersUnknown);
         Assert.Contains(scan.Errors, e => e.Path == @"\\FS03");
+    }
+
+    [Fact]
+    public void Vergleich_nennt_neuen_lokalen_Administrator_auch_wenn_ein_anderer_Server_seine_Konten_nie_hergibt()
+    {
+        static ScanResult Run(bool maxIsAdmin)
+        {
+            var accounts = new FakeDirectory().AddMember(WellKnownSids.BuiltinAdministrators, Dom + "-2002");
+            if (maxIsAdmin) accounts.AddMember(WellKnownSids.BuiltinAdministrators, Max);
+            var fs01 = new FakeMachineDirectory("FS01", Fs01, accounts);
+            var nas = new FakeMachineDirectory("NAS", Fs02) { Unreachable = true };
+            var scan = new ScanResult { Request = new ScanRequest { Targets = [@"\\FS01\A", @"\\NAS\B"] } };
+            foreach (var path in new[] { @"\\FS01\A", @"\\NAS\B" })
+            {
+                var folder = Scans.Folder(path, WellKnownSids.BuiltinAdministrators);
+                folder.Aces.Add(new AceEntry { Sid = WellKnownSids.BuiltinAdministrators, Rights = FileRights.FullControl });
+                folder.Aces.Add(new AceEntry { Sid = Max, Rights = FileRights.Read });
+                scan.Folders.Add(folder);
+            }
+            var lookup = new FakeLookup().Map(Max, "LAB", "max", PrincipalKind.Benutzer).Map(Dom + "-2002", "LAB", "erika", PrincipalKind.Benutzer);
+            MachineAware(lookup, null, fs01, nas).ResolveAll(scan, expandGroups: true);
+            Assert.True(scan.Principals[WellKnownSids.BuiltinAdministrators].MembersUnknown);
+            return scan;
+        }
+
+        var c = ScanComparer.Compare(Run(maxIsAdmin: false), Run(maxIsAdmin: true));
+        Assert.Equal([(@"\\FS01\A", Max, AccessLevel.Lesen, AccessLevel.Vollzugriff), (@"\\NAS\B", Max, AccessLevel.Lesen, AccessLevel.Vollzugriff)],
+            c.AccessChanges.Select(a => (a.Path, a.Sid, a.Before, a.After)));
+        Assert.Equal([new MembershipChange(WellKnownSids.BuiltinAdministrators, Max, ChangeKind.Hinzugefuegt)], c.MembershipChanges);
+        Assert.Contains("in keinem der Läufe vollständig lesbar", Assert.Single(ComparisonNotes.Of(c)));
     }
 
     [Fact]

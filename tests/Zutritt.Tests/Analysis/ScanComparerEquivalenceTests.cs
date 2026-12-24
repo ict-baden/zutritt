@@ -53,9 +53,9 @@ public sealed class ScanComparerEquivalenceTests
     private static List<string> BruteForce(ScanResult older, ScanResult newer)
     {
         bool membership = older.Request.ResolveGroups && newer.Request.ResolveGroups;
-        // Gruppen, deren Mitglieder ein Lauf nicht kennt, zählen auf beiden Seiten nicht
-        var unreadable = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.MembersUnknown).Select(p => p.Sid)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // Gruppen, deren Mitglieder nur ein Lauf vollständig kennt, zählen auf beiden Seiten nicht; sonst zählen die gelesenen
+        var unreadable = older.Principals.Values.Join(newer.Principals.Values, p => p.Sid, p => p.Sid, (a, b) => (a.Sid, Differs: a.MembersUnknown != b.MembersUnknown),
+            StringComparer.OrdinalIgnoreCase).Where(g => g.Differs).Select(g => g.Sid).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var oldCtx = new AccessContext(older, membership, unreadable);
         var newCtx = new AccessContext(newer, membership, unreadable);
         var people = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.Kind == PrincipalKind.Benutzer)
@@ -102,6 +102,8 @@ public sealed class ScanComparerEquivalenceTests
             // Mitglieder auch Gruppen – Zyklen ausdrücklich erlaubt
             var members = Users.Concat(Groups).Where(_ => random.Next(4) == 0).ToArray();
             b.Group(g, $@"T\g{g[^4..]}", members);
+            // Unvollständig gelesen: einmal ohne, einmal mit einem Teil der Mitglieder
+            if (random.Next(5) == 0) Unread(b.Scan.Principals[g], random);
         }
         b.WithShare(RandomSharePermissions(random));
         // Lokale Ordner in jedem zweiten Lauf unter zwei Freigaben, eine davon erst ab D:\Lokal\X
@@ -122,6 +124,13 @@ public sealed class ScanComparerEquivalenceTests
             b.Scan.Folders.Add(node);
         }
         return b.Scan;
+    }
+
+    private static void Unread(Principal group, Random random)
+    {
+        group.MembersUnknown = true;
+        if (random.Next(2) == 0) group.Members.Clear();
+        else group.Members.RemoveAll(_ => random.Next(3) == 0);
     }
 
     private static ShareAce[] RandomSharePermissions(Random random) =>
@@ -170,9 +179,14 @@ public sealed class ScanComparerEquivalenceTests
         foreach (var p in source.Principals.Values)
         {
             if (p.Kind == PrincipalKind.Benutzer && random.Next(10) == 0) continue; // Konto fehlt im neuen Lauf
-            var copy = new Principal { Sid = p.Sid, Name = p.Name, Kind = p.Kind };
-            copy.MembersUnknown = p.Kind == PrincipalKind.Gruppe && random.Next(8) == 0;
-            if (!copy.MembersUnknown) copy.Members.AddRange(p.Members);
+            if (p.Kind == PrincipalKind.Gruppe && random.Next(20) == 0) continue; // Gruppe kommt im neuen Lauf nicht vor
+            var copy = new Principal { Sid = p.Sid, Name = p.Name, Kind = p.Kind, MembersUnknown = p.MembersUnknown };
+            copy.Members.AddRange(p.Members);
+            if (p.Kind == PrincipalKind.Gruppe && random.Next(8) == 0)
+            {
+                if (random.Next(2) == 0) copy.MembersUnknown = false;
+                else Unread(copy, random);
+            }
             if (p.Kind == PrincipalKind.Gruppe && random.Next(3) == 0)
             {
                 var someone = Pick(random, Users);
@@ -184,7 +198,7 @@ public sealed class ScanComparerEquivalenceTests
         {
             var neu = Sid(2100 + random.Next(5));
             scan.Principals[neu] = new Principal { Sid = neu, Name = @"T\neu", Kind = PrincipalKind.Benutzer };
-            scan.Principals[Pick(random, Groups)].Members.Add(neu);
+            if (scan.Principals.TryGetValue(Pick(random, Groups), out var group)) group.Members.Add(neu);
         }
 
         foreach (var share in source.Shares)

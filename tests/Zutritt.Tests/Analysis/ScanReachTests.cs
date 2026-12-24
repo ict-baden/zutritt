@@ -304,8 +304,66 @@ public sealed class ScanReachTests
         // Echte Änderungen an anderer Stelle bleiben sichtbar
         Assert.Equal([new AccessChange(Share, Sid(1108), AccessLevel.Lesen, AccessLevel.Aendern)], c.AccessChanges);
         Assert.Equal([Sid(2000)], c.GroupsNotCompared);
-        Assert.Equal("Die Mitglieder von 1 Gruppe waren nur in einem der Läufe lesbar – Rechte über sie sind nicht verglichen.",
+        Assert.Equal("Die Mitglieder von 1 Gruppe waren nur in einem der Läufe vollständig lesbar – Rechte über sie sind nicht verglichen.",
             Assert.Single(ComparisonNotes.Of(c)));
+    }
+
+    private const string IncompleteNote = "Die Mitglieder von 1 Gruppe waren in keinem der Läufe vollständig lesbar. Verglichen sind nur die gelesenen: "
+        + "Änderungen über sie können fehlen oder nur daher kommen, dass nicht dieselben Mitglieder lesbar waren.";
+
+    /// <summary>
+    /// VORDEFINIERT\Administratoren eines Laufs über mehrere Server, von denen einer seine Konten nie hergibt: Bekannt sind nur die
+    /// Mitglieder der anderen. <paramref name="right"/> null = kein Eintrag, die Gruppe kommt im Lauf dann gar nicht vor.
+    /// </summary>
+    private static ScanBuilder PartlyRead(FileRights? right, params string[] members)
+    {
+        var b = new ScanBuilder().User(Max, @"T\max").User(Sid(1108), @"T\eva");
+        var node = b.Folder("", 0, Allow(Max, S.Read), Allow(Sid(1108), S.Read));
+        if (right is not { } rights) return b;
+        node.Aces.Add(Allow(S.Administrators, rights));
+        b.Group(S.Administrators, @"VORDEFINIERT\Administratoren", members).Scan.Principals[S.Administrators].MembersUnknown = true;
+        return b;
+    }
+
+    [Theory]
+    [InlineData(false)] // von den lesbaren Servern hatte vorher keiner ein Mitglied
+    [InlineData(true)]
+    public void Neues_Mitglied_einer_nur_teilweise_gelesenen_Gruppe_steht_im_Vergleich(bool others)
+    {
+        string[] before = others ? [Sid(1108)] : [];
+        var c = Compare(PartlyRead(S.Full, before), PartlyRead(S.Full, [.. before, Max]));
+        Assert.Equal([new AccessChange(Share, Max, AccessLevel.Lesen, AccessLevel.Vollzugriff)], c.AccessChanges);
+        Assert.Equal([new MembershipChange(S.Administrators, Max, ChangeKind.Hinzugefuegt)], c.MembershipChanges);
+        Assert.True(c.HasChanges);
+        // Vollständig ist das nicht – das steht dabei
+        Assert.Empty(c.GroupsNotCompared);
+        Assert.Equal([S.Administrators], c.GroupsIncomplete);
+        Assert.Equal(IncompleteNote, Assert.Single(ComparisonNotes.Of(c)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // die Gruppe steht erst seit dem neueren Lauf am Ordner
+    public void Neues_Recht_einer_nur_teilweise_gelesenen_Gruppe_steht_im_Vergleich(bool knownBefore)
+    {
+        var c = Compare(PartlyRead(knownBefore ? S.Read : null, Max), PartlyRead(S.Modify, Max));
+        Assert.Equal([new AccessChange(Share, Max, AccessLevel.Lesen, AccessLevel.Aendern)], c.AccessChanges);
+        Assert.Empty(c.MembershipChanges);
+        Assert.Equal([S.Administrators], c.GroupsIncomplete);
+        Assert.Equal(IncompleteNote, Assert.Single(ComparisonNotes.Of(c)));
+    }
+
+    [Fact]
+    public void Nie_lesbare_Gruppe_ergibt_nur_den_Hinweis_ohne_Gruppenaufloesung_keinen()
+    {
+        var c = Compare(PartlyRead(S.Full), PartlyRead(S.Full));
+        Assert.False(c.HasChanges);
+        Assert.Equal(IncompleteNote, Assert.Single(ComparisonNotes.Of(c)));
+
+        // Ohne Auflösung bestellt: Dann ist jede Gruppe „unbekannt“, das sagt schon der Lauf
+        ScanBuilder[] runs = [PartlyRead(S.Full), PartlyRead(S.Full)];
+        foreach (var run in runs) run.Scan.Request = run.Scan.Request with { ResolveGroups = false };
+        Assert.Empty(ComparisonNotes.Of(Compare(runs[0], runs[1])));
     }
 
     // ---------- Ausgabe ----------

@@ -61,10 +61,15 @@ public sealed class ComparisonResult
     /// <summary>So viele der <see cref="NewFindings"/> liegen dort, wo der ältere Lauf nichts prüfen konnte – sie können älter sein.</summary>
     public int NewFindingsNotCheckedBefore { get; set; }
     /// <summary>
-    /// Gruppen (SIDs), deren Mitglieder nur in einem der Läufe lesbar waren. Rechte über sie sind nicht verglichen: Sonst sähe es
-    /// aus, als hätten alle Mitglieder ihren Zugriff verloren oder gerade bekommen.
+    /// Gruppen (SIDs), deren Mitglieder nur in einem der Läufe vollständig lesbar waren. Rechte über sie sind nicht verglichen:
+    /// Sonst sähe es aus, als hätten Mitglieder ihren Zugriff verloren oder gerade bekommen.
     /// </summary>
     public List<string> GroupsNotCompared { get; } = [];
+    /// <summary>
+    /// Gruppen (SIDs), deren Mitglieder in keinem der Läufe vollständig lesbar waren (etwa VORDEFINIERT\Administratoren mehrerer
+    /// Server, von denen einer seine Konten nie hergibt). Verglichen sind nur die gelesenen Mitglieder.
+    /// </summary>
+    public List<string> GroupsIncomplete { get; } = [];
     /// <summary>Wer irgendwo mehr bzw. weniger darf als vorher (effektiv, nach Gruppenauflösung).</summary>
     public List<AccessChange> AccessChanges { get; } = [];
     /// <summary>Gruppenmitgliedschaften, die dazugekommen oder weggefallen sind.</summary>
