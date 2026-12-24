@@ -239,7 +239,7 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 **When it fires.**
 
 - The permissions of a folder or file could not be read (*Berechtigungen nicht lesbar*), its contents could not be listed (*Inhalt nicht auflistbar*), or its ACL contains entry types Zutritt cannot evaluate (*nicht vollständig auswertbar*).
-- A junction, symbolic link or mounted volume below a target was not followed: What lies behind it has not been checked unless it is a target of its own. More than ten of them under one target share one finding with their number.
+- A junction, symbolic link or mounted volume below a target was not followed: What lies behind it has not been checked unless it is a target of its own. Up to ten per target get a finding of their own, the rest share one with their number.
 - A target is unreachable or invalid, a server's list of shares is unreadable, or a server has no disk shares.
 - A problem that is not tied to a folder: an unreachable domain or account database, another domain whose accounts could not be verified, or a group nested deeper than 20 levels. The “path” of the finding is then the server, domain, domain SID or group, and the message starts with *Nicht geprüft:*.
 
