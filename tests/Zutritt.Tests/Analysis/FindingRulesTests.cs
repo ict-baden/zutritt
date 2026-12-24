@@ -139,11 +139,29 @@ public sealed class FindingRulesTests
     }
 
     [Fact]
+    public void Lesen_und_Loeschen_fuer_eine_breite_Gruppe_ist_ZT01()
+    {
+        var u = Sid(2001);
+        var b = new ScanBuilder().User(u, @"T\u");
+        b.Folder("", 0, Allow(S.Everyone, Read | FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles), Allow(u, FileRights.Delete));
+        var findings = FindingRules.Evaluate(b.Scan);
+        Assert.Equal(["ZT01", "ZT03"], findings.Select(f => f.RuleId));
+        Assert.Equal("„Jeder“ hat „Lesen, Löschen, Unterordner und Dateien löschen“ – praktisch jede angemeldete Person darf hier löschen.", findings[0].Message);
+        // Nur Löschen: bisher „Kein Zugriff“ und ohne Befund
+        Assert.Equal(@"„T\u“ hat „Löschen“ direkt als Person statt über eine Gruppe.", findings[1].Message);
+        Assert.Equal(AccessLevel.Aendern, Assert.Single(EffectiveAccess.PeopleForFolder(b.Scan, b.Scan.Folders[0]), g => g.Sid == u).Effective);
+    }
+
+    [Fact]
     public void Explizite_Verweigerung_mindert_breite_Gruppe_auf_Lesen()
     {
         var b = new ScanBuilder();
-        b.Folder("", 0, Deny(S.Everyone, FileRights.Write), Allow(S.AuthenticatedUsers, Modify));
-        var findings = FindingRules.Evaluate(b.Scan);
+        b.Folder("", 0, Deny(S.Everyone, S.WriteDelete), Allow(S.AuthenticatedUsers, Modify));
+        // Nur das Schreiben verweigert: Löschen bleibt erlaubt, also weiter ZT01
+        b.Folder(@"\Nur-Schreiben", 1, Deny(S.Everyone, FileRights.Write), Allow(S.AuthenticatedUsers, Modify));
+        var all = FindingRules.Evaluate(b.Scan);
+        Assert.Contains("darf hier löschen", all.Single(f => f.RuleId == "ZT01" && f.Path.EndsWith("Nur-Schreiben", StringComparison.Ordinal)).Message);
+        var findings = all.Where(f => f.Path == ScanBuilder.Share).ToList();
         Assert.Equal(["ZT02", "ZT07"], findings.Select(f => f.RuleId).Order());
         Assert.Equal(S.AuthenticatedUsers, findings.Single(f => f.RuleId == "ZT02").Sid);
         Assert.Equal(S.Everyone, findings.Single(f => f.RuleId == "ZT07").Sid);

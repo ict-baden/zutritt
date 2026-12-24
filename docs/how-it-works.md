@@ -117,13 +117,13 @@ Windows defines more than a dozen individual file rights. Zutritt condenses them
 | Level | German | Reached when the rights include |
 |---|---|---|
 | Full control | *Vollzugriff* | change permissions or take ownership – whoever may do that can give themselves everything else |
-| Modify | *Ändern* | writing (write or append data) **and** deleting (delete, or delete subfolders and files) |
+| Modify | *Ändern* | deleting (delete, or delete subfolders and files), with or without writing (write or append data) – whoever may delete can destroy data |
 | Write | *Schreiben* | writing without deleting (e.g. a drop folder) |
 | Read | *Lesen* | read data – for folders: list the contents |
 | List | *Auflisten* | only traverse, read attributes or read permissions – no contents |
 | None | *Kein Zugriff* | none of these |
 
-Generic rights (`GENERIC_ALL` etc., e.g. on *ERSTELLER-BESITZER* entries) are mapped to file rights first. Deny entries are described by the rights they block (*„Löschen“ verweigert*), because a level would misstate them.
+Generic rights (`GENERIC_ALL` etc., e.g. on *ERSTELLER-BESITZER* entries) are mapped to file rights first. Deny entries are described by the rights they block (*„Löschen“ verweigert*), because a level would misstate them. The same goes for an allow entry that may delete but not write: the entry itself reads *Lesen, Löschen*, while the effective right counts as *Ändern*.
 
 ## Effective access
 

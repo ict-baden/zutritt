@@ -157,7 +157,8 @@ public static class FindingRules
             {
                 if (scopes.Net >= AccessLevel.Schreiben)
                     sink.Add(BroadWrite, folder.Path, sid,
-                        Texts.Format(Strings.Finding_BroadWrite, who, Rights.Label(scopes.Net), suffix));
+                        Texts.Format(scopes.Net == AccessLevel.Aendern && !Rights.CanWrite(scopes.NetMask) ? Strings.Finding_BroadDelete : Strings.Finding_BroadWrite,
+                            who, Rights.EntryLabel(scopes.NetMask, isDeny: false), suffix));
                 // Erst ab „Lesen“ (Inhalt auflisten bzw. Datei lesen): Bloßes Durchqueren oder Attribute lesen – etwa
                 // „Jeder: Ordner durchsuchen“ über Freigaben oder die gesperrten Kompatibilitäts-Verknüpfungen von
                 // Windows – zeigt niemandem Daten.
@@ -171,17 +172,17 @@ public static class FindingRules
             {
                 if (!SidCatalog.IsBuiltinAdministrator(sid) && !managed)
                     sink.Add(DirectUser, folder.Path, sid,
-                        Texts.Format(Strings.Finding_DirectUser, who, Rights.Label(scopes.Raw)));
+                        Texts.Format(Strings.Finding_DirectUser, who, Rights.EntryLabel(scopes.RawMask, isDeny: false)));
                 if (principal?.IsDisabled == true)
                     sink.Add(DisabledAccount, folder.Path, sid,
-                        Texts.Format(Strings.Finding_DisabledAccount, who, Rights.Label(scopes.Raw)));
+                        Texts.Format(Strings.Finding_DisabledAccount, who, Rights.EntryLabel(scopes.RawMask, isDeny: false)));
             }
 
             if (kind == PrincipalKind.Verwaist)
             {
                 bool alsoOwner = string.Equals(folder.OwnerSid, sid, StringComparison.OrdinalIgnoreCase);
                 var entry = !scopes.HasAllow ? Strings.Finding_OrphanDenyEntry
-                    : scopes.Raw > AccessLevel.Keine ? Texts.Format(Strings.Finding_OrphanEntryLevel, Rights.Label(scopes.Raw))
+                    : scopes.Raw > AccessLevel.Keine ? Texts.Format(Strings.Finding_OrphanEntryLevel, Rights.EntryLabel(scopes.RawMask, isDeny: false))
                     : Texts.Format(Strings.Finding_OrphanEntryParts, Describe(scopes.AllowMask));
                 sink.Add(Orphaned, folder.Path, sid, alsoOwner
                     ? Texts.Format(Strings.Finding_OrphanOwnerAndEntry, sid, entry)
@@ -205,7 +206,7 @@ public static class FindingRules
                 && !SidCatalog.IsBuiltinGroup(sid)
                 && scan.Request.ResolveGroups && scopes.Raw > AccessLevel.Keine)
                 sink.Add(EmptyGroup, folder.Path, sid,
-                    Texts.Format(Strings.Finding_EmptyGroup, who, Rights.Label(scopes.Raw)));
+                    Texts.Format(Strings.Finding_EmptyGroup, who, Rights.EntryLabel(scopes.RawMask, isDeny: false)));
         }
     }
 
@@ -399,11 +400,16 @@ public static class FindingRules
     /// Unterordner, Dateien). So zählt auch ein Eintrag, der nur an Inhalte vererbt wird, ohne dass Rechte aus
     /// verschiedenen Bereichen zu einem Recht verschmelzen, das es nirgends gibt.
     /// </summary>
+    /// <param name="RawMask">Rechte des Bereichs, in dem die Einträge am meisten erlauben, ohne Abzug von Verweigerungen.</param>
+    /// <param name="NetMask">Dasselbe nach Abzug der Verweigerungen.</param>
     /// <param name="AllowMask">Alle eigenen expliziten Erlauben-Rechte der SID (für Texte).</param>
     /// <param name="DeniedMask">Alle eigenen expliziten Verweigern-Rechte der SID (für Texte).</param>
-    private readonly record struct ScopeLevels(AccessLevel Raw, AccessLevel Net, FileRights AllowMask, FileRights DeniedMask,
+    private readonly record struct ScopeLevels(FileRights RawMask, FileRights NetMask, FileRights AllowMask, FileRights DeniedMask,
         bool HasAllow, bool HasDeny, bool OnlyForChildren)
     {
+        public AccessLevel Raw => Rights.ToLevel(RawMask);
+        public AccessLevel Net => Rights.ToLevel(NetMask);
+
         public static ScopeLevels For(AccessContext ctx, FolderNode folder, string sid)
         {
             // Explizite Verweigerungen stehen kanonisch vor expliziten Erlaubnissen – sie treffen auch die Mitglieder.
@@ -434,17 +440,24 @@ public static class FindingRules
                 if (own && !ace.IsDeny) { hasAllow = true; ownAllow |= mask; }
             }
 
-            AccessLevel raw = AccessLevel.Keine, net = AccessLevel.Keine;
+            FileRights raw = 0, net = 0;
             for (int i = 0; i < 3; i++)
             {
-                raw = Max(raw, Rights.ToLevel(allow[i]));
-                net = Max(net, Rights.ToLevel(allow[i] & ~deny[i]));
+                if (Rank(allow[i]) > Rank(raw)) raw = allow[i];
+                if (Rank(allow[i] & ~deny[i]) > Rank(net)) net = allow[i] & ~deny[i];
             }
-            var self = Rights.ToLevel(allow[0] & ~deny[0]);
-            return new ScopeLevels(raw, net, ownAllow, ownDeny, hasAllow, hasDeny, net > self);
+            return new ScopeLevels(raw, net, ownAllow, ownDeny, hasAllow, hasDeny, Rank(net) > Rank(allow[0] & ~deny[0]));
         }
 
-        private static AccessLevel Max(AccessLevel a, AccessLevel b) => a > b ? a : b;
+        /// <summary>
+        /// Reihenfolge der Bereiche: nach Stufe, bloßes Löschrecht aber hinter Schreibrecht – darf jemand am Ordner schreiben und
+        /// nur Dateien löschen, nennt der Befund das Schreiben.
+        /// </summary>
+        private static int Rank(FileRights rights)
+        {
+            var level = Rights.ToLevel(rights);
+            return level == AccessLevel.Aendern && !Rights.CanWrite(rights) ? 2 * (int)AccessLevel.Lesen + 1 : 2 * (int)level;
+        }
     }
 
     /// <summary>

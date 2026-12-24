@@ -72,18 +72,18 @@ public sealed class FindingRulesSystemTests
         Assert.Contains("ZT01", rules);
         Assert.Contains("ZT15", rules);
 
-        // Kanonisch sperrt die Verweigerung das Schreiben
+        // Kanonisch sperrt die Verweigerung das Schreiben und Löschen
         var canonical = new ScanBuilder();
-        canonical.LocalFolder(@"D:\Zu", 0, Deny(S.Everyone, FileRights.Write), Allow(S.Everyone, Modify));
+        canonical.LocalFolder(@"D:\Zu", 0, Deny(S.Everyone, S.WriteDelete), Allow(S.Everyone, Modify));
         Assert.DoesNotContain("ZT01", Rules(canonical));
     }
 
     [Fact]
     public void Nicht_kanonisch_geerbte_Verweigerung_vor_explizitem_Erlauben_sperrt_fuer_die_Regeln()
     {
-        // Windows sperrt hier das Schreiben – also kein ZT01, nur ZT02 und ZT15
+        // Windows sperrt hier das Schreiben und Löschen – also kein ZT01, nur ZT02 und ZT15
         var b = new ScanBuilder();
-        b.LocalFolder(@"D:\Zu", 0, Deny(S.Everyone, FileRights.Write, inherited: true), Allow(S.Everyone, Modify));
+        b.LocalFolder(@"D:\Zu", 0, Deny(S.Everyone, S.WriteDelete, inherited: true), Allow(S.Everyone, Modify));
         var rules = Rules(b).ToList();
         Assert.DoesNotContain("ZT01", rules);
         Assert.Contains("ZT02", rules);

@@ -32,6 +32,8 @@ public static class SampleScan
     public const FileRights Read = FileRights.ReadAndExecute | FileRights.Synchronize;
     public const FileRights Modify = FileRights.Modify | FileRights.Synchronize;
     public const FileRights Full = FileRights.FullControl;
+    /// <summary>Verweigert von „Ändern“ alles bis auf „Lesen“ – „Schreiben“ allein ließe das Löschen übrig.</summary>
+    public const FileRights WriteDelete = FileRights.Write | FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles;
 
     public static ScanResult Create(DateTimeOffset? started = null)
     {

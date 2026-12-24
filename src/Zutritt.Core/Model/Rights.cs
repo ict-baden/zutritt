@@ -15,7 +15,7 @@ public enum AccessLevel
     Lesen = 2,
     /// <summary>Lesen plus Schreiben, aber kein Löschen (z. B. Ablage „nur hinzufügen“).</summary>
     Schreiben = 3,
-    /// <summary>Lesen, Schreiben, Löschen.</summary>
+    /// <summary>Lesen, Schreiben, Löschen – oder Löschen ohne Schreiben: Auch damit gehen Daten verloren.</summary>
     Aendern = 4,
     /// <summary>Darf zusätzlich Berechtigungen ändern oder Besitz übernehmen.</summary>
     Vollzugriff = 5,
@@ -39,20 +39,22 @@ public static class Rights
 
     /// <summary>
     /// Ordnet eine NTFS-Rechtemaske einer <see cref="AccessLevel"/> zu. Generische Rechte
-    /// (GENERIC_ALL usw., z. B. bei CREATOR OWNER) werden vorher in Dateirechte übersetzt.
+    /// (GENERIC_ALL usw., z. B. bei CREATOR OWNER) werden vorher in Dateirechte übersetzt. Löschrecht ohne Schreibrecht zählt
+    /// als „Ändern“: Als „Lesen“ oder „Kein Zugriff“ sähe es nach weniger aus, als möglich ist.
     /// </summary>
     public static AccessLevel ToLevel(FileRights rights)
     {
         rights = MapGeneric(rights);
         if ((rights & (FileRights.ChangePermissions | FileRights.TakeOwnership)) != 0) return AccessLevel.Vollzugriff;
-        bool write = (rights & (FileRights.WriteData | FileRights.AppendData)) != 0;
-        bool delete = (rights & (FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles)) != 0;
-        if (write && delete) return AccessLevel.Aendern;
-        if (write) return AccessLevel.Schreiben;
+        if ((rights & (FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles)) != 0) return AccessLevel.Aendern;
+        if (CanWrite(rights)) return AccessLevel.Schreiben;
         if ((rights & FileRights.ReadData) != 0) return AccessLevel.Lesen;
         if ((rights & ReadMask) != 0 || (rights & FileRights.Traverse) != 0) return AccessLevel.Auflisten;
         return AccessLevel.Keine;
     }
+
+    /// <summary>Darf mit dieser Maske Daten schreiben oder anhängen – unterscheidet „Ändern“ von bloßem Löschrecht.</summary>
+    internal static bool CanWrite(FileRights rights) => (MapGeneric(rights) & (FileRights.WriteData | FileRights.AppendData)) != 0;
 
     /// <summary>GENERIC_*-Bits (oberes Byte) in konkrete Dateirechte übersetzen.</summary>
     public static FileRights MapGeneric(FileRights rights)
@@ -89,12 +91,14 @@ public static class Rights
     /// <summary>
     /// Recht eines NTFS-Eintrags für Menschen. Erlauben: die Stufe, also was jemand höchstens kann. Verweigern: was
     /// gesperrt ist (<see cref="Parts"/>) – die Stufe taugt dafür nicht, „nur Löschen verweigert“ hieße sonst „Kein Zugriff“,
-    /// „Berechtigungen ändern verweigert“ hieße „Vollzugriff“. Erlauben-Einträge ohne ganze Stufe nennen ihre Einzelrechte.
+    /// „Berechtigungen ändern verweigert“ hieße „Vollzugriff“. Erlauben-Einträge ohne ganze Stufe nennen ihre Einzelrechte,
+    /// ebenso Löschrecht ohne Schreibrecht („Lesen, Löschen“) – „Ändern“ wäre für den Eintrag zu viel gesagt.
     /// </summary>
     public static string EntryLabel(FileRights rights, bool isDeny)
     {
         var level = ToLevel(rights);
-        return !isDeny && level != AccessLevel.Keine ? Label(level) : string.Join(", ", Parts(rights));
+        bool whole = level != AccessLevel.Keine && (level != AccessLevel.Aendern || CanWrite(rights));
+        return !isDeny && whole ? Label(level) : string.Join(", ", Parts(rights));
     }
 
     /// <summary>

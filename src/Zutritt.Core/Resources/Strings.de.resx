@@ -892,6 +892,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Fi_WhyImportant" xml:space="preserve">
     <value>Warum ist das wichtig?</value>
   </data>
+  <data name="Finding_BroadDelete" xml:space="preserve">
+    <value>„{0}“ hat „{1}“{2} – praktisch jede angemeldete Person darf hier löschen.</value>
+  </data>
   <data name="Finding_BroadRead" xml:space="preserve">
     <value>„{0}“ hat „{1}“{2} – praktisch jede angemeldete Person darf hier lesen.</value>
   </data>
@@ -2355,10 +2358,10 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
     <value>Bericht zum geladenen Lauf</value>
   </data>
   <data name="Rule_ZT01_Explanation" xml:space="preserve">
-    <value>Eine Gruppe, die praktisch alle Personen umfasst (z. B. „Jeder“, „Authentifizierte Benutzer“, „Domänen-Benutzer“), darf hier Dateien anlegen oder ändern. Damit kann jede angemeldete Person Daten verfälschen, löschen oder – etwa durch Schadsoftware – verschlüsseln.</value>
+    <value>Eine Gruppe, die praktisch alle Personen umfasst (z. B. „Jeder“, „Authentifizierte Benutzer“, „Domänen-Benutzer“), darf hier Dateien anlegen, ändern oder löschen. Damit kann jede angemeldete Person Daten verfälschen, löschen oder – etwa durch Schadsoftware – verschlüsseln.</value>
   </data>
   <data name="Rule_ZT01_Recommendation" xml:space="preserve">
-    <value>Schreibrecht der breiten Gruppe entfernen und nur einer fachlichen Gruppe geben, die genau die zuständigen Personen enthält.</value>
+    <value>Schreib- bzw. Löschrecht der breiten Gruppe entfernen und nur einer fachlichen Gruppe geben, die genau die zuständigen Personen enthält.</value>
   </data>
   <data name="Rule_ZT01_Title" xml:space="preserve">
     <value>Breite Gruppe darf schreiben</value>

@@ -887,6 +887,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Fi_WhyImportant" xml:space="preserve">
     <value>为什么这很重要？</value>
   </data>
+  <data name="Finding_BroadDelete" xml:space="preserve">
+    <value>“{0}”拥有“{1}”{2}——几乎任何已登录人员都可以在此删除。</value>
+  </data>
   <data name="Finding_BroadRead" xml:space="preserve">
     <value>“{0}”拥有“{1}”{2}——几乎任何已登录人员都可以在此读取。</value>
   </data>
@@ -2350,10 +2353,10 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>已加载扫描的报告</value>
   </data>
   <data name="Rule_ZT01_Explanation" xml:space="preserve">
-    <value>几乎包含所有人员的组（例如“Everyone”、“Authenticated Users”、“Domain Users”）可以在此创建或更改文件。这样，任何已登录的人员都可以篡改、删除数据，或者（例如通过恶意软件）加密数据。</value>
+    <value>几乎包含所有人员的组（例如“Everyone”、“Authenticated Users”、“Domain Users”）可以在此创建、更改或删除文件。这样，任何已登录的人员都可以篡改、删除数据，或者（例如通过恶意软件）加密数据。</value>
   </data>
   <data name="Rule_ZT01_Recommendation" xml:space="preserve">
-    <value>移除该广泛组的写入权限，只授予恰好包含相关负责人员的业务组。</value>
+    <value>移除该广泛组的写入或删除权限，只授予恰好包含相关负责人员的业务组。</value>
   </data>
   <data name="Rule_ZT01_Title" xml:space="preserve">
     <value>广泛组可写入</value>

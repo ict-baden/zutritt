@@ -45,6 +45,11 @@ public sealed class RightsTests
     [InlineData(FileRights.Modify | FileRights.Synchronize, false, "Ändern")]
     [InlineData(FileRights.ReadAndExecute | FileRights.Synchronize, false, "Lesen")]
     [InlineData(FileRights.Synchronize, false, "Synchronisieren")]
+    // Als Stufe wäre das „Ändern“ – schreiben darf der Eintrag aber nicht
+    [InlineData(FileRights.ReadAndExecute | FileRights.Delete, false, "Lesen, Löschen")]
+    [InlineData(FileRights.ReadAndExecute | FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles, false, "Lesen, Löschen, Unterordner und Dateien löschen")]
+    [InlineData(FileRights.Delete, false, "Löschen")]
+    [InlineData(FileRights.Write | FileRights.Delete, false, "Ändern")]
     [InlineData(FileRights.FullControl, true, "Vollzugriff")]
     [InlineData(FileRights.Modify | FileRights.Synchronize, true, "Ändern")]
     [InlineData(FileRights.Delete | FileRights.DeleteSubdirectoriesAndFiles, true, "Löschen, Unterordner und Dateien löschen")]
@@ -52,4 +57,16 @@ public sealed class RightsTests
     [InlineData(FileRights.ChangePermissions | FileRights.TakeOwnership, true, "Berechtigungen ändern, Besitz übernehmen")]
     public void NTFS_Eintrag_Erlauben_als_Stufe_Verweigern_als_gesperrte_Rechte(FileRights rights, bool deny, string expected) =>
         Assert.Equal(expected, Rights.EntryLabel(rights, deny));
+
+    [Theory]
+    [InlineData(FileRights.Delete, AccessLevel.Aendern)]
+    [InlineData(FileRights.DeleteSubdirectoriesAndFiles, AccessLevel.Aendern)]
+    [InlineData(FileRights.ReadAndExecute | FileRights.Delete, AccessLevel.Aendern)]
+    [InlineData(FileRights.Modify, AccessLevel.Aendern)]
+    [InlineData(FileRights.Write, AccessLevel.Schreiben)]
+    [InlineData(FileRights.ReadAndExecute, AccessLevel.Lesen)]
+    [InlineData(FileRights.Traverse, AccessLevel.Auflisten)]
+    [InlineData(FileRights.Synchronize, AccessLevel.Keine)]
+    [InlineData(FileRights.ChangePermissions, AccessLevel.Vollzugriff)]
+    public void Loeschrecht_zaehlt_als_Aendern(FileRights rights, AccessLevel expected) => Assert.Equal(expected, Rights.ToLevel(rights));
 }

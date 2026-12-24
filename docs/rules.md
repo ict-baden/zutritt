@@ -33,8 +33,8 @@ The 15 rules (*Prüfregeln*) Zutritt evaluates on every run: what each finding m
 - **Where the entry is set.** NTFS findings come from **explicit** (not inherited) entries only. A finding appears on the folder where the entry is set, not again on each of the thousands of folders that inherit it.
 - **One finding per rule, path and account.** This combination is the finding's key; the comparison uses it to decide what is new and what is resolved.
 - **Per scope.** An entry can apply to the folder itself, to its subfolders, or only to its files. Zutritt evaluates these scopes separately, so rights from different scopes never add up to a right that exists nowhere. If the right only reaches the contents, the message says *(gilt für Unterordner bzw. Dateien)* (applies to subfolders or files).
-- **After deny entries.** For ZT01, ZT02 and ZT05 the right counts after explicit deny entries on the same folder that hit the account or its members – in stored order, like Windows: a deny only blocks what no entry before it has allowed (an inherited deny counts too if it stands before the explicit allow, see ZT15). *Jeder: Ändern* together with an explicit deny of writing for *Jeder* placed before it (the canonical order) is therefore not a ZT01; placed after it, it blocks nothing, and the folder gets ZT01 and ZT15.
-- **Rights levels.** Messages name the level – *Auflisten*, *Lesen*, *Schreiben*, *Ändern*, *Vollzugriff* – see [rights levels](how-it-works.md#rights-levels). Deny entries name the individual rights that are denied (e.g. *„Löschen“ verweigert*), because a level would be misleading there.
+- **After deny entries.** For ZT01, ZT02 and ZT05 the right counts after explicit deny entries on the same folder that hit the account or its members – in stored order, like Windows: a deny only blocks what no entry before it has allowed (an inherited deny counts too if it stands before the explicit allow, see ZT15). *Jeder: Ändern* together with an explicit deny of writing and deleting for *Jeder* placed before it (the canonical order) is therefore not a ZT01; placed after it, it blocks nothing, and the folder gets ZT01 and ZT15. A deny of *Schreiben* alone, as the Windows dialog offers it, leaves the right to delete – that stays a ZT01 (*darf hier löschen*).
+- **Rights levels.** Messages name the level – *Auflisten*, *Lesen*, *Schreiben*, *Ändern*, *Vollzugriff* – see [rights levels](how-it-works.md#rights-levels). Deny entries name the individual rights that are denied (e.g. *„Löschen“ verweigert*), because a level would be misleading there; so do allow entries that may delete but not write (*Lesen, Löschen*).
 - **Findings are stored with the run.** Reports show the findings as they were evaluated at scan time; they are not re-evaluated later.
 
 ### Groups and accounts the rules refer to
@@ -60,19 +60,19 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 ![High](https://img.shields.io/badge/High-C62828) &nbsp; *Breite Gruppe darf schreiben*
 
-**What it means.** A group that comprises practically everyone (e.g. *Jeder*, *Authentifizierte Benutzer*, *Domänen-Benutzer*) may create or change files here. Any signed-in person can falsify or delete data – or encrypt it, for example through malware.
+**What it means.** A group that comprises practically everyone (e.g. *Jeder*, *Authentifizierte Benutzer*, *Domänen-Benutzer*) may create, change or delete files here. Any signed-in person can falsify or delete data – or encrypt it, for example through malware.
 
-**What to do.** Remove the broad group's write right and give it only to a functional group that contains exactly the responsible people.
+**What to do.** Remove the broad group's right to write or delete and give it only to a functional group that contains exactly the responsible people.
 
-**When it fires.** A [broad group](#groups-and-accounts-the-rules-refer-to) has an explicit allow entry whose right, after explicit deny entries, reaches at least *Schreiben* (write) on the folder, its subfolders or its files. Also in Windows-managed folders.
+**When it fires.** A [broad group](#groups-and-accounts-the-rules-refer-to) has an explicit allow entry whose right, after explicit deny entries, reaches at least *Schreiben* (write) on the folder, its subfolders or its files. The right to delete without the right to write counts, too; the message then says *darf hier löschen* (may delete here) and names the individual rights (*„Lesen, Löschen“*). Also in Windows-managed folders.
 
 **Example.** *„Jeder“ hat „Ändern“ – praktisch jede angemeldete Person darf hier schreiben.*
 
 <details><summary>Text in the app and reports</summary>
 
-> Eine Gruppe, die praktisch alle Personen umfasst (z. B. „Jeder“, „Authentifizierte Benutzer“, „Domänen-Benutzer“), darf hier Dateien anlegen oder ändern. Damit kann jede angemeldete Person Daten verfälschen, löschen oder – etwa durch Schadsoftware – verschlüsseln.
+> Eine Gruppe, die praktisch alle Personen umfasst (z. B. „Jeder“, „Authentifizierte Benutzer“, „Domänen-Benutzer“), darf hier Dateien anlegen, ändern oder löschen. Damit kann jede angemeldete Person Daten verfälschen, löschen oder – etwa durch Schadsoftware – verschlüsseln.
 >
-> **Empfehlung:** Schreibrecht der breiten Gruppe entfernen und nur einer fachlichen Gruppe geben, die genau die zuständigen Personen enthält.
+> **Empfehlung:** Schreib- bzw. Löschrecht der breiten Gruppe entfernen und nur einer fachlichen Gruppe geben, die genau die zuständigen Personen enthält.
 
 </details>
 
@@ -84,7 +84,7 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 **What to do.** Check whether the data really is meant for everyone; otherwise replace the broad group with a functional group.
 
-**When it fires.** A broad group has an explicit allow entry whose right reaches *Lesen* (read data; for folders: list contents) but not *Schreiben* – write access is ZT01.
+**When it fires.** A broad group has an explicit allow entry whose right reaches *Lesen* (read data; for folders: list contents) but neither writing nor deleting – that is ZT01.
 
 **Not reported.** Below *Lesen*: merely traversing a folder or reading attributes – such as *Jeder: Ordner durchsuchen* on share roots or on the locked compatibility links of Windows – shows nobody any data. Not in Windows-managed folders.
 

@@ -177,11 +177,23 @@ public sealed class EffectiveAccessTests
     {
         var u = Sid(2001); var g = Sid(1001);
         var b = new ScanBuilder().User(u, @"T\u").Group(g, @"T\G", u);
-        var f = b.LocalFolder(@"D:\Daten\X", 0, Deny(u, FileRights.Write), Allow(g, Modify));
+        var f = b.LocalFolder(@"D:\Daten\X", 0, Deny(u, S.WriteDelete), Allow(g, Modify));
         var grant = EffectiveAccessInternals.Grant(b.Scan, f, u);
         Assert.Equal(AccessLevel.Lesen, grant.Ntfs);
         Assert.True(grant.ReducedByDeny);
         Assert.Equal([@"T\G"], grant.Via);
+    }
+
+    [Fact]
+    public void Schreiben_verweigern_laesst_das_Loeschen_uebrig()
+    {
+        // „Verweigern: Schreiben“ des Windows-Dialogs sperrt das Löschen nicht mit – bisher stand hier „Lesen“
+        var u = Sid(2001);
+        var b = new ScanBuilder().User(u, @"T\u");
+        var f = b.LocalFolder(@"D:\Daten\X", 0, Deny(u, FileRights.Write), Allow(u, Modify));
+        var grant = EffectiveAccessInternals.Grant(b.Scan, f, u);
+        Assert.Equal(AccessLevel.Aendern, grant.Ntfs);
+        Assert.True(grant.ReducedByDeny);
     }
 
     [Fact]
@@ -196,7 +208,7 @@ public sealed class EffectiveAccessTests
         Assert.False(grant.ReducedByDeny);
 
         // Geerbte Verweigerung vor explizitem Erlauben: die Verweigerung greift
-        var inheritedFirst = b.LocalFolder(@"D:\Daten\Y", 0, Deny(g, FileRights.Write, inherited: true), Allow(u, Modify));
+        var inheritedFirst = b.LocalFolder(@"D:\Daten\Y", 0, Deny(g, S.WriteDelete, inherited: true), Allow(u, Modify));
         Assert.Equal(AccessLevel.Lesen, EffectiveAccessInternals.Grant(b.Scan, inheritedFirst, u).Ntfs);
     }
 
@@ -206,11 +218,11 @@ public sealed class EffectiveAccessTests
         // Wie Windows: Erlauben vom Elternordner steht vor Verweigern vom Großelternordner
         var u = Sid(2001); var g = Sid(1001);
         var b = new ScanBuilder().User(u, @"T\u").Group(g, @"T\G", u);
-        var closerAllow = b.LocalFolder(@"D:\A", 0, Allow(u, Modify, inherited: true), Deny(g, FileRights.Write, inherited: true));
+        var closerAllow = b.LocalFolder(@"D:\A", 0, Allow(u, Modify, inherited: true), Deny(g, S.WriteDelete, inherited: true));
         Assert.Equal(AccessLevel.Aendern, EffectiveAccessInternals.Grant(b.Scan, closerAllow, u).Ntfs);
 
         // Gleicher Vorfahr: kanonisch steht Verweigern vorn und gewinnt
-        var sameLevel = b.LocalFolder(@"D:\B", 0, Deny(u, FileRights.Write, inherited: true), Allow(g, Modify, inherited: true));
+        var sameLevel = b.LocalFolder(@"D:\B", 0, Deny(u, S.WriteDelete, inherited: true), Allow(g, Modify, inherited: true));
         var grant = EffectiveAccessInternals.Grant(b.Scan, sameLevel, u);
         Assert.Equal(AccessLevel.Lesen, grant.Ntfs);
         Assert.True(grant.ReducedByDeny);
@@ -278,8 +290,8 @@ public sealed class EffectiveAccessTests
     {
         var u = Sid(2001);
         var b = new ScanBuilder().User(u, @"T\u").WithShare(new ShareAce(S.Everyone, ShareAccess.Vollzugriff, false));
-        var shared = b.Folder("", 0, Deny(SidCatalog.Network, FileRights.Write), Allow(u, Modify));
-        var local = b.LocalFolder(@"D:\Lokal", 0, Deny(SidCatalog.Network, FileRights.Write), Allow(u, Modify));
+        var shared = b.Folder("", 0, Deny(SidCatalog.Network, S.WriteDelete), Allow(u, Modify));
+        var local = b.LocalFolder(@"D:\Lokal", 0, Deny(SidCatalog.Network, S.WriteDelete), Allow(u, Modify));
         var interactiveOnly = b.LocalFolder(@"D:\Konsole", 0, Allow(SidCatalog.Interactive, Read));
 
         Assert.Equal(AccessLevel.Lesen, EffectiveAccessInternals.Grant(b.Scan, shared, u).Effective);
@@ -296,7 +308,7 @@ public sealed class EffectiveAccessTests
         var b = new ScanBuilder().User(u, @"T\u").WithShare(new ShareAce(S.Everyone, ShareAccess.Vollzugriff, false));
         var shared = b.Folder("", 0, Allow(SidCatalog.ThisOrganization, Modify));
         var local = b.LocalFolder(@"D:\Lokal", 0, Allow(SidCatalog.ThisOrganization, Read));
-        var denied = b.LocalFolder(@"D:\Gesperrt", 0, Deny(SidCatalog.ThisOrganization, FileRights.Write), Allow(u, Modify));
+        var denied = b.LocalFolder(@"D:\Gesperrt", 0, Deny(SidCatalog.ThisOrganization, S.WriteDelete), Allow(u, Modify));
 
         Assert.Equal(AccessLevel.Aendern, EffectiveAccessInternals.Grant(b.Scan, shared, u).Effective);
         Assert.Equal(AccessLevel.Lesen, EffectiveAccessInternals.Grant(b.Scan, local, u).Effective);

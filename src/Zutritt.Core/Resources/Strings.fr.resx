@@ -892,6 +892,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Fi_WhyImportant" xml:space="preserve">
     <value>Pourquoi est-ce important ?</value>
   </data>
+  <data name="Finding_BroadDelete" xml:space="preserve">
+    <value>« {0} » a « {1} »{2} – pratiquement toute personne connectée peut supprimer ici.</value>
+  </data>
   <data name="Finding_BroadRead" xml:space="preserve">
     <value>« {0} » a « {1} »{2} – pratiquement toute personne connectée peut lire ici.</value>
   </data>
@@ -2355,10 +2358,10 @@ Les rapports déjà enregistrés sont conservés.</value>
     <value>Rapport de l’analyse chargée</value>
   </data>
   <data name="Rule_ZT01_Explanation" xml:space="preserve">
-    <value>Un groupe qui inclut pratiquement tout le monde (par ex. « Tout le monde », « Utilisateurs authentifiés », « Utilisateurs du domaine ») peut créer ou modifier des fichiers ici. Toute personne connectée peut ainsi falsifier, supprimer ou – par exemple via un logiciel malveillant – chiffrer des données.</value>
+    <value>Un groupe qui inclut pratiquement tout le monde (par ex. « Tout le monde », « Utilisateurs authentifiés », « Utilisateurs du domaine ») peut créer, modifier ou supprimer des fichiers ici. Toute personne connectée peut ainsi falsifier, supprimer ou – par exemple via un logiciel malveillant – chiffrer des données.</value>
   </data>
   <data name="Rule_ZT01_Recommendation" xml:space="preserve">
-    <value>Retirer le droit d’écriture du groupe large et ne l’accorder qu’à un groupe métier contenant exactement les personnes responsables.</value>
+    <value>Retirer le droit d’écriture ou de suppression du groupe large et ne l’accorder qu’à un groupe métier contenant exactement les personnes responsables.</value>
   </data>
   <data name="Rule_ZT01_Title" xml:space="preserve">
     <value>Un groupe large peut écrire</value>

@@ -892,6 +892,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Fi_WhyImportant" xml:space="preserve">
     <value>¿Por qué es importante?</value>
   </data>
+  <data name="Finding_BroadDelete" xml:space="preserve">
+    <value>«{0}» tiene «{1}»{2}: prácticamente cualquier persona que haya iniciado sesión puede eliminar aquí.</value>
+  </data>
   <data name="Finding_BroadRead" xml:space="preserve">
     <value>«{0}» tiene «{1}»{2}: prácticamente cualquier persona que haya iniciado sesión puede leer aquí.</value>
   </data>
@@ -2355,10 +2358,10 @@ Los informes ya guardados se conservan.</value>
     <value>Informe del análisis cargado</value>
   </data>
   <data name="Rule_ZT01_Explanation" xml:space="preserve">
-    <value>Un grupo que incluye prácticamente a todas las personas (p. ej., «Todos», «Usuarios autenticados», «Usuarios del dominio») puede crear o modificar archivos aquí. Así, cualquier persona que haya iniciado sesión puede falsificar, eliminar o —por ejemplo, mediante software malicioso— cifrar datos.</value>
+    <value>Un grupo que incluye prácticamente a todas las personas (p. ej., «Todos», «Usuarios autenticados», «Usuarios del dominio») puede crear, modificar o eliminar archivos aquí. Así, cualquier persona que haya iniciado sesión puede falsificar, eliminar o —por ejemplo, mediante software malicioso— cifrar datos.</value>
   </data>
   <data name="Rule_ZT01_Recommendation" xml:space="preserve">
-    <value>Quitar el permiso de escritura del grupo amplio y concederlo solo a un grupo funcional que contenga exactamente a las personas responsables.</value>
+    <value>Quitar el permiso de escritura o eliminación del grupo amplio y concederlo solo a un grupo funcional que contenga exactamente a las personas responsables.</value>
   </data>
   <data name="Rule_ZT01_Title" xml:space="preserve">
     <value>Un grupo amplio puede escribir</value>

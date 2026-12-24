@@ -924,6 +924,10 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Fi_WhyImportant" xml:space="preserve">
     <value>Why does this matter?</value>
   </data>
+  <data name="Finding_BroadDelete" xml:space="preserve">
+    <value>“{0}” has “{1}”{2} – practically every signed-in person can delete here.</value>
+    <comment>{0} = who, {1} = rights, e.g. “Read, Delete” – delete without write, {2} = suffix</comment>
+  </data>
   <data name="Finding_BroadRead" xml:space="preserve">
     <value>“{0}” has “{1}”{2} – practically every signed-in person can read here.</value>
     <comment>{0} = who, {1} = Rights.Label(scopes.Net), {2} = suffix</comment>
@@ -2540,10 +2544,10 @@ Reports that have already been saved are kept.</value>
     <value>Report for the loaded run</value>
   </data>
   <data name="Rule_ZT01_Explanation" xml:space="preserve">
-    <value>A group that includes practically everyone (e.g. “Everyone”, “Authenticated Users”, “Domain Users”) can create or change files here. Any signed-in person can thus falsify, delete or – for example through malware – encrypt data.</value>
+    <value>A group that includes practically everyone (e.g. “Everyone”, “Authenticated Users”, “Domain Users”) can create, change or delete files here. Any signed-in person can thus falsify, delete or – for example through malware – encrypt data.</value>
   </data>
   <data name="Rule_ZT01_Recommendation" xml:space="preserve">
-    <value>Remove the broad group’s write permission and grant it only to a business group that contains exactly the responsible people.</value>
+    <value>Remove the broad group’s write or delete permission and grant it only to a business group that contains exactly the responsible people.</value>
   </data>
   <data name="Rule_ZT01_Title" xml:space="preserve">
     <value>Broad group can write</value>
