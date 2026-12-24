@@ -69,7 +69,7 @@ Notable test groups:
 | `Analysis/*` | Rules on synthetic runs and on system folders (`FindingRulesSystemTests`), effective access, people access, comparison – including equivalence with the straightforward calculation and a time budget for large comparisons. |
 | `Identity/*` | SID resolution against a fake directory, SID text conversion, time limits, well-known SIDs. Active Directory can only be tested for the case “no domain controller reachable” and for the parts that need no domain (taking the member attribute apart, counting failures) – there is no domain on the development machine. |
 | `Storage/*`, `Reports/*` | Round trips through SQLite, large runs, Excel and PDF content and layout. |
-| `Windows/App/*` | `--version`, `--info` and `--lizenzen` (run as a real process), the *Info* data, demo data without person names, and that every package in `Zutritt.deps.json` is listed in `THIRD-PARTY-NOTICES.txt`. |
+| `Windows/App/*` | `--version`, `--info` and `--lizenzen` (run as a real process), the *Info* data, demo data without person names, that every table column says what <kbd>Ctrl</kbd>+<kbd>C</kbd> copies (`PageXamlTests` reads the XAML files), and that every package in `Zutritt.deps.json` is listed in `THIRD-PARTY-NOTICES.txt`. |
 
 ## Architecture
 
@@ -117,7 +117,7 @@ flowchart LR
 | `…/Platform` | `IScanPlatform` – the one interface to the system: parse targets, probe paths, read ACLs, list folders, list and look up shares, current user, identity resolver. `TimeBudget` – time limits for calls that can hang |
 | `…/Scanning` | `Scanner` (one run; without a platform it reports *Scannen ist nur unter Windows möglich*), `ScanRun` (targets, shares, tree walk), `ShareSecurity`, `NodeSignature` (what gets stored), `InheritanceExpectation` (ZT14), `LocalShareMap` |
 | `…/Identity` | `IdentityResolver` and `ResolveSession` (order of sources, orphaned vs. unknown, group expansion, time limits), `IDirectory`, `SidText` (SID parsing and formatting without Windows), `WellKnownSids` (fixed names in the language of the interface), `FakeDirectory` for tests |
-| `…/Analysis` | `FindingRules` (all rule texts and conditions), `AccessContext` (tokens, stored ACE order and canonical check, share levels), `EffectiveAccess`, `PeopleAccess` (all people at once), `ScanComparer`, `ScanReach` (what a run could check – decides between *resolved* and *not checked*), `ComparisonNotes`, `SidCatalog` |
+| `…/Analysis` | `FindingRules` (all rule texts and conditions), `AccessContext` (tokens, stored ACE order and canonical check, share levels), `EffectiveAccess`, `PeopleAccess` (all people at once), `ScanComparer`, `ScanReach` (what a run could check – decides between *resolved* and *not checked*), `ComparisonNotes`, `AccountNames` (names of accounts across two runs, deleted ones included), `SidCatalog` |
 | `…/Storage` | `ScanStore`, `Schema` (migrations), `ScanWriter`/`ScanReader`, `TargetSet` (which runs are comparable), `DatabaseLocation` (`%LocalAppData%\Zutritt`; on Linux `~/.local/share/zutritt`) |
 | `…/Reports` | `ReportDataBuilder` (shared by both formats), `ExcelReport` (ClosedXML), `PdfReport` (PDFsharp-MigraDoc), `PdfFonts` (system fonts, with Linux and macOS fallbacks), `ReportFile` (safe writing) |
 | `…/Diagnostics` | `Log` (daily log, 7 days, 1 MB per day, no permissions or account names), `DiagnosticsPackage` and `Anonymizer` (ZIP for support) |
