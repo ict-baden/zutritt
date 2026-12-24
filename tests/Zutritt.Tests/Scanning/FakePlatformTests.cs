@@ -55,6 +55,7 @@ public sealed class FakePlatformTests
         var node = Assert.Single(scan.Folders);
         Assert.Equal("Ziel nicht erreichbar: Netzwerkpfad nicht gefunden", node.Error);
         Assert.Contains(scan.Errors, e => e.Path == @"\\FS01\Weg");
+        Assert.Equal(0, scan.FoldersVisited); // bisher „1 Ordner geprüft“
     }
 
     [Fact]

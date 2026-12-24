@@ -298,7 +298,7 @@ internal sealed class ScanRun
         {
             var failed = new FolderNode { Path = root.Path, Depth = 0, Error = Texts.Format(Strings.Scan_TargetUnreachable, probe.Error) };
             failed.ShareUnc = root.IsLocal ? RootShareUnc(root) : root.Lookup?.Read?.Share.UncPath;
-            _result.FoldersVisited++;
+            // Kein geprüfter Ordner: „1 Ordner geprüft“ sähe nach einem Ergebnis aus
             _result.Folders.Add(failed);
             AddError(failed.Path, failed.Error);
             Report(failed.Path);

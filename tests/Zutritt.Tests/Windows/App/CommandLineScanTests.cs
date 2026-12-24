@@ -161,6 +161,26 @@ public sealed class CommandLineScanTests : IDisposable
     }
 
     [Fact]
+    public void Gescheiterter_Vergleich_nennt_seinen_Fehlercode_der_Bericht_entsteht()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var older = SampleScan.Create(DateTimeOffset.Now.AddDays(-1));
+        store.Save(older);
+        AppStateTests.Break(db, older.Id);
+        var scan = SampleScan.Create(DateTimeOffset.Now);
+        var report = Path.Combine(db.Folder, "bericht.xlsx");
+
+        int code = CommandLine.FinishScan(store, scan, compare: true, [report]);
+
+        Assert.Equal(CommandLine.ExitCodeFor(scan), code);
+        Assert.StartsWith("Vergleich nicht möglich: ", _stderr.ToString());
+        Assert.Contains("(Fehler ZUT-0402)", _stderr.ToString());
+        Assert.True(File.Exists(report));
+        Assert.Equal(2, store.List().Count);
+    }
+
+    [Fact]
     public void Datenbank_unter_einer_Datei_bricht_vor_dem_Scan_ab()
     {
         using var temp = new TempFolder();

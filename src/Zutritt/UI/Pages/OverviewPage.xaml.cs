@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Identity;
 using Zutritt.Platform.Windows;
 using Zutritt.Core.Model;
@@ -203,13 +204,8 @@ public partial class OverviewPage : UserControl, IPage
             });
             ProgressPhase.Text = Strings.Ov_SavingComparing;
             ProgressPath.Text = "";
-            var notSaved = await _state.AdoptAsync(scan);
-            var findings = scan.Findings.Count;
-            if (notSaved is not null)
-                _state.Report(NoticeKind.Warning, Texts.Format(Strings.Ov_NotSaved, notSaved));
-            else
-                _state.Report(NoticeKind.Success, Texts.Format(Texts.Plural(findings, Strings.Ov_ScanDoneOne, Strings.Ov_ScanDoneMany),
-                    Labels.Number(scan.FoldersVisited), Labels.Number(findings)));
+            var (kind, text) = DoneNotice(scan, await _state.AdoptAsync(scan));
+            _state.Report(kind, text);
         }
         catch (OperationCanceledException)
         {
@@ -226,6 +222,26 @@ public partial class OverviewPage : UserControl, IPage
             SetScanning(false);
             ReloadRuns();
         }
+    }
+
+    /// <summary>
+    /// Meldung nach dem Scan. Grün nur, wenn alles geklappt hat: Ein nicht erreichbares Ziel, ein nicht gespeicherter Lauf oder
+    /// ein gescheiterter Vergleich machen sie zur Warnung, die bis zum Schließen stehen bleibt.
+    /// </summary>
+    internal static (NoticeKind Kind, string Text) DoneNotice(ScanResult scan, AdoptProblems problems)
+    {
+        int findings = scan.Findings.Count;
+        var lines = new List<string>
+        {
+            problems.NotSaved is not null ? Texts.Format(Strings.Ov_NotSaved, problems.NotSaved)
+                : Texts.Format(Texts.Plural(findings, Strings.Ov_ScanDoneOne, Strings.Ov_ScanDoneMany),
+                    Labels.Number(scan.FoldersVisited), Labels.Number(findings)),
+        };
+        var (notChecked, targets) = ScanCoverage.Count(scan);
+        if (notChecked > 0) lines.Add(Texts.Format(Strings.Cli_UnreachableTargets, notChecked, targets));
+        if (problems.NotCompared is not null) lines.Add(Texts.Format(Strings.Cli_CompareFailed, problems.NotCompared));
+        bool ok = problems.NotSaved is null && lines.Count == 1;
+        return (ok ? NoticeKind.Success : NoticeKind.Warning, string.Join(Environment.NewLine, lines));
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
@@ -361,16 +377,18 @@ public partial class OverviewPage : UserControl, IPage
         if (IsScanning) return;
         Ui.Run(_state, async () =>
         {
+            string? notCompared;
             Mouse.OverrideCursor = Cursors.Wait;
             try
             {
-                await _state.OpenRunAsync(row.Id);
+                notCompared = await _state.OpenRunAsync(row.Id);
             }
             finally
             {
                 Mouse.OverrideCursor = null;
             }
-            _state.Report(NoticeKind.Success, Texts.Format(Strings.Ov_RunLoaded, row.Date, row.Targets));
+            if (notCompared is not null) _state.Report(NoticeKind.Warning, Texts.Format(Strings.Cli_CompareFailed, notCompared));
+            else _state.Report(NoticeKind.Success, Texts.Format(Strings.Ov_RunLoaded, row.Date, row.Targets));
         }, Strings.Ov_RunNotOpened);
     }
 

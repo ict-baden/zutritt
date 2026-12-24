@@ -26,6 +26,28 @@ public sealed class CommandLineTextTests
         Assert.Equal(german, CommandLine.Canonical(english));
 
     [Theory]
+    [InlineData("--depth", "x", 0)]
+    [InlineData("--tiefe", "x", 0)]
+    [InlineData("--deep-from", "0", 1)]
+    [InlineData("--ausnahme-ab", "0", 1)]
+    public void Meldung_nennt_die_Option_wie_getippt(string option, string value, int min)
+    {
+        // Bisher stand immer der deutsche Name da, auch wenn „--depth“ getippt war
+        var ex = Assert.ThrowsAny<Exception>(() => CommandLine.ScanRequestFor([@"D:\Daten", option, value]));
+        Assert.Equal($"„{option}“ erwartet eine ganze Zahl ab {min}, nicht „{value}“.", ex.Message);
+    }
+
+    [Fact]
+    public void Optionen_in_beiden_Schreibweisen_ergeben_denselben_Auftrag()
+    {
+        var german = CommandLine.ScanRequestFor([@"D:\Daten", "--tiefe", "2", "--ausnahme-ab", "4", "--dateien", "--ohne-gruppen", "--mit-admin-freigaben"]);
+        var english = CommandLine.ScanRequestFor([@"D:\Daten", "--depth", "2", "--deep-from", "4", "--files", "--no-groups", "--include-admin-shares"]);
+        Assert.Equal(german with { Targets = english.Targets }, english);
+        Assert.Equal((2, 4, true, false, false),
+            (english.MaxDepth, english.DeepInheritanceBreakDepth, english.IncludeFiles, english.ResolveGroups, english.SkipAdminShares));
+    }
+
+    [Theory]
     [InlineData(40)]
     [InlineData(57)]
     [InlineData(60)]

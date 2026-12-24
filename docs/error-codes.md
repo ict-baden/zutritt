@@ -22,7 +22,7 @@ Every error message in the window and on the command line ends with a code such 
 | ZUT-0209 | The database is open in WAL mode elsewhere | Close Zutritt on the computer where the file lives, then open it over the share again. |
 | ZUT-0301 | A report could not be written | The file is open in Excel or a PDF viewer, permissions, disk space. |
 | ZUT-0401 | The scan failed | The message names the reason; the log (*Info* › *Diagnosepaket erstellen*) has details. |
-| ZUT-0402 | The comparison with an earlier run failed | The run itself is fine; the reports are written without the comparison. |
+| ZUT-0402 | The comparison with an earlier run failed | The run itself is fine and loaded or saved; the reports are written without the comparison. The message names the reason, often an older run that can no longer be read – delete that run, or choose another one on *Vergleich*. |
 | ZUT-0501 | The diagnostics package could not be saved | Target folder and permissions. |
 | ZUT-0502 | A setting (language) could not be saved | Permissions on `%LocalAppData%\Zutritt\settings.json`. |
 | ZUT-0503 | A link could not be opened | Default browser; only `http` and `https` links are opened. |

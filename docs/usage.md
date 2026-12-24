@@ -58,7 +58,7 @@ All pages show the **loaded run**. A run is one completed scan; it is saved and 
 
 3. Click **Scan starten**. A progress card shows the phase (*Ziele*, *Ordner*, *Konten*, *Befunde* – targets, folders, accounts, findings), the current path and the counts *Ordner gezählt* (folders counted), *mit eigenen Rechten* (with their own permissions) and *Fehler* (errors). *Abbrechen* cancels while targets, folders and accounts are processed; a cancelled scan is not saved. Once the findings are being evaluated, the scan is completed and saved.
 
-When the scan finishes, Zutritt saves the run and immediately compares it with the **previous run with the same targets**, if there is one.
+When the scan finishes, Zutritt saves the run and immediately compares it with the **previous run with the same targets**, if there is one. The message at the end is green only if everything worked; targets that could not be checked, a run that could not be saved or a failed comparison turn it into a warning that stays until you close it.
 
 > [!NOTE]
 > *Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.* – Only reading takes place; Zutritt changes no permissions and no files.

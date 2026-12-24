@@ -10,6 +10,9 @@ namespace Zutritt;
 
 public enum NoticeKind { Info, Success, Warning, Error }
 
+/// <summary>Was nach einem Scan nicht geklappt hat, als Satz mit Fehlercode; null = hat geklappt.</summary>
+public sealed record AdoptProblems(string? NotSaved, string? NotCompared);
+
 /// <summary>
 /// Gemeinsamer Zustand aller Seiten: Datenbank, geladener Lauf und Vergleich. Alle Methoden werden vom
 /// UI-Thread aufgerufen; Datenbankzugriffe laufen nacheinander im Hintergrund, weil eine SQLite-Verbindung
@@ -160,26 +163,30 @@ public sealed class AppState : IDisposable
     public Task<IReadOnlyList<ScanSummary>> ListRunsAsync() =>
         Store is null ? Task.FromResult<IReadOnlyList<ScanSummary>>([]) : WithStoreAsync(s => s.List());
 
-    /// <summary>Gespeicherten Lauf laden und mit seinem Vorgänger (gleiche Ziele) vergleichen.</summary>
-    public async Task OpenRunAsync(long id)
+    /// <summary>
+    /// Gespeicherten Lauf laden und mit seinem Vorgänger (gleiche Ziele) vergleichen. Scheitert der Vergleich (etwa an einem
+    /// beschädigten älteren Lauf), wird der Lauf trotzdem geladen; das Ergebnis nennt dann den Grund mit Code, sonst null.
+    /// </summary>
+    public async Task<string?> OpenRunAsync(long id)
     {
-        var (scan, comparison) = await WithStoreAsync(store =>
+        var (scan, (comparison, notCompared)) = await WithStoreAsync(store =>
         {
             var scan = store.Load(id) ?? throw new ScanStoreException(Texts.Format(Strings.App_RunGone, id), ErrorCodes.DatabaseRead);
-            return (scan, CompareWithPrevious(store, scan));
+            return (scan, TryCompare(store, scan));
         });
         SetScan(scan, comparison);
+        return notCompared;
     }
 
     /// <summary>
     /// Frisch gescannten Lauf speichern, mit dem Vorgänger vergleichen und laden. Scheitert das Speichern – oder ist gar
-    /// keine Datenbank offen –, wird der Lauf trotzdem geladen (ansehen, Bericht erstellen); das Ergebnis ist dann die
-    /// Fehlermeldung mit Code, sonst null.
+    /// keine Datenbank offen – oder der Vergleich, wird der Lauf trotzdem geladen (ansehen, Bericht erstellen); das Ergebnis
+    /// nennt dann die Gründe.
     /// </summary>
-    public async Task<string?> AdoptAsync(ScanResult scan)
+    public async Task<AdoptProblems> AdoptAsync(ScanResult scan)
     {
         ComparisonResult? comparison = null;
-        string? notSaved = null;
+        string? notSaved = null, notCompared = null;
         if (Store is null)
         {
             // Die Datenbank ließ sich beim Start nicht öffnen: Der Lauf ist nirgends gespeichert – das muss die Meldung
@@ -198,18 +205,10 @@ public sealed class AppState : IDisposable
                 Zutritt.Core.Diagnostics.Log.Error("Lauf nicht gespeichert", ex, withStack: false);
                 notSaved = ErrorCodes.Describe(ex, ErrorCodes.DatabaseSave);
             }
-            try
-            {
-                comparison = await WithStoreAsync(store => CompareWithPrevious(store, scan));
-            }
-            catch (Exception ex) when (!Strict && ex is ScanStoreException or IOException)
-            {
-                // Ohne Vergleich bleibt der Lauf vollständig nutzbar
-                Zutritt.Core.Diagnostics.Log.Error("Vergleich nach dem Scan fehlgeschlagen", ex, withStack: false);
-            }
+            (comparison, notCompared) = await WithStoreAsync(store => TryCompare(store, scan));
         }
         SetScan(scan, comparison);
-        return notSaved;
+        return new AdoptProblems(notSaved, notCompared);
     }
 
     /// <summary>Den geladenen Lauf mit einem frei gewählten älteren Lauf vergleichen.</summary>
@@ -232,6 +231,20 @@ public sealed class AppState : IDisposable
             ComparisonChanged?.Invoke();
         }
         RunsChanged?.Invoke();
+    }
+
+    /// <summary>Vergleich mit dem Vorgänger; scheitert er, bleibt der Lauf ohne ihn vollständig nutzbar.</summary>
+    private (ComparisonResult? Comparison, string? Problem) TryCompare(ScanStore store, ScanResult scan)
+    {
+        try
+        {
+            return (CompareWithPrevious(store, scan), null);
+        }
+        catch (Exception ex) when (!Strict)
+        {
+            Zutritt.Core.Diagnostics.Log.Error("Vergleich mit dem Vorgänger fehlgeschlagen", ex, withStack: ex is not (ScanStoreException or IOException));
+            return (null, ErrorCodes.WithCode(ex.Message, ErrorCodes.ComparisonFailed));
+        }
     }
 
     private static ComparisonResult? CompareWithPrevious(ScanStore store, ScanResult scan)

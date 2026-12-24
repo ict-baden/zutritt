@@ -73,9 +73,7 @@ internal static class CommandLine
                 AppDiagnostics.Start("Befehlszeile: " + command.ToLowerInvariant());
             return command.ToLowerInvariant() switch
             {
-                "scan" => Scan(Arguments.Parse(rest,
-                    flags: ["--dateien", "--ohne-gruppen", "--mit-admin-freigaben", "--vergleich"],
-                    values: ["--tiefe", "--ausnahme-ab", "--bericht", "--db"])),
+                "scan" => Scan(ScanArguments(rest)),
                 "liste" => List(Arguments.Parse(rest, flags: [], values: ["--db"])),
                 "bericht" => Report(Arguments.Parse(rest, flags: ["--vergleich"], values: ["--bericht", "--db"])),
                 "--screenshots" => throw new UsageException(Strings.Cli_UsageScreenshots),
@@ -180,20 +178,29 @@ internal static class CommandLine
 
     // ================= scan =================
 
+    private static Arguments ScanArguments(string[] args) => Arguments.Parse(args,
+        flags: ["--dateien", "--ohne-gruppen", "--mit-admin-freigaben", "--vergleich"],
+        values: ["--tiefe", "--ausnahme-ab", "--bericht", "--db"]);
+
+    /// <summary>Was „scan“ mit diesen Angaben prüfen würde – für Tests der Optionen.</summary>
+    internal static ScanRequest ScanRequestFor(string[] args) => RequestOf(ScanArguments(args));
+
+    private static ScanRequest RequestOf(Arguments a) => new()
+    {
+        Targets = a.Positional,
+        IncludeFiles = a.Has("--dateien"),
+        MaxDepth = a.Int("--tiefe", min: 0),
+        SkipAdminShares = !a.Has("--mit-admin-freigaben"),
+        ResolveGroups = !a.Has("--ohne-gruppen"),
+        DeepInheritanceBreakDepth = a.Int("--ausnahme-ab", min: 1) ?? 3,
+    };
+
     private static int Scan(Arguments a)
     {
         if (a.Positional.Count == 0)
             throw new UsageException(Strings.Cli_NeedTarget);
         var reports = a.All("--bericht").Select(CheckReportPath).ToList();
-        var request = new ScanRequest
-        {
-            Targets = a.Positional,
-            IncludeFiles = a.Has("--dateien"),
-            MaxDepth = a.Int("--tiefe", min: 0),
-            SkipAdminShares = !a.Has("--mit-admin-freigaben"),
-            ResolveGroups = !a.Has("--ohne-gruppen"),
-            DeepInheritanceBreakDepth = a.Int("--ausnahme-ab", min: 1) ?? 3,
-        };
+        var request = RequestOf(a);
         var database = DatabasePath(a);
 
         // Vorher prüfen, was am Ende gebraucht wird: Ein Scan kann Stunden dauern und darf nicht erst danach an der
@@ -297,10 +304,11 @@ internal static class CommandLine
             {
                 comparison = CompareWithPrevious(store, scan);
             }
-            catch (ScanStoreException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Der Vergleich ist eine Zugabe – ohne ihn sind die Berichte immer noch richtig
-                Console.Error.WriteLine(Texts.Format(Strings.Cli_CompareFailed, ErrorCodes.Describe(ex)));
+                Log.Error("Vergleich nach dem Scan fehlgeschlagen", ex, withStack: ex is not ScanStoreException);
+                Console.Error.WriteLine(Texts.Format(Strings.Cli_CompareFailed, ErrorCodes.WithCode(ex.Message, ErrorCodes.ComparisonFailed)));
             }
         }
         if (!WriteReports(scan, comparison, reports)) problems.Add(Strings.Cli_ProblemReport);
@@ -565,6 +573,8 @@ internal static class CommandLine
     {
         private readonly HashSet<string> _flags = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<string>> _values = new(StringComparer.OrdinalIgnoreCase);
+        // Wie die Option getippt wurde – Meldungen nennen sie so („--depth“, nicht „--tiefe“)
+        private readonly Dictionary<string, string> _typed = new(StringComparer.OrdinalIgnoreCase);
 
         public List<string> Positional { get; } = [];
 
@@ -587,6 +597,7 @@ internal static class CommandLine
                         throw new UsageException(Texts.Format(Strings.Cli_NeedsValue, typed));
                     if (!a._values.TryGetValue(arg, out var list)) a._values[arg] = list = [];
                     list.Add(args[++i].Trim());
+                    a._typed[arg] = typed;
                 }
                 else if (flags.Contains(arg, StringComparer.OrdinalIgnoreCase)) a._flags.Add(arg);
                 else throw new UsageException(Texts.Format(Strings.Cli_UnknownOption, typed));
@@ -602,7 +613,7 @@ internal static class CommandLine
         {
             if (Value(name) is not { } text) return null;
             if (!int.TryParse(text, out var n) || n < min)
-                throw new UsageException(Texts.Format(Strings.Cli_NeedsInteger, name, min, text));
+                throw new UsageException(Texts.Format(Strings.Cli_NeedsInteger, _typed.GetValueOrDefault(name, name), min, text));
             return n;
         }
     }
