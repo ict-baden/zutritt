@@ -63,6 +63,10 @@ public sealed class AppState : IDisposable
 
     // ================= Öffnen =================
 
+    /// <summary>Was das Fenster nach diesem Aufruf zeigt: Demo, eine andere Datenbank (<c>--db</c>) oder die eigene.</summary>
+    internal static AppState For(StartOptions options) =>
+        options.Mode == AppMode.Demo ? OpenDemo(strict: false) : options.DatabasePath.Length > 0 ? OpenOther(options.DatabasePath) : Open();
+
     /// <summary>Normaler Start mit der Datenbank unter %LocalAppData%\Zutritt.</summary>
     public static AppState Open(string? databasePath = null) => Open(databasePath ?? "", other: false);
 

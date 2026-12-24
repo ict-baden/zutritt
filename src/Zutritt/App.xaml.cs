@@ -39,8 +39,7 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         ThemeManager.Initialize();
-        _state = _options.Mode == AppMode.Demo ? AppState.OpenDemo(strict: false)
-            : _options.DatabasePath.Length > 0 ? AppState.OpenOther(_options.DatabasePath) : AppState.Open();
+        _state = AppState.For(_options);
         var window = new MainWindow(_state);
         MainWindow = window;
         window.Show();

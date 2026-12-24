@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Zutritt.Cli;
+using Zutritt.Tests.Storage;
+using Zutritt.Tests.TestSupport;
 using Zutritt.UI.Pages;
 
 namespace Zutritt.Tests.Windows.App;
@@ -61,5 +63,19 @@ public sealed class StartOptionsTests
         var start = InfoPage.WindowFor(@"C:\Programme\Zutritt.exe", database);
         Assert.Equal(new StartOptions(AppMode.Normal, DatabasePath: database), StartOptions.Parse([.. start.ArgumentList]));
         Assert.False(start.UseShellExecute);
+    }
+
+    [Fact]
+    public async Task Fenster_zeigt_die_Datenbank_aus_dem_Aufruf()
+    {
+        using var db = new TestDb();
+        using (var store = db.Open()) store.Save(SampleScan.Create());
+
+        using var state = AppState.For(StartOptions.Parse(["--db", db.File]));
+        Assert.Equal((db.File, true, false), (state.DatabasePath, state.IsOtherDatabase, state.IsDemo));
+        Assert.Single(await state.ListRunsAsync());
+
+        using var demo = AppState.For(StartOptions.Parse(["--demo"]));
+        Assert.Equal((false, true), (demo.IsOtherDatabase, demo.IsDemo));
     }
 }
