@@ -54,6 +54,14 @@ public sealed class ScanResult
     public long FilesVisited { get; set; }
 
     /// <summary>
+    /// „Ordner mit eigenen Rechten“, wie App, Befehlszeile und Berichte sie zählen: die gespeicherten Ordner (auch Wurzeln), deren
+    /// Rechte gelesen sind. Dateien und nicht lesbare Ordner zählen nicht mit, sie haben eigene Zahlen.
+    /// </summary>
+    public int FoldersWithOwnRights => Folders.Count(f => !f.IsFile && f.PermissionsRead);
+    /// <summary>„Dateien mit eigenen Rechten“, gezählt wie <see cref="FoldersWithOwnRights"/>.</summary>
+    public int FilesWithOwnRights => Folders.Count(f => f.IsFile && f.PermissionsRead);
+
+    /// <summary>
     /// Ziele und Freigaben, die gar nicht erst geprüft werden konnten, weil sie keine Wurzel ergaben: ungültiges Ziel,
     /// Freigabeliste eines Servers nicht lesbar oder ohne Datenträger-Freigaben, lokaler Pfad einer Freigabe unbekannt.
     /// Der Grund steht in <see cref="Errors"/>. Nur im frischen Lauf gesetzt und bewusst nicht gespeichert (deshalb

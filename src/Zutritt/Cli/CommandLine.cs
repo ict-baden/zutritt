@@ -428,7 +428,7 @@ internal static class CommandLine
         {
             (Strings.Excel_Targets, string.Join(", ", scan.Request.Targets.Select(Labels.TargetName))),
             (Strings.Cli_SumDuration, Labels.Duration(scan.FinishedAt - scan.StartedAt)),
-            (Strings.Pdf_FoldersChecked, Texts.Format(Strings.Cli_SumFoldersValue, Labels.Number(scan.FoldersVisited), Labels.Number(scan.Folders.Count))),
+            (Strings.Pdf_FoldersChecked, Texts.Format(Strings.Cli_SumFoldersValue, Labels.Number(scan.FoldersVisited), Labels.Number(scan.FoldersWithOwnRights))),
         };
         if (scan.FilesVisited > 0) lines.Add((Strings.Pdf_FilesChecked, Labels.Number(scan.FilesVisited)));
         lines.Add((Strings.Cli_SumUnreadable, Labels.Number(unreadable)));

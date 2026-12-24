@@ -1914,7 +1914,13 @@ Les rapports déjà enregistrés sont conservés.</value>
     <value>{0} dossiers ont été vérifiés sous {1}. {2} d’entre eux ont des autorisations propres ou sont des racines et figurent dans ce rapport.</value>
   </data>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
-    <value>{0} dossiers et {3} fichiers ont été vérifiés sous {1}. {2} d’entre eux ont des autorisations propres ou sont des racines et figurent dans ce rapport.</value>
+    <value>{0} dossiers et {3} fichiers ont été vérifiés sous {1}. {2} des dossiers ont des autorisations propres ou sont des racines et figurent dans ce rapport.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
+    <value>S’y ajoutent {0} dossiers dont les autorisations n’ont pas pu être lues.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableOne" xml:space="preserve">
+    <value>S’y ajoute {0} dossier dont les autorisations n’ont pas pu être lues.</value>
   </data>
   <data name="Pdf_Target" xml:space="preserve">
     <value>Cible</value>

@@ -23,8 +23,10 @@ public sealed class ReportDataBuilderTests
         Assert.Equal(scan.StartedAt, h.StartedAt);
         Assert.Equal(scan.FinishedAt, h.FinishedAt);
         Assert.Equal(1234, h.FoldersVisited);
-        Assert.Equal(6, h.FoldersStored);
-        Assert.Equal(0, h.FilesStored);
+        // Sechs Ordner gespeichert, einer davon nicht lesbar
+        Assert.Equal(5, h.FoldersWithOwnRights);
+        Assert.Equal(1, data.FoldersWithoutRights);
+        Assert.Equal(0, h.FilesWithOwnRights);
         Assert.Equal(scan.Principals.Count, h.Principals);
         Assert.False(string.IsNullOrWhiteSpace(h.ReportVersion));
         Assert.DoesNotContain('+', h.ReportVersion);

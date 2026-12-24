@@ -1909,7 +1909,13 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>在 {1} 下检查了 {0} 个文件夹。其中 {2} 个具有自身权限或为根，已列入本报告。</value>
   </data>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
-    <value>在 {1} 下检查了 {0} 个文件夹和 {3} 个文件。其中 {2} 个具有自身权限或为根，已列入本报告。</value>
+    <value>在 {1} 下检查了 {0} 个文件夹和 {3} 个文件。其中 {2} 个文件夹具有自身权限或为根，已列入本报告。</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
+    <value>另外列出 {0} 个无法读取权限的文件夹。</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableOne" xml:space="preserve">
+    <value>另外列出 {0} 个无法读取权限的文件夹。</value>
   </data>
   <data name="Pdf_Target" xml:space="preserve">
     <value>目标</value>

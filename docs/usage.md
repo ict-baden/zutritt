@@ -70,7 +70,7 @@ The banner names the targets, the time, the duration, who scanned on which PC, a
 | Tile | Meaning |
 |---|---|
 | *Ordner geprüft* | Folders checked (all of them, plus files with *Dateien einbeziehen*) |
-| *mit eigenen Rechten* | Folders stored because they have their own permissions – see [what gets stored](how-it-works.md#what-gets-stored) |
+| *mit eigenen Rechten* | Folders stored because they have their own permissions, including the roots – see [what gets stored](how-it-works.md#what-gets-stored). Folders whose permissions could not be read and files are not included; the command line and the reports give the same number |
 | *Personen* | User accounts that appear in the run |
 | *nicht lesbar* | Folders or targets that could not be read |
 | *Befunde Hoch / Mittel / Niedrig*, *Hinweise (Info)* | Findings per severity: high, medium, low, info |

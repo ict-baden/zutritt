@@ -119,8 +119,8 @@ public static class ExcelReport
         Section(Strings.Excel_Numbers);
         Number(Strings.Pdf_FoldersChecked, h.FoldersVisited);
         Number(Strings.Pdf_FilesChecked, h.FilesVisited);
-        Number(Strings.Pdf_SectionFolders, h.FoldersStored);
-        if (h.FilesStored > 0 || h.Request.IncludeFiles) Number(Strings.Pdf_FilesWithOwn, h.FilesStored);
+        Number(Strings.Pdf_SectionFolders, h.FoldersWithOwnRights);
+        if (h.FilesWithOwnRights > 0 || h.Request.IncludeFiles) Number(Strings.Pdf_FilesWithOwn, h.FilesWithOwnRights);
         Number(Strings.Pdf_SectionShares, data.Shares.Count);
         Number(Strings.Pdf_AccountsGroups, h.Principals);
         Number(Strings.Excel_PeopleUserAccounts, data.People.Count);

@@ -107,8 +107,8 @@ internal static class ReportDataBuilder
             Request = scan.Request,
             FoldersVisited = scan.FoldersVisited,
             FilesVisited = scan.FilesVisited,
-            FoldersStored = scan.Folders.Count(f => !f.IsFile),
-            FilesStored = scan.Folders.Count(f => f.IsFile),
+            FoldersWithOwnRights = scan.FoldersWithOwnRights,
+            FilesWithOwnRights = scan.FilesWithOwnRights,
             Principals = scan.Principals.Count,
         };
     }

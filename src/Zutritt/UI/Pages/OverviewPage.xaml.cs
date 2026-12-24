@@ -88,7 +88,7 @@ public partial class OverviewPage : UserControl, IPage
         int unreadable = Math.Max(scan.Folders.Count(f => f.Error is not null), scan.Errors.Count);
         TileVisited.Value = Labels.Number(scan.FoldersVisited);
         TileVisited.Label = scan.FilesVisited > 0 ? Texts.Format(Strings.Ov_FoldersCheckedFiles, Labels.Number(scan.FilesVisited)) : Strings.Pdf_FoldersChecked;
-        TileStored.Value = Labels.Number(scan.Folders.Count(f => f.Error is null));
+        TileStored.Value = Labels.Number(scan.FoldersWithOwnRights);
         TilePeople.Value = Labels.Number(scan.Principals.Values.Count(p => p.Kind == PrincipalKind.Benutzer));
         TileErrors.Value = Labels.Number(unreadable);
         TileErrors.Tone = unreadable > 0 ? "Info" : "Gut";

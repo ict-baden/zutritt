@@ -1914,7 +1914,13 @@ Los informes ya guardados se conservan.</value>
     <value>Se comprobaron {0} carpetas en {1}. {2} de ellas tienen permisos propios o son raíces y figuran en este informe.</value>
   </data>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
-    <value>Se comprobaron {0} carpetas y {3} archivos en {1}. {2} de ellos tienen permisos propios o son raíces y figuran en este informe.</value>
+    <value>Se comprobaron {0} carpetas y {3} archivos en {1}. {2} de las carpetas tienen permisos propios o son raíces y figuran en este informe.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
+    <value>Además, figuran {0} carpetas cuyos permisos no se pudieron leer.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableOne" xml:space="preserve">
+    <value>Además, figura {0} carpeta cuyos permisos no se pudieron leer.</value>
   </data>
   <data name="Pdf_Target" xml:space="preserve">
     <value>Destino</value>

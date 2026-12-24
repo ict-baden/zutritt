@@ -106,7 +106,8 @@ public sealed class ExcelReportTests(ITestOutputHelper output) : IDisposable
 
         IXLCell ValueOf(string label) => ws.CellsUsed().Single(c => c.Address.ColumnNumber == 1 && c.GetString() == label).CellRight();
         Assert.Equal(1234, ValueOf("Ordner geprüft").GetValue<int>());
-        Assert.Equal(6, ValueOf("Ordner mit eigenen Rechten").GetValue<int>());
+        Assert.Equal(5, ValueOf("Ordner mit eigenen Rechten").GetValue<int>());
+        Assert.Equal(1, ValueOf("Nicht lesbare Ordner").GetValue<int>());
         Assert.Equal(2, ValueOf("Hoch").GetValue<int>());
         Assert.Equal(5, ValueOf("Mittel").GetValue<int>());
         Assert.Equal(3, ValueOf("Niedrig").GetValue<int>());

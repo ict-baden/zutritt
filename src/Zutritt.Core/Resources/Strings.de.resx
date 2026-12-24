@@ -1914,7 +1914,13 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
     <value>Geprüft wurden {0} Ordner unter {1}. {2} davon haben eigene Rechte oder sind Wurzeln und sind in diesem Bericht aufgeführt.</value>
   </data>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
-    <value>Geprüft wurden {0} Ordner und {3} Dateien unter {1}. {2} davon haben eigene Rechte oder sind Wurzeln und sind in diesem Bericht aufgeführt.</value>
+    <value>Geprüft wurden {0} Ordner und {3} Dateien unter {1}. {2} der Ordner haben eigene Rechte oder sind Wurzeln und sind in diesem Bericht aufgeführt.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
+    <value>Dazu sind {0} Ordner aufgeführt, deren Rechte nicht lesbar waren.</value>
+  </data>
+  <data name="Pdf_SummaryUnreadableOne" xml:space="preserve">
+    <value>Dazu ist {0} Ordner aufgeführt, dessen Rechte nicht lesbar waren.</value>
   </data>
   <data name="Pdf_Target" xml:space="preserve">
     <value>Ziel</value>

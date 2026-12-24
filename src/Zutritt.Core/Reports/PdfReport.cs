@@ -326,16 +326,20 @@ public static class PdfReport
             Heading1(Strings.Pdf_SectionSummary);
             var targets = h.Targets.Count == 1 ? Strings.Pdf_OneTarget : Texts.Format(Strings.Pdf_ManyTargets, ReportText.Number(h.Targets.Count));
             Paragraph(Texts.Format(h.Request.IncludeFiles ? Strings.Pdf_SummaryCheckedFiles : Strings.Pdf_SummaryChecked,
-                    ReportText.Number(h.FoldersVisited), targets, ReportText.Number(h.FoldersStored), ReportText.Number(h.FilesVisited)))
+                    ReportText.Number(h.FoldersVisited), targets, ReportText.Number(h.FoldersWithOwnRights), ReportText.Number(h.FilesVisited)))
                 .Format.KeepWithNext = true;
+            // Aufgeführt sind auch Ordner ohne lesbare Rechte – mit eigener Zahl, sonst passte die Summe nicht zur Liste
+            if (data.FoldersWithoutRights > 0)
+                Paragraph(Texts.Format(Texts.Plural(data.FoldersWithoutRights, Strings.Pdf_SummaryUnreadableOne, Strings.Pdf_SummaryUnreadableMany),
+                    ReportText.Number(data.FoldersWithoutRights))).Format.KeepWithNext = true;
 
             var numbers = NewTable(framed: false, 9.0, 4.0);
             numbers.Borders.Visible = false;
             numbers.Borders.Bottom.Visible = true;
             KeyValue(numbers, Strings.Pdf_FoldersChecked, ReportText.Number(h.FoldersVisited));
             if (h.Request.IncludeFiles || h.FilesVisited > 0) KeyValue(numbers, Strings.Pdf_FilesChecked, ReportText.Number(h.FilesVisited));
-            KeyValue(numbers, Strings.Pdf_SectionFolders, ReportText.Number(h.FoldersStored));
-            if (h.FilesStored > 0) KeyValue(numbers, Strings.Pdf_FilesWithOwn, ReportText.Number(h.FilesStored));
+            KeyValue(numbers, Strings.Pdf_SectionFolders, ReportText.Number(h.FoldersWithOwnRights));
+            if (h.FilesWithOwnRights > 0) KeyValue(numbers, Strings.Pdf_FilesWithOwn, ReportText.Number(h.FilesWithOwnRights));
             KeyValue(numbers, Strings.Pdf_SectionShares, ReportText.Number(data.Shares.Count));
             KeyValue(numbers, Strings.Pdf_AccountsGroups, ReportText.Number(h.Principals));
             KeyValue(numbers, Strings.Pdf_PeopleWithAccess, $"{ReportText.Number(data.People.Count)} ({ReportText.Number(data.PeopleWithAccess)})");

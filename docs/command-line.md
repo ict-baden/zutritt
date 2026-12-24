@@ -84,7 +84,7 @@ Bericht geschrieben: D:\Berichte\Zutritt.pdf
 
   Ziele            \\FS01
   Dauer            4:37 min
-  Ordner geprüft   18.734, davon 41 mit eigenen Rechten
+  Ordner geprüft   18.734, davon 42 mit eigenen Rechten
   Nicht lesbar     2
   Befunde          Hoch 5 · Mittel 15 · Niedrig 7 · Info 9
 

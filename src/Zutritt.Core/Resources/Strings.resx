@@ -2047,8 +2047,16 @@ Reports that have already been saved are kept.</value>
     <comment>{0} = folders checked, {1} = one target / N targets, {2} = folders listed</comment>
   </data>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
-    <value>{0} folders and {3} files were checked under {1}. {2} of them have their own permissions or are roots and are listed in this report.</value>
+    <value>{0} folders and {3} files were checked under {1}. {2} of the folders have their own permissions or are roots and are listed in this report.</value>
     <comment>{3} = files checked</comment>
+  </data>
+  <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
+    <value>{0} more folders are listed whose permissions could not be read.</value>
+    <comment>{0} = number of folders; follows Pdf_SummaryChecked as a paragraph of its own</comment>
+  </data>
+  <data name="Pdf_SummaryUnreadableOne" xml:space="preserve">
+    <value>{0} more folder is listed whose permissions could not be read.</value>
+    <comment>{0} = 1; follows Pdf_SummaryChecked as a paragraph of its own</comment>
   </data>
   <data name="Pdf_Target" xml:space="preserve">
     <value>Target</value>

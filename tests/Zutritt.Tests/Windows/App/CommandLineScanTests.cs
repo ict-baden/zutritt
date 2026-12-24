@@ -2,7 +2,9 @@
 using Zutritt.Cli;
 using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
+using Zutritt.Core.Reports;
 using Zutritt.Core.Storage;
+using Zutritt.Tests.Reports;
 using Zutritt.Tests.Storage;
 using Zutritt.Tests.TestSupport;
 
@@ -80,6 +82,31 @@ public sealed class CommandLineScanTests : IDisposable
         scan.Request = scan.Request with { ResolveGroups = false };
         CommandLine.FinishScan(store, scan, compare: false, []);
         Assert.DoesNotContain("Gruppe", _stdout.ToString());
+    }
+
+    [PdfFact]
+    public void Ordner_mit_eigenen_Rechten_sind_in_App_Befehlszeile_und_Berichten_dieselbe_Zahl()
+    {
+        // Bisher zeigte die Übersicht 42, Befehlszeile und Berichte 44 – die nannten auch nicht lesbare Ordner und Dateien
+        using var db = new TestDb();
+        using var store = db.Open();
+        var scan = Demo.DemoData.Create().Newer;
+        var file = new FolderNode { Path = scan.Folders[0].Path + @"\liste.xlsx", Depth = 1, IsFile = true };
+        file.Aces.Add(new AceEntry { Sid = SampleScan.Everyone, Rights = SampleScan.Read });
+        scan.Folders.Add(file);
+        scan.Folders.Add(new FolderNode { Path = scan.Folders[0].Path + @"\gesperrt.xlsx", Depth = 1, IsFile = true, Error = "Zugriff verweigert" });
+        scan.Request = scan.Request with { IncludeFiles = true };
+        scan.FilesVisited = 100;
+
+        CommandLine.FinishScan(store, scan, compare: false, []);
+
+        Assert.Equal(42, scan.FoldersWithOwnRights); // Kachel der Übersicht
+        Assert.Contains(", davon 42 mit eigenen Rechten", _stdout.ToString());
+        var data = ReportDataBuilder.Build(scan, null);
+        Assert.Equal((42, 1), (data.Header.FoldersWithOwnRights, data.Header.FilesWithOwnRights));
+        var pdf = PdfDom.Text(PdfReport.CreateDocument(data));
+        Assert.Contains("42 der Ordner haben eigene Rechte oder sind Wurzeln", pdf);
+        Assert.Contains("Dazu sind 2 Ordner aufgeführt, deren Rechte nicht lesbar waren.", pdf);
     }
 
     [Fact]

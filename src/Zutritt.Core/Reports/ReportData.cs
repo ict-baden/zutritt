@@ -33,6 +33,9 @@ internal sealed class ReportData
     /// <summary>Ordner, die nicht oder nur teilweise gelesen werden konnten (siehe <see cref="FolderNode.PermissionsRead"/>).</summary>
     public int UnreadableFolders => Folders.Count(f => f.Error is not null);
 
+    /// <summary>Aufgeführte Ordner ohne gelesene Rechte – zusammen mit <see cref="ReportHeader.FoldersWithOwnRights"/> alle Ordner des Berichts.</summary>
+    public int FoldersWithoutRights => Folders.Count(f => !f.IsFile && !f.PermissionsRead);
+
     public int PeopleWithAccess => People.Count(p => p.FolderCount > 0);
 
     /// <summary>Für mindestens eine Person fehlen Einzelzugriffe (Begrenzung gegen Speicherüberlauf).</summary>
@@ -55,8 +58,9 @@ internal sealed record ReportHeader
     public required ScanRequest Request { get; init; }
     public long FoldersVisited { get; init; }
     public long FilesVisited { get; init; }
-    public int FoldersStored { get; init; }
-    public int FilesStored { get; init; }
+    /// <summary>Wie <see cref="ScanResult.FoldersWithOwnRights"/> – dieselbe Zahl zeigen Übersicht und Befehlszeile.</summary>
+    public int FoldersWithOwnRights { get; init; }
+    public int FilesWithOwnRights { get; init; }
     public int Principals { get; init; }
 }
 
@@ -79,6 +83,8 @@ internal sealed record FolderRow
     /// <summary>Freigabe(n), über die der Ordner erreichbar ist, null ohne Freigabe.</summary>
     public string? ShareUnc { get; init; }
     public string? Error { get; init; }
+    /// <summary>Siehe <see cref="FolderNode.PermissionsRead"/>.</summary>
+    public bool PermissionsRead => Error is null || Aces.Count > 0;
     /// <summary>In ACL-Reihenfolge (so wertet Windows sie aus).</summary>
     public IReadOnlyList<AceRow> Aces { get; init; } = [];
 }
