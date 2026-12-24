@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
+using System.Text;
 using Zutritt.Core.Model;
 using Zutritt.Core.Storage;
 using Zutritt.Tests.TestSupport;
@@ -21,6 +22,7 @@ public sealed class ScanStoreFileTests
         Assert.Equal("wal", TestDb.Text(c, "PRAGMA journal_mode;"));
         Assert.Equal(1, TestDb.Scalar(c, "PRAGMA foreign_keys;"));
         Assert.Equal(2, TestDb.Scalar(c, "PRAGMA auto_vacuum;"));  // INCREMENTAL
+        Assert.Equal(1, TestDb.Scalar(c, "PRAGMA secure_delete;"));
         Assert.Equal(db.File, store.DatabasePath);
 
         string[] tables = ["scan", "share", "share_ace", "folder", "ace", "principal", "member", "finding", "error"];
@@ -322,6 +324,164 @@ public sealed class ScanStoreFileTests
         Assert.Equal(1, TestDb.Scalar(other, "SELECT count(*) FROM scan;"));
     }
 
+    /// <summary>„Endgültig löschen“: Kein Name und kein Pfad des Laufs bleibt lesbar, auch nicht in freien Seiten oder der -wal-Datei.</summary>
+    [Fact]
+    public void Geloeschter_Lauf_steht_nicht_mehr_in_Datei_und_WAL()
+    {
+        using var db = new TestDb();
+        var before = Marked("BleibtDavor");
+        var gone = Marked("SollWeg");
+        var after = Marked("BleibtDanach");
+        using (var store = db.Open())
+        {
+            foreach (var scan in new[] { before, gone, after }) store.Save(scan);
+            Assert.True(Occurrences(db, "SollWeg") > 0, "Der Suchtext steht vor dem Löschen nicht in der Datei – der Test prüft nichts");
+
+            store.Delete(gone.Id);
+
+            Assert.Equal(0, Occurrences(db, "SollWeg"));  // Fenster noch offen
+            Assert.Null(store.Load(gone.Id));
+            DeepAssert.Equal(before, store.Load(before.Id));
+            DeepAssert.Equal(after, store.Load(after.Id));
+            // Das Neuschreiben der Datei ändert keine Einstellung
+            Assert.Equal("wal", JournalMode(store));
+            Assert.Equal(2, TestDb.Scalar(store.Connection, "PRAGMA auto_vacuum;"));
+            Assert.Equal(Schema.CurrentVersion, TestDb.Scalar(store.Connection, "PRAGMA user_version;"));
+            Assert.Equal(Schema.ApplicationId, TestDb.Scalar(store.Connection, "PRAGMA application_id;"));
+        }
+        Assert.Equal(0, Occurrences(db, "SollWeg"));
+        Assert.True(Occurrences(db, "BleibtDavor") > 0);
+    }
+
+    /// <summary>Bis 1.0.0 blieb der Inhalt gelöschter Läufe in der Datei stehen; das nächste Löschen räumt ihn mit weg.</summary>
+    [Fact]
+    public void Reste_frueherer_Loeschungen_verschwinden_beim_naechsten_Loeschen()
+    {
+        using var db = new TestDb();
+        var stays = Marked("BleibtStehen");
+        var old = Marked("AltRest");
+        var next = Marked("NeuWeg");
+        using (var store = db.Open())
+            foreach (var scan in new[] { stays, old, next }) store.Save(scan);
+        using (var raw = TestDb.Raw(db.File))
+            TestDb.Execute(raw, $"PRAGMA foreign_keys = ON; DELETE FROM scan WHERE id = {old.Id}; PRAGMA incremental_vacuum;");
+        Assert.True(Occurrences(db, "AltRest") > 0, "Ohne secure_delete gelöscht, trotzdem kein Rest – der Test prüft nichts");
+
+        using (var store = db.Open())
+        {
+            store.Delete(next.Id);
+
+            Assert.Equal(0, Occurrences(db, "AltRest"));
+            Assert.Equal(0, Occurrences(db, "NeuWeg"));
+            DeepAssert.Equal(stays, Assert.Single(store.List().Select(r => store.Load(r.Id))));
+        }
+    }
+
+    [Fact]
+    public void Loeschen_waehrend_ein_anderer_Prozess_liest_haengt_nicht_und_raeumt_beim_Schliessen_auf()
+    {
+        using var db = new TestDb();
+        var gone = Marked("SollWeg");
+        var store = db.Open();
+        store.Save(Marked("BleibtDavor"));
+        store.Save(gone);
+
+        using (var other = TestDb.Raw(db.File))
+        {
+            // Offene Lesetransaktion: Die -wal-Datei lässt sich so lange nicht leeren
+            TestDb.Execute(other, "BEGIN; SELECT count(*) FROM folder;");
+            var sw = Stopwatch.StartNew();
+            store.Delete(gone.Id);
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(20), $"Löschen dauerte {sw.Elapsed}");
+            Assert.Equal(2, TestDb.Scalar(other, "SELECT count(*) FROM scan;"));  // sein Stand bleibt bis zum Ende der Transaktion
+            TestDb.Execute(other, "COMMIT;");
+        }
+        Assert.Single(store.List());
+        store.Dispose();
+
+        Assert.Equal(0, Occurrences(db, "SollWeg"));
+    }
+
+    /// <summary>Das Neuschreiben einer großen Datenbank hält das Fenster beim Schließen nicht auf – die Datei bleibt heil, der Lauf ist gelöscht.</summary>
+    [Fact]
+    public void Schliessen_waehrend_des_Loeschens_bricht_das_Neuschreiben_ab()
+    {
+        using var db = new TestDb();
+        var stays = Marked("BleibtStehen");
+        var old = Marked("AltRest");
+        var next = Marked("NeuWeg");
+        using (var first = db.Open())
+            foreach (var scan in new[] { stays, old, next }) first.Save(scan);
+        using (var raw = TestDb.Raw(db.File))
+            TestDb.Execute(raw, $"PRAGMA foreign_keys = ON; DELETE FROM scan WHERE id = {old.Id};");
+
+        var store = db.Open();
+        var closing = new Thread(store.Dispose);
+        // Sobald der Lauf gelöscht ist und bevor VACUUM anfängt, schließt der andere Thread und wartet auf die Sperre
+        SQLitePCL.raw.sqlite3_commit_hook(store.Connection.Handle, _ =>
+        {
+            if (closing.ThreadState == System.Threading.ThreadState.Unstarted)
+            {
+                closing.Start();
+                SpinWait.SpinUntil(() => closing.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin), TimeSpan.FromSeconds(30));
+            }
+            return 0;
+        }, null);
+        store.Delete(next.Id);
+        Assert.True(closing.Join(TimeSpan.FromSeconds(30)), "Schließen hängt");
+
+        Assert.True(Occurrences(db, "AltRest") > 0, "Die Datei wurde trotzdem neu geschrieben");
+        using var again = db.Open();
+        Assert.Equal("ok", TestDb.Text(again.Connection, "PRAGMA integrity_check;"));
+        DeepAssert.Equal(stays, Assert.Single(again.List().Select(r => again.Load(r.Id))));
+    }
+
+    /// <summary>Löschen hält die Schreibsperre so lange, wie das Neuschreiben dauert: Ein fertiger Scan wartet das ab.</summary>
+    [Fact]
+    public async Task Speichern_wartet_laenger_als_alles_andere_auf_die_Schreibsperre()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        store.Connection.DefaultTimeout = 1;
+        using var other = TestDb.Raw(db.File);
+        TestDb.Execute(other, "BEGIN IMMEDIATE;");
+
+        var ex = Assert.Throws<ScanStoreException>(() => store.Delete(1));  // die übliche Wartezeit, hier 1 s
+        Assert.True(ex.IsLocked);
+        var save = Task.Run(() => store.Save(SampleScan.Create()));
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        TestDb.Execute(other, "COMMIT;");
+
+        Assert.True(await save > 0);
+        Assert.Equal(1, store.Connection.DefaultTimeout);
+    }
+
+    /// <summary>Lässt sich die Datei nicht neu schreiben (kein Platz, belegt), ist trotzdem gelöscht, überschrieben und die Datei kleiner.</summary>
+    [Fact]
+    public void Ohne_VACUUM_wird_der_geloeschte_Lauf_trotzdem_ueberschrieben()
+    {
+        using var db = new TestDb();
+        var gone = Marked("SollWeg");
+        using (var store = db.Open())
+        {
+            store.Save(Marked("BleibtDavor"));
+            store.Save(gone);
+            var pages = TestDb.Scalar(store.Connection, "PRAGMA page_count;");
+            using (var cmd = store.Connection.CreateCommand())
+            {
+                // Eine laufende Abfrage auf derselben Verbindung: VACUUM bricht damit ab
+                cmd.CommandText = "SELECT id FROM scan UNION ALL SELECT id FROM scan;";
+                using var reader = cmd.ExecuteReader();
+                Assert.True(reader.Read());
+                store.Delete(gone.Id);
+            }
+            Assert.Single(store.List());
+            Assert.Equal(0, TestDb.Scalar(store.Connection, "PRAGMA freelist_count;"));
+            Assert.True(TestDb.Scalar(store.Connection, "PRAGMA page_count;") < pages, "Datei schrumpft nicht");
+        }
+        Assert.Equal(0, Occurrences(db, "SollWeg"));
+    }
+
     [Fact]
     public void Netzpfade_werden_erkannt()
     {
@@ -334,6 +494,48 @@ public sealed class ScanStoreFileTests
             Assert.False(DatabaseLocation.IsNetworkPath(Path.Combine(systemDrive, "Daten", "zutritt.db")));
             Assert.False(DatabaseLocation.IsNetworkPath(@"\\?\" + Path.Combine(systemDrive, "Daten", "zutritt.db")));
         }
+    }
+
+    /// <summary>Lauf über viele Datenbankseiten, der <paramref name="mark"/> in jedem Text trägt.</summary>
+    private static ScanResult Marked(string mark)
+    {
+        var root = $@"\\FS01\{mark}";
+        var scan = new ScanResult
+        {
+            StartedAt = new DateTimeOffset(2026, 10, 14, 20, 0, 0, TimeSpan.FromHours(2)),
+            Machine = $"PC-{mark}",
+            ScannedBy = $@"LAB\{mark}",
+            Request = new ScanRequest { Targets = [root] },
+        };
+        scan.Shares.Add(new ShareInfo { Server = "FS01", Name = mark, LocalPath = $@"E:\{mark}", Remark = $"Freigabe {mark}" });
+        for (var i = 0; i < 400; i++)
+        {
+            var sid = $"{SampleScan.Domain}-{5000 + i}";
+            scan.Principals[sid] = new Principal { Sid = sid, Name = $@"LAB\{mark}{i:D3}", DisplayName = $"{mark} {i}", Kind = PrincipalKind.Benutzer };
+            var folder = new FolderNode { Path = $@"{root}\Akte{i:D3}", Depth = 1, OwnerSid = sid, Error = $"Fehler {mark}" };
+            folder.Aces.Add(new AceEntry { Sid = sid, Rights = SampleScan.Modify });
+            scan.Folders.Add(folder);
+            scan.Findings.Add(new Finding { RuleId = "ZT05", Severity = Severity.Mittel, Path = folder.Path, Sid = sid, Message = $"Befund {mark}" });
+            scan.Errors.Add(new ScanError(folder.Path, $"Fehler {mark}"));
+        }
+        return scan;
+    }
+
+    /// <summary>Wie oft der Text in der Datenbankdatei und der -wal-Datei steht (SQLite speichert Texte als UTF-8).</summary>
+    private static int Occurrences(TestDb db, string text)
+    {
+        var needle = Encoding.UTF8.GetBytes(text);
+        var count = 0;
+        foreach (var file in new[] { db.File, db.File + "-wal" })
+        {
+            if (!File.Exists(file)) continue;
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var bytes = new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            var rest = bytes.AsSpan();
+            for (int at; (at = rest.IndexOf(needle)) >= 0; rest = rest[(at + needle.Length)..]) count++;
+        }
+        return count;
     }
 
     private static string JournalMode(ScanStore store) => TestDb.Text(store.Connection, "PRAGMA journal_mode;");

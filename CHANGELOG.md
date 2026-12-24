@@ -6,7 +6,11 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+### Behoben
+- **Gelöschte Läufe** blieben lesbar in der Datenbank stehen: *Lauf löschen* entfernte den Lauf, aber Namen, Pfade und Rechte daraus fanden sich weiter in `zutritt.db` und `zutritt.db-wal`, bis die Stelle zufällig überschrieben wurde. Zutritt überschreibt sie jetzt, schreibt die Datei danach neu und leert die `-wal`-Datei; damit verschwinden beim nächsten Löschen auch die Reste früher gelöschter Läufe. Bei einer großen Datenbank dauert das Löschen dadurch einen Moment länger. Sicherungen der Datei sind nicht betroffen (`docs/data-and-privacy.md`, „Deleting runs“).
+
 ### Geändert
+- Ein Lauf wartet beim Speichern bis zu zwei Minuten (bisher 30 s), wenn ein anderes Zutritt die Datenbank gerade beschreibt, etwa weil dort ein Lauf gelöscht wird.
 - `docs/data-and-privacy.md`: Bei einem Pfad durch einen DFS-Namensraum spricht Zutritt auch die Server an, auf die die DFS-Verknüpfungen zeigen (seit 1.0.0, dort nicht genannt).
 - `SECURITY.md` und Issue-Auswahl: Ohne GitHub-Konto geht die Meldung einer Sicherheitslücke per E-Mail an security@ict-baden.de (Policy: https://ict-baden.de/sicherheit/) statt über die Kontaktseite. Kunden mit Supportvertrag bekommen Sicherheitsupdates zusätzlich für die vorherige Hauptversion, bis zwölf Monate nach Erscheinen der Nachfolgerin (auch in `docs/installation.md` und `docs/limitations.md`).
 - README, `SUPPORT.md` und `docs/` schreiben im Fließtext „ICT Baden“ ohne Bindestrich; technische Kennungen und die Texte der Info-Seite bleiben unverändert. `docs/development.md` nannte als `Manufacturer` der MSI noch „ICT-Baden“; richtig ist „ICT Baden GmbH“ (seit 1.0.0).

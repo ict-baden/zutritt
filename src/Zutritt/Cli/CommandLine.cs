@@ -226,7 +226,7 @@ internal static class CommandLine
 
     /// <summary>
     /// Öffnet die Datenbank vor dem Scan und prüft, ob sich ein Lauf darin speichern ließe. Ist sie nur gerade
-    /// gesperrt, läuft der Scan trotzdem (beim Speichern wartet Zutritt bis zu 30 s); sonst bricht Zutritt ab,
+    /// gesperrt, läuft der Scan trotzdem (beim Speichern wartet Zutritt bis zu zwei Minuten); sonst bricht Zutritt ab,
     /// bevor gescannt wird.
     /// </summary>
     internal static ScanStore OpenStoreForScan(string database)

@@ -63,6 +63,11 @@ There is no automatic retention: runs accumulate until you delete them.
 - **App:** *Übersicht* › *Letzte Läufe* › select a run › <kbd>Del</kbd> or *Lauf löschen*. The run and everything belonging to it is removed, and the database file shrinks accordingly.
 - **Everything:** close Zutritt and delete `%LocalAppData%\Zutritt` (database and log).
 
+**Deleted means gone from the database.** Zutritt overwrites the content of the run, writes the database file anew without it and empties the write-ahead log (`zutritt.db-wal`), so that names and paths of the run can no longer be found in these files. For a large history this takes a moment and temporarily needs free disk space of up to twice the size of the database. This also removes what version 1.0.0 and older left in the file when they deleted runs – the next time you delete any run.
+
+- If the file cannot be rewritten – disk full, the database busy, or the window closed meanwhile –, the run is still deleted and overwritten, but single fragments can remain until the next deletion. If another Zutritt is reading the database at that moment, the write-ahead log is cleared when the last one closes it.
+- Copies elsewhere are not covered: backups and shadow copies of the database, reports you saved, and whatever the drive itself keeps of deleted files. Delete backups according to your own retention rules.
+
 Uninstalling the MSI does not remove the database.
 
 ## Exported files

@@ -185,7 +185,7 @@ internal static class Schema
         if (version > CurrentVersion)
             throw new ScanStoreException(Texts.Format(Strings.Store_Newer, path, version, CurrentVersion), ErrorCodes.DatabaseNewer);
 
-        // Muss vor der ersten Tabelle stehen; danach gibt Delete freie Seiten per incremental_vacuum zurück
+        // Muss vor der ersten Tabelle stehen; damit kann Delete freie Seiten auch ohne VACUUM zurückgeben
         if (isNew) Execute(db, "PRAGMA auto_vacuum = INCREMENTAL;");
         if (isNew && medium == StorageMedium.Local)
         {
@@ -204,6 +204,9 @@ internal static class Schema
         Execute(db, "PRAGMA journal_size_limit = 33554432;");
         // 32 MB Seitencache statt 2 MB: ein Lauf mit 100.000 ACEs passt hinein, ohne mitten in der Transaktion auszulagern
         Execute(db, "PRAGMA cache_size = -32768;");
+        // Gelöschtes mit Nullen überschreiben, statt es in der Datei stehen zu lassen (gilt je Verbindung). Den Rest erledigt
+        // ScanStore.Delete.
+        Execute(db, "PRAGMA secure_delete = ON;");
 
         if (version < CurrentVersion) Migrate(db);
 

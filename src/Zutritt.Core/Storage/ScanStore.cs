@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 using Zutritt.Core.Model;
 using Zutritt.Core.Resources;
 
@@ -15,8 +16,16 @@ namespace Zutritt.Core.Storage;
 public sealed class ScanStore : IDisposable
 {
     private const string InMemory = ":memory:";
+
+    /// <summary>
+    /// Speichern wartet länger auf andere Prozesse als alles andere (30 s): <see cref="Delete"/> schreibt die Datei neu und
+    /// hält so lange die Schreibsperre – bei einer sehr großen Datenbank über 30 s. Ein fertiger Scan darf daran nicht scheitern.
+    /// </summary>
+    private const int SaveTimeoutSeconds = 120;
+
     private readonly SqliteConnection _db;
     private readonly Lock _gate = new();
+    private volatile bool _closing;
     private bool _disposed;
 
     /// <param name="databasePath">Datenbankdatei (der Ordner wird bei Bedarf angelegt) oder „:memory:“ für einen flüchtigen Speicher.</param>
@@ -86,10 +95,19 @@ public sealed class ScanStore : IDisposable
         ArgumentNullException.ThrowIfNull(scan);
         return Run(Strings.Store_SaveFailed, ErrorCodes.DatabaseSave, () =>
         {
-            var (id, folderIds) = ScanWriter.Insert(_db, scan);
-            scan.Id = id;
-            for (var i = 0; i < folderIds.Length; i++) scan.Folders[i].Id = folderIds[i];
-            return id;
+            var timeout = _db.DefaultTimeout;
+            _db.DefaultTimeout = SaveTimeoutSeconds;
+            try
+            {
+                var (id, folderIds) = ScanWriter.Insert(_db, scan);
+                scan.Id = id;
+                for (var i = 0; i < folderIds.Length; i++) scan.Folders[i].Id = folderIds[i];
+                return id;
+            }
+            finally
+            {
+                _db.DefaultTimeout = timeout;
+            }
         });
     }
 
@@ -137,9 +155,14 @@ public sealed class ScanStore : IDisposable
             () => ScanReader.FindPrevious(_db, key, legacy, scan.StartedAt.UtcTicks, scan.Id, machine, scan.Request));
     }
 
-    /// <summary>Löscht einen Lauf mit allem, was dazugehört. Unbekannte Nummern werden ignoriert.</summary>
+    /// <summary>
+    /// Löscht einen Lauf mit allem, was dazugehört, und zwar endgültig: Danach steht nichts mehr davon in der Datei oder der
+    /// -wal-Datei. Dafür wird die Datei neu geschrieben, das dauert bei einer großen Datenbank einen Moment. Unbekannte
+    /// Nummern werden ignoriert.
+    /// </summary>
     public void Delete(long id) => Run(Texts.Format(Strings.Store_DeleteFailed, id), ErrorCodes.DatabaseDelete, () =>
     {
+        int deleted;
         using (var tx = _db.BeginTransaction())
         {
             using var cmd = _db.CreateCommand();
@@ -157,18 +180,60 @@ public sealed class ScanStore : IDisposable
                 DELETE FROM scan WHERE id = $id;
                 """;
             cmd.Parameters.AddWithValue("$id", id);
-            cmd.ExecuteNonQuery();
+            deleted = cmd.ExecuteNonQuery();
             tx.Commit();
         }
 
-        // Freie Seiten zurückgeben, sonst schrumpft die Datei nie. Gelöscht ist schon – Fehler hier sind egal.
-        try { Schema.Execute(_db, "PRAGMA incremental_vacuum;"); }
-        catch (SqliteException) { }
+        if (deleted > 0) RemoveTraces();
         return true;
     });
 
+    /// <summary>
+    /// Räumt nach dem Löschen die Reste aus der Datei. Gelöscht und überschrieben (secure_delete, siehe
+    /// <see cref="Schema.Prepare"/>) ist da schon – Fehler hier sind deshalb egal.
+    /// </summary>
+    private void RemoveTraces()
+    {
+        // secure_delete allein reicht nicht: Beim Umordnen der Seiten lässt SQLite Kopien von Zeilen stehen, die beim
+        // Löschen niemand mehr findet, und Zutritt bis 1.0.0 hat gar nicht überschrieben. VACUUM schreibt die Datei ohne
+        // solche Lücken neu und gibt den freien Platz zurück. Schließt das Fenster währenddessen, bricht es ab.
+        raw.sqlite3_progress_handler(_db.Handle, 1000, _ => _closing ? 1 : 0, null);
+        bool rewritten;
+        try
+        {
+            rewritten = TryMaintain("VACUUM;");
+        }
+        finally
+        {
+            raw.sqlite3_progress_handler(_db.Handle, 0, null, null);
+        }
+        // Zu wenig Platz oder gerade belegt: wenigstens die freien Seiten zurückgeben, sonst schrumpft die Datei nie
+        if (!rewritten) TryMaintain("PRAGMA incremental_vacuum;");
+        // Die -wal-Datei enthält noch die früheren Fassungen der Seiten. Liest gerade ein anderer Prozess, bleibt sie stehen,
+        // bis der letzte die Datenbank schließt.
+        TryMaintain("PRAGMA wal_checkpoint(TRUNCATE);");
+    }
+
+    /// <summary>Pflege, die scheitern darf. Wartet höchstens kurz auf andere Prozesse; die Dauer selbst ist nicht begrenzt.</summary>
+    private bool TryMaintain(string sql)
+    {
+        try
+        {
+            using var cmd = _db.CreateCommand();
+            cmd.CommandTimeout = 5;
+            cmd.CommandText = sql;
+            cmd.ExecuteNonQuery();
+            return true;
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
     public void Dispose()
     {
+        _closing = true;
         lock (_gate)
         {
             if (_disposed) return;
