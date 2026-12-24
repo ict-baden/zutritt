@@ -126,6 +126,7 @@ public sealed partial class Anonymizer
     {
         if (string.IsNullOrEmpty(text)) return text;
         text = Quoted().Replace(text, "„…“");
+        text = SingleQuotedFullPath().Replace(text, "'…'");
         text = SingleQuotedPath().Replace(text, "'…'");
         text = DistinguishedName().Replace(text, m => m.Groups["attr"].Value + "=…");
         text = Email().Replace(text, "<E-Mail>");
@@ -156,6 +157,12 @@ public sealed partial class Anonymizer
     // darin – ein Apostroph im Text ist kein Pfad.
     [GeneratedRegex(@"'[^'\r\n]*\\[^'\r\n]*'")]
     private static partial Regex SingleQuotedPath();
+
+    // Ein Apostroph im Namen ('D:\Personal\Müller's Akten\x.docx') sieht aus wie das Ende: Beginnt '…' mit einem ganzen Pfad,
+    // gehört deshalb alles bis zum letzten ' der Zeile dazu, hinter dem ein Wort zu Ende ist. Stehen zwei Pfade in einer Zeile,
+    // geht der Text dazwischen mit verloren – lieber das als ein Name.
+    [GeneratedRegex(@"'(?:[A-Za-z]:\\|\\\\)[^\r\n]*'(?=[\s.,;:!?)\]]|$)")]
+    private static partial Regex SingleQuotedFullPath();
 
     // LDAP-Pfade: LDAP://CN=Name Person,OU=Abteilung,DC=firma,DC=local – Werte bis zum nächsten Trenner
     [GeneratedRegex(@"\b(?<attr>CN|OU|DC)=[^,;+/\r\n]*", RegexOptions.IgnoreCase)]
