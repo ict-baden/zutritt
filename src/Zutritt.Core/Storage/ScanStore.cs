@@ -171,7 +171,8 @@ public sealed class ScanStore : IDisposable
     /// (Reihenfolge, Groß/Klein und abschließendes „\“ egal), früher gestartet, nicht der Lauf selbst. Hängen
     /// die Ziele vom Rechner ab („.“, lokale Pfade, \\localhost), zählt nur ein Lauf desselben Rechners. Unter
     /// diesen hat ein Lauf mit denselben Einstellungen (Dateien, Tiefe, administrative Freigaben, Gruppen, ZT06-Ebene)
-    /// Vorrang – ein zwischendurch flach gestarteter Lauf verdrängt so nicht den letzten vollständigen.
+    /// Vorrang – ein zwischendurch flach gestarteter Lauf verdrängt so nicht den letzten vollständigen. Ein Lauf, der gar nichts
+    /// prüfen konnte (Server aus), zählt nur, wenn es keinen anderen gibt: Danach wäre sonst jeder Befund „neu“.
     /// </summary>
     public ScanSummary? FindPrevious(ScanResult scan)
     {

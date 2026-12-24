@@ -13,6 +13,12 @@ internal static class ScanReader
     private const string SummaryColumns = "id, started_at, targets, folder_count, finding_count, high_finding_count, scanned_by, folders_visited";
     private const int SummaryColumnCount = 8;
 
+    /// <summary>Ob der Lauf wenigstens die Rechte eines Ordners gelesen hat (<see cref="FolderNode.PermissionsRead"/>).</summary>
+    private const string CheckedColumn = """
+        EXISTS (SELECT 1 FROM folder f
+                WHERE f.scan_id = scan.id AND (f.error IS NULL OR EXISTS (SELECT 1 FROM ace a WHERE a.folder_id = f.id)))
+        """;
+
     public static ScanResult? Load(SqliteConnection db, long id)
     {
         // Lesetransaktion: alle Abfragen sehen denselben Stand, auch wenn ein anderer Prozess gerade löscht
@@ -42,7 +48,8 @@ internal static class ScanReader
     /// <param name="machine">Nur Läufe dieses Rechners (Groß/Klein egal), null = egal.</param>
     /// <param name="request">
     /// Einstellungen des neuen Laufs: bevorzugt wird der letzte Lauf mit demselben Umfang (<see cref="Analysis.ScanScope.Same"/>),
-    /// sonst der letzte mit denselben Zielen – der Vergleich beschränkt sich dann auf den gemeinsamen Umfang.
+    /// sonst der letzte mit denselben Zielen – der Vergleich beschränkt sich dann auf den gemeinsamen Umfang. Ein Lauf, der gar
+    /// nichts prüfen konnte, kommt nur dran, wenn es keinen anderen gibt.
     /// </param>
     public static ScanSummary? FindPrevious(SqliteConnection db, string targetsKey, IReadOnlyList<string> legacyKeys, long startedUtc,
         long excludeId, string? machine, ScanRequest? request = null)
@@ -50,35 +57,31 @@ internal static class ScanReader
         // Der Rechnername wird hier verglichen, nicht per COLLATE NOCASE: SQLite faltet nur ASCII,
         // „PRÜF-PC“ und „prüf-pc“ wären dort verschiedene Rechner. Der Index liefert die Läufe schon
         // absteigend; gelesen wird nur bis zum ersten mit gleichem Umfang.
-        using var cmd = SelectSameTargets(db, tx: null, $"{SummaryColumns}, machine, request_json", "AND started_utc < $started AND id <> $id",
-            targetsKey, legacyKeys);
+        using var cmd = SelectSameTargets(db, tx: null, $"{SummaryColumns}, machine, request_json, {CheckedColumn}",
+            "AND started_utc < $started AND id <> $id", targetsKey, legacyKeys);
         cmd.Parameters.AddWithValue("$started", startedUtc);
         cmd.Parameters.AddWithValue("$id", excludeId);
         using var r = cmd.ExecuteReader();
-        ScanSummary? fallback = null;
+        ScanSummary? fallback = null, nothingChecked = null;
         while (r.Read())
         {
             if (!SameMachine(r.GetString(SummaryColumnCount), machine)) continue;
             var summary = ReadSummary(r);
-            if (request is null || SameScope(r.GetString(SummaryColumnCount + 1), request)) return summary;
-            fallback ??= summary;
+            if (!r.GetBoolean(SummaryColumnCount + 2)) nothingChecked ??= summary;
+            else if (request is null || SameScope(r.GetString(SummaryColumnCount + 1), request)) return summary;
+            else fallback ??= summary;
         }
-        return fallback;
+        return fallback ?? nothingChecked;
     }
 
     /// <summary>
-    /// Alle Läufe mit diesen Zielen, neueste zuerst; <c>Checked</c>: Der Lauf hat wenigstens die Rechte eines Ordners gelesen
-    /// (<see cref="FolderNode.PermissionsRead"/>).
+    /// Alle Läufe mit diesen Zielen, neueste zuerst; <c>Checked</c>: siehe <see cref="CheckedColumn"/>.
     /// </summary>
     /// <param name="legacyKeys">Wie bei <see cref="FindPrevious"/>, ebenso <paramref name="machine"/>.</param>
     public static List<(long Id, long StartedUtc, bool Checked)> SameTargets(SqliteConnection db, SqliteTransaction tx, string targetsKey,
         IReadOnlyList<string> legacyKeys, string? machine)
     {
-        using var cmd = SelectSameTargets(db, tx, """
-            id, started_utc, machine, EXISTS (
-                SELECT 1 FROM folder f
-                WHERE f.scan_id = scan.id AND (f.error IS NULL OR EXISTS (SELECT 1 FROM ace a WHERE a.folder_id = f.id)))
-            """, "", targetsKey, legacyKeys);
+        using var cmd = SelectSameTargets(db, tx, $"id, started_utc, machine, {CheckedColumn}", "", targetsKey, legacyKeys);
         using var r = cmd.ExecuteReader();
         var list = new List<(long, long, bool)>();
         while (r.Read())

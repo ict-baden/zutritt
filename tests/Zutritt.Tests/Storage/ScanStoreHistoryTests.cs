@@ -111,6 +111,35 @@ public sealed class ScanStoreHistoryTests
     }
 
     [Fact]
+    public void Vorgaenger_ist_der_letzte_Lauf_der_etwas_pruefen_konnte()
+    {
+        // Eine Woche Server aus: Der Vergleich danach soll den letzten brauchbaren Stand nehmen, nicht den leeren Lauf
+        using var db = new TestDb();
+        using var store = db.Open();
+        var failed = Unreachable(T0);
+        store.Save(failed);
+        Assert.Equal(failed.Id, store.FindPrevious(Run(T0.AddDays(7)))?.Id);  // einen besseren gibt es nicht
+
+        var shallow = Run(T0.AddDays(1));
+        shallow.Request = shallow.Request with { MaxDepth = 1 };
+        store.Save(shallow);
+        store.Save(Unreachable(T0.AddDays(2)));
+
+        // Geprüft geht vor gleichen Einstellungen, gleiche Einstellungen vor neuer
+        Assert.Equal(shallow.Id, store.FindPrevious(Run(T0.AddDays(7)))?.Id);
+        var good = Run(T0.AddHours(1));
+        store.Save(good);
+        Assert.Equal(good.Id, store.FindPrevious(Run(T0.AddDays(7)))?.Id);
+
+        // Rechte gelesen, nur der Inhalt nicht auflistbar: ein geprüfter Lauf
+        var half = Run(T0.AddDays(3));
+        half.Folders.RemoveRange(1, half.Folders.Count - 1);
+        half.Folders[0].Error = "Inhalt nicht auflistbar";
+        store.Save(half);
+        Assert.Equal(half.Id, store.FindPrevious(Run(T0.AddDays(7)))?.Id);
+    }
+
+    [Fact]
     public void Zielmenge_vergleicht_ohne_Reihenfolge_Gross_Klein_Dubletten_und_Schraegstrich_am_Ende()
     {
         using var db = new TestDb();
