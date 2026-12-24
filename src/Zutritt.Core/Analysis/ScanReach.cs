@@ -24,6 +24,7 @@ internal sealed class ScanReach
     private readonly HashSet<string> _errors;
     private readonly List<string> _targets;
     private readonly Dictionary<string, bool> _shareLookedUp = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> _shareListMissing = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="scan">Der Lauf, der nachgesehen haben soll.</param>
     /// <param name="folders">Seine Ordner nach Pfad (<see cref="PathOrder.Normalize"/>).</param>
@@ -73,10 +74,24 @@ internal sealed class ScanReach
     /// <summary>Kein Ordner an oder über dem Pfad im Lauf: Ist die Freigabe weg, oder war sie nur nicht zu sehen?</summary>
     private bool Unreached(string path)
     {
-        if (WindowsPath.IsUnc(path)) return _errors.Contains(WindowsPath.Server(WindowsPath.Segments(path)[0]));
+        if (WindowsPath.IsUnc(path)) return ShareListMissing(WindowsPath.Server(WindowsPath.Segments(path)[0]));
         // „.“: Freigabeliste dieses Rechners nicht lesbar, oder von einer Freigabe nur der lokale Pfad nicht
         return _errors.Contains(".") || _otherShares.Any(s => s.Value.LocalPath.Length > 0 && _errors.Contains(s.Key)
             && WindowsPath.IsSameOrBelow(path, WindowsPath.TrimEnd(s.Value.LocalPath)));
+    }
+
+    /// <summary>
+    /// War die Freigabeliste dieses Servers (\\server) nicht lesbar? Ein Fehler an seinem Pfad allein sagt das nicht: Dort stehen
+    /// auch Hinweise zu seiner Kontendatenbank. Nach der Liste fragt ein Lauf nur mit \\server als Ziel, und war sie lesbar, hat
+    /// jede Freigabe daraus eine Wurzel – auch die nicht erreichbaren. Einzeln genannte Freigaben haben ihre Wurzel auch ohne Liste.
+    /// </summary>
+    private bool ShareListMissing(string server)
+    {
+        if (_shareListMissing.TryGetValue(server, out var known)) return known;
+        bool missing = _errors.Contains(server)
+            && (_targets.Count == 0 || _targets.Exists(t => IsWholeServer(t) && SameServer(t, server)))
+            && !_scan.Folders.Exists(f => f.IsRoot && WindowsPath.IsUnc(f.Path) && SameServer(f.Path, server) && !_targets.Contains(TargetSet.Normalize(f.Path)));
+        return _shareListMissing[server] = missing;
     }
 
     /// <summary>Liegt der Pfad unter einem Ziel des Laufs? Sonst (frei gewählter Lauf mit anderen Zielen) hat er dort nie nachgesehen.</summary>

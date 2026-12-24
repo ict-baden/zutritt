@@ -74,6 +74,80 @@ public sealed class ScanReachTests
         Assert.Equal(3, c.UncheckedFolders.Count);
     }
 
+    /// <summary>\\SRV als Ziel, Freigabeliste gelesen; „Offen“ gibt es nur auf Wunsch. Die Kontendatenbank des Servers war nicht lesbar.</summary>
+    private static ScanBuilder WholeServer(bool open, params string[] targets)
+    {
+        var b = new ScanBuilder().WithShare(new ShareAce(S.Everyone, ShareAccess.Lesen, false));
+        b.Scan.Request = new ScanRequest { Targets = [@"\\SRV", .. targets] };
+        b.Folder("", 0, Allow(S.Everyone, S.Read));
+        // Unter demselben Pfad wie ein Fehler der Freigabeliste
+        b.Scan.Errors.Add(new ScanError(@"\\SRV", "Lokale Konten nicht lesbar: Zugriff verweigert"));
+        if (!open) return b;
+        b.Scan.Shares.Add(new ShareInfo { Server = "SRV", Name = "Offen", Permissions = [EveryoneFull] });
+        var root = new FolderNode { Path = @"\\SRV\Offen", ShareUnc = @"\\SRV\Offen", OwnerSid = S.Administrators };
+        root.Aces.Add(Allow(S.Everyone, S.Modify));
+        b.Scan.Folders.Add(root);
+        return b;
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData(@"\\SRV\Daten")] // „Daten“ zusätzlich einzeln genannt: Von der Liste zeugt dann noch „Weitere“
+    public void Kontenfehler_am_Server_ist_kein_Fehler_der_Freigabeliste(params string[] targets)
+    {
+        ScanBuilder Run(bool open)
+        {
+            var b = WholeServer(open, targets);
+            b.Scan.Folders.Add(new FolderNode { Path = @"\\SRV\Weitere", ShareUnc = @"\\SRV\Weitere", OwnerSid = S.Administrators });
+            return b;
+        }
+        var added = Compare(Run(false), Run(true));
+        Assert.Equal([(@"\\SRV\Offen", ChangeKind.Hinzugefuegt)], added.ShareChanges.Select(s => (s.Share, s.Kind)));
+        Assert.Equal(["ZT01", "ZT08"], Rules(added.NewFindings));
+        Assert.Equal(0, added.NewFindingsNotCheckedBefore);
+
+        var removed = Compare(Run(true), Run(false));
+        Assert.Equal([(@"\\SRV\Offen", ChangeKind.Entfernt)], removed.ShareChanges.Select(s => (s.Share, s.Kind)));
+        Assert.Equal(["ZT01", "ZT08"], Rules(removed.ResolvedFindings));
+        Assert.Equal([@"\\SRV\Offen"], removed.FoldersRemoved);
+        Assert.Empty(removed.UncheckedFindings);
+        Assert.Empty(removed.UncheckedFolders);
+        Assert.Empty(ComparisonNotes.Of(removed));
+    }
+
+    [Fact]
+    public void Einzeln_genannte_Freigabe_belegt_keine_gelesene_Freigabeliste()
+    {
+        // „Daten“ steht als eigenes Ziel da; ob der Fehler am Server die Liste betraf, lässt sich nicht sagen
+        var c = Compare(WholeServer(true, Share), WholeServer(false, Share));
+        AssertNothingGone(c);
+        Assert.Empty(c.ShareChanges);
+        Assert.Equal(["ZT01", "ZT08"], Rules(c.UncheckedFindings));
+        Assert.Equal([@"\\SRV\Offen"], c.UncheckedFolders);
+    }
+
+    [Fact]
+    public void Kontenfehler_an_einem_Server_ohne_Freigabeliste_im_Umfang_verhindert_kein_Behoben()
+    {
+        // Ziel ist ein lokaler Ordner bzw. ein DFS-Pfad: Nach der Freigabeliste von PC wird nie gefragt, ein Fehler dort meint die Konten
+        static ScanBuilder Run(bool shared)
+        {
+            var b = new ScanBuilder();
+            b.Scan.Request = new ScanRequest { Targets = [@"\\FIRMA\dfs"] };
+            b.Scan.Errors.Add(new ScanError(@"\\PC", "Lokale Konten nicht lesbar: Zugriff verweigert"));
+            var root = new FolderNode { Path = @"\\FIRMA\dfs", ShareUnc = @"\\PC\Neu", OwnerSid = S.Administrators };
+            root.Aces.Add(Allow(S.Administrators, S.Full));
+            b.Scan.Folders.Add(root);
+            b.Scan.Shares.Add(new ShareInfo { Server = "PC", Name = "Neu", Permissions = [new ShareAce(S.Everyone, ShareAccess.Lesen, false)] });
+            // Bisher führte eine Verknüpfung auf \\PC\Alt
+            if (shared) b.Scan.Shares.Add(new ShareInfo { Server = "PC", Name = "Alt", Permissions = [EveryoneFull] });
+            return b;
+        }
+        var c = Compare(Run(true), Run(false));
+        Assert.Equal([("ZT08", @"\\PC\Alt")], c.ResolvedFindings.Select(f => (f.RuleId, f.Path)));
+        Assert.Empty(c.UncheckedFindings);
+    }
+
     [Fact]
     public void Ordner_nicht_auflistbar_ergibt_darunter_nichts_Behobenes()
     {
