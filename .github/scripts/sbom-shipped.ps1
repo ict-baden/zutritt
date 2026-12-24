@@ -13,6 +13,9 @@
        unvollständige Stückliste.
     3. Die Runtime-Pakete (.NET, Windows Desktop) kommen mit ihrer echten Version dazu. Ein unbekanntes Runtime-Paket
        (etwa wieder die Windows-SDK-Projektion) bricht das Skript ab.
+    4. Die SQLite-Engine steckt in e_sqlite3.dll und hat kein eigenes Paket. Sie kommt als eigene Komponente dazu, sonst
+       fände ein Schwachstellen-Scan nichts zu ihr. Die Version steht in THIRD-PARTY-NOTICES.txt; dass sie dort stimmt,
+       prüft der Test ThirdPartyNoticesTests an der Engine selbst. Fehlt sie dort, bricht das Skript ab.
 
 .PARAMETER Sbom
     Die von dotnet-CycloneDX erzeugte JSON-Datei; wird überschrieben.
@@ -20,13 +23,17 @@
 .PARAMETER DepsJson
     deps.json eines self-contained Publish (enthält Pakete und Runtime-Pakete).
 
+.PARAMETER Notices
+    THIRD-PARTY-NOTICES.txt mit dem Eintrag „SQLite <Version>“.
+
 .EXAMPLE
     ./.github/scripts/sbom-shipped.ps1 -Sbom dist/Zutritt-sbom.cdx.json -DepsJson src/Zutritt/obj/Release/net10.0-windows/win-x64/Zutritt.deps.json
 #>
 # SPDX-License-Identifier: MIT
 param(
     [Parameter(Mandatory)] [string] $Sbom,
-    [Parameter(Mandatory)] [string] $DepsJson
+    [Parameter(Mandatory)] [string] $DepsJson,
+    [string] $Notices = (Join-Path $PSScriptRoot '../../THIRD-PARTY-NOTICES.txt')
 )
 $ErrorActionPreference = 'Stop'
 
@@ -76,6 +83,31 @@ $added = foreach ($r in $runtimePacks) {
     }
 }
 
+# SQLite: Paket, das die native Bibliothek mitbringt (heute SQLitePCLRaw.lib.e_sqlite3, der Name kann sich ändern)
+$native = @($deps.targets.PSObject.Properties.Value | ForEach-Object { $_.PSObject.Properties } |
+    Where-Object { $_.Value.native.PSObject.Properties.Name -match 'sqlite3\.dll$' } | ForEach-Object Name)
+$engineHost = @($packages | Where-Object { "$($_.Id)/$($_.Version)" -in $native }) | Select-Object -First 1
+if (-not $engineHost -and $packages.Id -contains 'Microsoft.Data.Sqlite') {
+    throw "$DepsJson nennt kein Paket mit der nativen SQLite-Bibliothek – sbom-shipped.ps1 anpassen."
+}
+$engine = if ($engineHost) {
+    $entry = @(Select-String -LiteralPath $Notices -Pattern '^\d+\. SQLite (\d+\.\d+\.\d+) ' -Encoding utf8)
+    if ($entry.Count -ne 1) { throw "SQLite wird ausgeliefert, aber $Notices nennt nicht genau eine Version ($($entry.Count))." }
+    $version = $entry[0].Matches[0].Groups[1].Value
+    [pscustomobject][ordered]@{
+        type        = 'library'
+        'bom-ref'   = "pkg:generic/sqlite@$version"
+        publisher   = 'SQLite'
+        name        = 'SQLite'
+        version     = $version
+        description = "SQL database engine, compiled into e_sqlite3.dll of the NuGet package $($engineHost.Id)"
+        scope       = 'required'
+        licenses    = @(@{ license = @{ id = 'blessing' } }) # gemeinfrei; SPDX führt den Text der Quellen unter diesem Namen
+        cpe         = "cpe:2.3:a:sqlite:sqlite:${version}:*:*:*:*:*:*:*"
+        purl        = "pkg:generic/sqlite@$version"
+    }
+}
+
 $droppedRefs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($c in $dropped) { [void]$droppedRefs.Add($c.'bom-ref') }
 $root = $bom.metadata.component.'bom-ref'
@@ -83,15 +115,17 @@ $dependencies = foreach ($d in @($bom.dependencies)) {
     if ($droppedRefs.Contains($d.ref)) { continue }
     $on = @($d.dependsOn | Where-Object { -not $droppedRefs.Contains($_) })
     if ($d.ref -eq $root) { $on += @($added | ForEach-Object { $_.'bom-ref' }) }
+    if ($engine -and $d.ref -eq (PackageUrl $engineHost.Id $engineHost.Version)) { $on += $engine.'bom-ref' }
     [pscustomobject][ordered]@{ ref = $d.ref; dependsOn = $on }
 }
+$added = @($added) + @($engine | Where-Object { $_ })
 $dependencies = @($dependencies) + @($added | ForEach-Object { [pscustomobject][ordered]@{ ref = $_.'bom-ref'; dependsOn = @() } })
 
 $bom.components = @($kept) + @($added)
 $bom.dependencies = $dependencies
 [IO.File]::WriteAllText((Resolve-Path $Sbom), ($bom | ConvertTo-Json -Depth 100), [Text.UTF8Encoding]::new($false))
 
-Write-Host "Stückliste: $($kept.Count) Pakete, $(@($added).Count) Runtime-Pakete"
+Write-Host "Stückliste: $($kept.Count) Pakete, $($runtimePacks.Count) Runtime-Pakete$(if ($engine) { ", SQLite $($engine.version)" })"
 if ($dropped.Count -gt 0) {
     Write-Host "Entfernt (nicht ausgeliefert, kommen aus der Runtime): $(($dropped | ForEach-Object { "$($_.name) $($_.version)" }) -join ', ')"
 }

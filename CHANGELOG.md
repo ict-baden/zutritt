@@ -17,6 +17,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - `CLAUDE.md` nennt keine internen Repos mehr und verweist auf `CONTRIBUTING.md` und `docs/development.md`.
 - Tests: Vornamen aus der Testliste entfernt (`DemoDataTests`).
 - Pakete aktualisiert: Microsoft.Data.Sqlite, System.DirectoryServices.AccountManagement und System.Security.Cryptography.Pkcs 10.0.16 (bisher 10.0.13), damit SQLitePCLRaw 2.1.14 mit SQLite 3.54.0 (bisher 3.53.3); für Tests und Stückliste Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 und CycloneDX 6.3.2. Ein Test vergleicht jetzt auch die SQLite-Version in `THIRD-PARTY-NOTICES.txt` mit der ausgelieferten Engine.
+- Die Stückliste (`Zutritt-…-sbom.cdx.json`) nennt jetzt auch die SQLite-Engine, die in `e_sqlite3.dll` steckt; bisher fand ein Schwachstellen-Scan der Stückliste nichts zu ihr.
 
 ### Sicherheit
 - Eine `netapi32.dll` oder `dwmapi.dll` im selben Ordner wie `Zutritt.exe` hatte Vorrang vor der von Windows. Wer in diesen Ordner schreiben konnte (Download-Ordner, Freigabe), konnte so Code mit den Rechten dessen ausführen, der Zutritt dort startet. Zutritts eigene Aufrufe laden Windows-Bibliotheken jetzt nur noch aus dem Systemordner; betroffen waren die einzelne `Zutritt.exe` und das ZIP. Die Grafikbibliotheken des Fensters (WPF) suchen einzelne DLLs weiterhin zuerst neben dem Programm: `Zutritt.exe` deshalb nicht aus einem Ordner starten, in den andere schreiben dürfen (`docs/installation.md`).
