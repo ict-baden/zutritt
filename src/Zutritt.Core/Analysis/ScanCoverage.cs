@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
+using System.Globalization;
 using Zutritt.Core.Model;
+using Zutritt.Core.Resources;
 
 namespace Zutritt.Core.Analysis;
 
@@ -30,5 +32,19 @@ public static class ScanCoverage
         int uncheckedRoots = open.Count;
         int without = scan.TargetsWithoutRoot.Count;
         return (uncheckedRoots + without, roots.Count + without);
+    }
+
+    /// <summary>
+    /// Satz mit der Zahl der Gruppen, deren Mitglieder nicht gelesen werden konnten – Personen darin fehlen überall, wo Personen
+    /// stehen. Hat der Lauf gar keine Gruppen aufgelöst, sagt er das stattdessen. Leer, wenn alle gelesen sind.
+    /// </summary>
+    public static string DescribeGroups(ScanResult scan)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        if (!scan.Request.ResolveGroups) return Strings.Report_WarnGroupsNotResolved;
+        int unreadable = scan.Principals.Values.Count(p => p.Kind == PrincipalKind.Gruppe && p.MembersUnknown);
+        return unreadable == 0 ? ""
+            : Texts.Format(Texts.Plural(unreadable, Strings.Report_WarnGroupsUnreadableOne, Strings.Report_WarnGroupsUnreadableMany),
+                unreadable.ToString("N0", CultureInfo.CurrentCulture));
     }
 }

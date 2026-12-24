@@ -664,6 +664,88 @@ public sealed class EffectiveAccessTests
     }
 
     [Fact]
+    public void PeopleForFolder_kennzeichnet_breite_Gruppen_auch_die_mit_Kontoart_Gruppe()
+    {
+        // Domänen-Benutzer und VORDEFINIERT\Benutzer sind Gruppen, keine „bekannten Konten“ – die Seite „Ordner“ hielt sie für Personen
+        var domainUsers = Sid(513);
+        var b = new ScanBuilder().User(Sid(1107), @"T\max").Known(S.Everyone, "Jeder")
+            .Group(domainUsers, @"T\Domänen-Benutzer", Sid(1107)).Group(S.BuiltinUsers, @"VORDEFINIERT\Benutzer");
+        var f = b.Folder("", 0, Allow(domainUsers, Read), Allow(S.BuiltinUsers, Read), Allow(S.Everyone, Read));
+
+        var grants = EffectiveAccess.PeopleForFolder(b.Scan, f);
+        Assert.Equal([Sid(1107)], grants.Where(g => !g.IsBroad).Select(g => g.Sid));
+        Assert.Equal(new[] { S.Everyone, S.BuiltinUsers, domainUsers }.Order(), grants.Where(g => g.IsBroad).Select(g => g.Sid).Order());
+    }
+
+    // ---------- UnresolvedForFolder ----------
+
+    /// <summary>max liest direkt; „Fremd“ ist eine Gruppe, deren Mitglieder nicht lesbar waren.</summary>
+    private static ScanBuilder WithUnreadableGroup()
+    {
+        var b = new ScanBuilder().User(Sid(1107), @"T\max").Group(Sid(2000), @"X\Fremd").Group(Sid(2001), @"T\Projekt", Sid(2000));
+        b.Scan.Principals[Sid(2000)].MembersUnknown = true;
+        return b;
+    }
+
+    [Fact]
+    public void UnresolvedForFolder_nennt_berechtigte_Gruppen_ohne_lesbare_Mitglieder()
+    {
+        var b = WithUnreadableGroup();
+        var direct = b.Folder("", 0, Allow(Sid(2000), Modify), Allow(Sid(1107), Read));
+        var nested = b.Folder(@"\Projekt", 1, Allow(Sid(2001), Read));
+
+        // In der Personenliste steht nur, wen der Lauf kennt – die Gruppe muss eigens genannt werden
+        Assert.Equal([Sid(1107)], EffectiveAccess.PeopleForFolder(b.Scan, direct).Select(g => g.Sid));
+        var group = Assert.Single(EffectiveAccess.UnresolvedForFolder(b.Scan, direct));
+        Assert.Equal((Sid(2000), AccessLevel.Aendern), (group.Sid, group.Effective));
+
+        var viaProject = Assert.Single(EffectiveAccess.UnresolvedForFolder(b.Scan, nested));
+        Assert.Equal((Sid(2000), AccessLevel.Lesen), (viaProject.Sid, viaProject.Effective));
+        Assert.Equal([@"T\Projekt"], viaProject.Via);
+    }
+
+    [Fact]
+    public void UnresolvedForFolder_ohne_Gruppen_die_hier_nicht_hineinduerfen()
+    {
+        var b = WithUnreadableGroup().Known(S.Everyone, "Jeder").Orphan(Sid(2999));
+        // Verweigert, nur über „Jeder“ dabei, gar nicht eingetragen, verwaistes Konto
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, b.Folder("", 0, Deny(Sid(2000), Full), Allow(Sid(2000), Modify))));
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, b.Folder(@"\A", 1, Allow(S.Everyone, Modify))));
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, b.Folder(@"\B", 1, Allow(Sid(1107), Modify))));
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, b.Folder(@"\C", 1, Allow(Sid(2999), Modify))));
+        // Rechte nicht gelesen
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, new FolderNode { Path = Share + @"\D", Error = "Zugriff verweigert" }));
+        // Breite Gruppen nennt schon PeopleForFolder
+        b.Group(Sid(513), @"T\Domänen-Benutzer").Scan.Principals[Sid(513)].MembersUnknown = true;
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, b.Folder(@"\E", 1, Allow(Sid(513), Modify))));
+    }
+
+    [Fact]
+    public void UnresolvedForFolder_nennt_auch_nicht_zuzuordnende_Konten_und_Besitzer()
+    {
+        // Konto einer Domäne, die nicht antwortet: Ob Person oder Gruppe, weiß der Lauf nicht
+        var b = new ScanBuilder();
+        b.Scan.Principals[Sid(3000)] = new Principal { Sid = Sid(3000), Name = Sid(3000), Kind = PrincipalKind.Unbekannt };
+        var f = b.Folder("", 0, Allow(Sid(3000), Read), Allow(S.Everyone, FileRights.Traverse));
+        Assert.Equal((Sid(3000), AccessLevel.Lesen), EffectiveAccess.UnresolvedForFolder(b.Scan, f).Select(g => (g.Sid, g.Effective)).Single());
+
+        var owned = b.Folder(@"\A", 1, Allow(SidCatalog.OwnerRights, Modify));
+        Assert.Empty(EffectiveAccess.UnresolvedForFolder(b.Scan, owned));
+        owned.OwnerSid = Sid(3000);
+        Assert.Equal(Sid(3000), Assert.Single(EffectiveAccess.UnresolvedForFolder(b.Scan, owned)).Sid);
+    }
+
+    [Fact]
+    public void UnresolvedForFolder_ohne_Gruppenaufloesung_alle_berechtigten_Gruppen()
+    {
+        var b = new ScanBuilder().Group(Sid(2000), @"T\Labor").Group(Sid(2001), @"T\Andere");
+        b.Scan.Request = b.Scan.Request with { ResolveGroups = false };
+        foreach (var p in b.Scan.Principals.Values) p.MembersUnknown = true;
+        var f = b.Folder("", 0, Allow(Sid(2000), Modify));
+        Assert.Equal([Sid(2000)], EffectiveAccess.UnresolvedForFolder(b.Scan, f).Select(g => g.Sid));
+    }
+
+    [Fact]
     public void PeopleForFolder_keine_breite_Gruppe_ohne_Bezug_zur_ACL()
     {
         var scan = S.Create();

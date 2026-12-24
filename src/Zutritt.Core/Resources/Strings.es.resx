@@ -994,6 +994,12 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Fo_AlsoBroad" xml:space="preserve">
     <value>También tienen permiso: {0}. Así, prácticamente cualquier persona que haya iniciado sesión puede entrar aquí, también quien no aparece abajo individualmente.</value>
   </data>
+  <data name="Fo_AlsoNoGroups" xml:space="preserve">
+    <value>También tienen permiso: {0}. Este análisis no resolvió los grupos hasta las personas; sus miembros faltan en esta lista.</value>
+  </data>
+  <data name="Fo_AlsoUnresolved" xml:space="preserve">
+    <value>También tienen permiso: {0}. No se pudo leer quién está detrás; esas personas faltan en esta lista.</value>
+  </data>
   <data name="Fo_BrokenTip" xml:space="preserve">
     <value>Aquí no se aplican los permisos de arriba, solo las entradas propias.</value>
   </data>
@@ -1044,6 +1050,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   </data>
   <data name="Fo_NobodyIndividual" xml:space="preserve">
     <value>Ninguna persona individual tiene acceso aquí.</value>
+  </data>
+  <data name="Fo_NobodyKnown" xml:space="preserve">
+    <value>No se conoce ninguna persona con acceso; véase la nota de arriba.</value>
   </data>
   <data name="Fo_NoFindings" xml:space="preserve">
     <value>No hay hallazgos para esta carpeta.</value>

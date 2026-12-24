@@ -33,7 +33,7 @@ Zutritt reports what the scanning account can read ([details](installation.md#ri
 - **Nesting deeper than 20 levels** is not expanded further; the group is marked incomplete.
 - **Entra ID accounts** (`S-1-12-…`) can only be named if they have signed in on the machine; otherwise they stay *Unbekannt*.
 - **Identities that depend on how someone signs in.** *Jeder*, *Authentifizierte Benutzer*, *Diese Organisation* and *NETZWERK* or *INTERAKTIV* are part of every person's token. Entries for other sign-in identities – *REMOTE-INTERAKTIVE ANMELDUNG*, *KONSOLENANMELDUNG*, *LOKAL*, *BATCH*, *DIENST*, *DIALUP*, the authentication packages (*NTLM-Authentifizierung* …), *Lokales Konto* – are shown on the folder but **count for no one**, because a scan cannot know who signs in that way. Here Zutritt shows less access than may exist; such entries are rare on data folders.
-- **The people view** lists accounts that appear in the run – in an ACL or in a resolved group. Someone who only gets access through *Jeder* or *Authentifizierte Benutzer* is not listed individually; the folder page says that practically everyone can get in.
+- **The people view** lists accounts that appear in the run – in an ACL or in a resolved group. Someone who only gets access through *Jeder* or *Authentifizierte Benutzer* is not listed individually; the folder page says that practically everyone can get in. People in groups whose members could not be read are missing as well; the folder page names these groups, the people page and the command line give their number.
 
 ## When in doubt, more access
 

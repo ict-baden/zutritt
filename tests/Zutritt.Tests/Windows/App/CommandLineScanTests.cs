@@ -66,6 +66,23 @@ public sealed class CommandLineScanTests : IDisposable
     }
 
     [Fact]
+    public void Zusammenfassung_nennt_Gruppen_ohne_lesbare_Mitglieder()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var scan = SampleScan.Create();
+        scan.Principals[SampleScan.QcTeam].MembersUnknown = true;
+        CommandLine.FinishScan(store, scan, compare: false, []);
+        Assert.Contains("Bei 1 Gruppe konnten die Mitglieder nicht gelesen werden", _stdout.ToString());
+
+        // Ohne Gruppenauflösung bestellt: kein Hinweis
+        _stdout.GetStringBuilder().Clear();
+        scan.Request = scan.Request with { ResolveGroups = false };
+        CommandLine.FinishScan(store, scan, compare: false, []);
+        Assert.DoesNotContain("Gruppe", _stdout.ToString());
+    }
+
+    [Fact]
     public void Vergleich_mit_nicht_erreichbarem_Ziel_meldet_nichts_als_behoben()
     {
         using var db = new TestDb();

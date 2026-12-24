@@ -17,6 +17,10 @@ public sealed record AccessGrant
     public IReadOnlyList<string> Via { get; init; } = [];
     /// <summary>Mindestens ein passender Verweigern-Eintrag hat Rechte entzogen.</summary>
     public bool ReducedByDeny { get; init; }
+    /// <summary>
+    /// Keine Person, sondern eine breite Gruppe (Jeder, Benutzer, Domänen-Benutzer …) – nur bei „Wer darf hier rein“.
+    /// </summary>
+    public bool IsBroad { get; init; }
     public AccessLevel Effective => ViaShare ?? Ntfs;
 }
 

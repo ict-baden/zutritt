@@ -436,6 +436,8 @@ internal static class CommandLine
         PrintAligned(lines, indent: "  ");
         if (uncheckedTargets > 0)
             Console.WriteLine(Texts.Format(Strings.Cli_UnreachableTargets, uncheckedTargets, targets));
+        // Mit --ohne-gruppen ist das gewollt und kein Hinweis wert
+        if (scan.Request.ResolveGroups && ScanCoverage.DescribeGroups(scan) is { Length: > 0 } groups) Console.WriteLine(groups);
 
         var important = scan.Findings.Where(f => f.Severity >= Severity.Mittel)
             .OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId, StringComparer.Ordinal).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase)

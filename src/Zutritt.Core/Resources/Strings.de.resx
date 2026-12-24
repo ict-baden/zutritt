@@ -994,6 +994,12 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Fo_AlsoBroad" xml:space="preserve">
     <value>Außerdem berechtigt: {0}. Damit darf hier praktisch jede angemeldete Person hinein – auch wer unten nicht einzeln steht.</value>
   </data>
+  <data name="Fo_AlsoNoGroups" xml:space="preserve">
+    <value>Außerdem berechtigt: {0}. Dieser Lauf hat Gruppen nicht bis zur Person aufgelöst – ihre Mitglieder fehlen in dieser Liste.</value>
+  </data>
+  <data name="Fo_AlsoUnresolved" xml:space="preserve">
+    <value>Außerdem berechtigt: {0}. Wer dahintersteht, konnte nicht gelesen werden – Personen daraus fehlen in dieser Liste.</value>
+  </data>
   <data name="Fo_BrokenTip" xml:space="preserve">
     <value>Rechte von oben gelten hier nicht – nur die eigenen Einträge.</value>
   </data>
@@ -1044,6 +1050,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Fo_NobodyIndividual" xml:space="preserve">
     <value>Keine einzelne Person hat hier Zugriff.</value>
+  </data>
+  <data name="Fo_NobodyKnown" xml:space="preserve">
+    <value>Keine Person mit Zugriff bekannt – siehe Hinweis oben.</value>
   </data>
   <data name="Fo_NoFindings" xml:space="preserve">
     <value>Für diesen Ordner gibt es keine Befunde.</value>

@@ -121,6 +121,8 @@ public partial class PeoplePage : UserControl, IPage, ISearchPage
         _queued.Clear();
         PeopleList.SelectedItem = null;
         ShowDetail(null);
+        GroupsHint.Text = _shown is null ? "" : ScanCoverage.DescribeGroups(_shown);
+        GroupsHint.Visibility = GroupsHint.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (_shown is not { } scan)
         {
@@ -262,12 +264,19 @@ public partial class PeoplePage : UserControl, IPage, ISearchPage
         AccessTitle.Text = Strings.Area_Access;
         GroupsTitle.Text = Strings.Pe_MemberOf;
         AccessStatus.Text = Strings.Fo_Calculating;
-        AccessStatus.Visibility = Visibility.Visible;
+        ShowAccessStatus(true);
 
         var scan = _shown;
         var task = ShowAccessAsync(scan, item, version);
         _detailTask = task;
         Ui.Run(_state, () => task, Strings.Pe_RightsFailed);
+    }
+
+    /// <summary>Text statt Tabelle – beide liegen an derselben Stelle, der Text stünde sonst auf den Spaltenköpfen.</summary>
+    private void ShowAccessStatus(bool on)
+    {
+        AccessStatus.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        AccessTable.Visibility = on ? Visibility.Hidden : Visibility.Visible;
     }
 
     private async Task ShowAccessAsync(ScanResult scan, PersonItem item, int version)
@@ -296,7 +305,7 @@ public partial class PeoplePage : UserControl, IPage, ISearchPage
                 : g.ViaShare is { } capped && capped < g.Ntfs ? Strings.Pe_ShareCaps : "")).ToList();
         AccessTable.ItemsSource = rows;
         AccessTitle.Text = Texts.Format(Texts.Plural(rows.Count, Strings.Pe_AccessToOne, Strings.Pe_AccessToMany), Labels.Number(rows.Count));
-        AccessStatus.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowAccessStatus(rows.Count == 0);
         AccessStatus.Text = Strings.Pe_NoAccess;
         item.FolderCount = rows.Count;
     }

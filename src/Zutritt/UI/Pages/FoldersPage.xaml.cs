@@ -391,12 +391,12 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
     {
         int version = ++_peopleVersion;
         PeopleTable.ItemsSource = null;
-        BroadNotice.Visibility = Visibility.Collapsed;
+        BroadNotice.Visibility = UnresolvedNotice.Visibility = Visibility.Collapsed;
         // Rechte gelesen, aber z. B. Inhalt nicht auflistbar: Personen zeigen und sagen, worauf die Liste beruht
         PartlyNotice.Visibility = folder is { Error: not null, PermissionsRead: true } ? Visibility.Visible : Visibility.Collapsed;
         PartlyText.Text = folder.Error is { } error ? Texts.Format(Strings.Fo_PartlyReadableWho, error.TrimEnd('.')) : "";
         TabPeople.Header = Strings.Fo_WhoCanEnter;
-        PeopleStatus.Visibility = Visibility.Visible;
+        ShowPeopleStatus(true);
         if (!folder.PermissionsRead)
         {
             PeopleStatus.Text = Strings.Fo_UnreadableWho;
@@ -409,14 +409,22 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
         Ui.Run(_state, () => task, Strings.Fo_WhoFailed);
     }
 
+    /// <summary>Text statt Tabelle – beide liegen an derselben Stelle, der Text stünde sonst auf den Spaltenköpfen.</summary>
+    private void ShowPeopleStatus(bool on)
+    {
+        PeopleStatus.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        PeopleTable.Visibility = on ? Visibility.Hidden : Visibility.Visible;
+    }
+
     private async Task ShowPeopleAsync(ScanResult scan, FolderNode folder, int version)
     {
-        var grants = await Task.Run(() => EffectiveAccess.PeopleForFolder(scan, folder));
+        var (grants, unresolved) = await Task.Run(() =>
+            (EffectiveAccess.PeopleForFolder(scan, folder), EffectiveAccess.UnresolvedForFolder(scan, folder)));
         if (version != _peopleVersion) return;
 
         Principal? P(string sid) => scan.Principals.GetValueOrDefault(sid);
-        var broad = grants.Where(g => P(g.Sid)?.Kind == PrincipalKind.Bekannt).ToList();
-        var people = grants.Where(g => P(g.Sid)?.Kind != PrincipalKind.Bekannt)
+        var broad = grants.Where(g => g.IsBroad).ToList();
+        var people = grants.Where(g => !g.IsBroad)
             .Select(g =>
             {
                 var p = P(g.Sid);
@@ -429,15 +437,25 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
 
         if (broad.Count > 0)
         {
-            var list = string.Join(Strings.Text_ListSeparator, broad.Select(g => $"{Texts.Quote(AppState.NameIn(scan, g.Sid))} ({Labels.Of(g.Effective)})"));
-            BroadText.Text = Texts.Format(Strings.Fo_AlsoBroad, list);
+            BroadText.Text = Texts.Format(Strings.Fo_AlsoBroad, Names(broad));
             BroadNotice.Visibility = Visibility.Visible;
+        }
+        if (unresolved.Count > 0)
+        {
+            // Ohne Gruppenauflösung können das viele sein – die übrigen stehen unter „Einträge“
+            const int shown = 8;
+            var list = Names(unresolved.Take(shown)) + (unresolved.Count > shown ? Texts.Format(Strings.Pdf_AndMore, Labels.Number(unresolved.Count - shown)) : "");
+            UnresolvedText.Text = Texts.Format(scan.Request.ResolveGroups ? Strings.Fo_AlsoUnresolved : Strings.Fo_AlsoNoGroups, list);
+            UnresolvedNotice.Visibility = Visibility.Visible;
         }
         PeopleTable.ItemsSource = people;
         TabPeople.Header = Texts.Format(Strings.Fo_WhoCanEnterCount, Labels.Number(people.Count));
-        PeopleStatus.Visibility = people.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        PeopleStatus.Text = scan.Request.ResolveGroups
-            ? Strings.Fo_NobodyIndividual
-            : Strings.Fo_NoPersonNoGroups;
+        ShowPeopleStatus(people.Count == 0);
+        PeopleStatus.Text = !scan.Request.ResolveGroups ? Strings.Fo_NoPersonNoGroups
+            : unresolved.Count > 0 ? Strings.Fo_NobodyKnown
+            : Strings.Fo_NobodyIndividual;
+
+        string Names(IEnumerable<AccessGrant> of) =>
+            string.Join(Strings.Text_ListSeparator, of.Select(g => $"{Texts.Quote(AppState.NameIn(scan, g.Sid))} ({Labels.Of(g.Effective)})"));
     }
 }

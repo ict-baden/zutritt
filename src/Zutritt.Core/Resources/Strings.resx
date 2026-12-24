@@ -1054,6 +1054,14 @@ Zutritt only reads – it changes no permissions and no files.
     <value>Also granted: {0}. This means practically every signed-in person can get in here – including those not listed individually below.</value>
     <comment>{0} = list</comment>
   </data>
+  <data name="Fo_AlsoNoGroups" xml:space="preserve">
+    <value>Also granted: {0}. This run did not resolve groups down to people – their members are missing from this list.</value>
+    <comment>{0} = list of groups</comment>
+  </data>
+  <data name="Fo_AlsoUnresolved" xml:space="preserve">
+    <value>Also granted: {0}. Who is behind it could not be read – people in it are missing from this list.</value>
+    <comment>{0} = list of groups and accounts</comment>
+  </data>
   <data name="Fo_BrokenTip" xml:space="preserve">
     <value>Permissions from above do not apply here – only the folder’s own entries.</value>
   </data>
@@ -1110,6 +1118,9 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Fo_NobodyIndividual" xml:space="preserve">
     <value>No individual person has access here.</value>
+  </data>
+  <data name="Fo_NobodyKnown" xml:space="preserve">
+    <value>No person with access is known – see the note above.</value>
   </data>
   <data name="Fo_NoFindings" xml:space="preserve">
     <value>There are no findings for this folder.</value>

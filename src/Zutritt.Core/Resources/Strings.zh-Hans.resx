@@ -989,6 +989,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Fo_AlsoBroad" xml:space="preserve">
     <value>此外还获得授权的有：{0}。因此几乎任何已登录人员都可以进入这里——包括下方未单独列出的人员。</value>
   </data>
+  <data name="Fo_AlsoNoGroups" xml:space="preserve">
+    <value>此外还获得授权的有：{0}。本次扫描未将组解析到人员——其成员未出现在此列表中。</value>
+  </data>
+  <data name="Fo_AlsoUnresolved" xml:space="preserve">
+    <value>此外还获得授权的有：{0}。无法读取其中包含谁——这些人员未出现在此列表中。</value>
+  </data>
   <data name="Fo_BrokenTip" xml:space="preserve">
     <value>上层的权限在此不适用——仅适用自身的条目。</value>
   </data>
@@ -1039,6 +1045,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Fo_NobodyIndividual" xml:space="preserve">
     <value>没有任何个人在此拥有访问权限。</value>
+  </data>
+  <data name="Fo_NobodyKnown" xml:space="preserve">
+    <value>没有已知的有权访问的人员——请参阅上方提示。</value>
   </data>
   <data name="Fo_NoFindings" xml:space="preserve">
     <value>此文件夹没有发现项。</value>

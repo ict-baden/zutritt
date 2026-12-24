@@ -994,6 +994,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Fo_AlsoBroad" xml:space="preserve">
     <value>Également autorisés : {0}. Pratiquement toute personne connectée peut donc entrer ici – y compris celles qui ne figurent pas individuellement ci-dessous.</value>
   </data>
+  <data name="Fo_AlsoNoGroups" xml:space="preserve">
+    <value>Également autorisés : {0}. Cette analyse n’a pas résolu les groupes jusqu’aux personnes – leurs membres manquent dans cette liste.</value>
+  </data>
+  <data name="Fo_AlsoUnresolved" xml:space="preserve">
+    <value>Également autorisés : {0}. Impossible de lire qui se trouve derrière – ces personnes manquent dans cette liste.</value>
+  </data>
   <data name="Fo_BrokenTip" xml:space="preserve">
     <value>Les autorisations d’en haut ne s’appliquent pas ici – seulement les entrées propres.</value>
   </data>
@@ -1044,6 +1050,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Fo_NobodyIndividual" xml:space="preserve">
     <value>Aucune personne individuelle n’a accès ici.</value>
+  </data>
+  <data name="Fo_NobodyKnown" xml:space="preserve">
+    <value>Aucune personne ayant accès n’est connue – voir la remarque ci-dessus.</value>
   </data>
   <data name="Fo_NoFindings" xml:space="preserve">
     <value>Il n’y a aucun constat pour ce dossier.</value>

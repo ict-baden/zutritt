@@ -62,8 +62,9 @@ public static class EffectiveAccess
     /// Alle Benutzer aus <see cref="ScanResult.Principals"/> mit effektivem Recht über „Kein Zugriff“, auch
     /// deaktivierte (sie werden über <see cref="Principal.IsDisabled"/> erkennbar). Hat eine breite Gruppe
     /// (Jeder, Authentifizierte Benutzer, Domänen-Benutzer …) – direkt oder als Mitglied einer berechtigten
-    /// Gruppe – Zugriff, kommt zusätzlich ein Eintrag für ihre SID dazu, damit die Oberfläche „alle angemeldeten
-    /// Benutzer“ zeigen kann (deren Personen kennt der Lauf nicht vollständig). Sortiert nach Recht absteigend, Name.
+    /// Gruppe – Zugriff, kommt zusätzlich ein Eintrag für ihre SID dazu (<see cref="AccessGrant.IsBroad"/>), damit die Oberfläche
+    /// „alle angemeldeten Benutzer“ zeigen kann (deren Personen kennt der Lauf nicht vollständig). Sortiert nach Recht
+    /// absteigend, Name. Wer sonst noch berechtigt ist, ohne dass der Lauf die Personen kennt: <see cref="UnresolvedForFolder"/>.
     /// </remarks>
     public static IReadOnlyList<AccessGrant> PeopleForFolder(ScanResult scan, FolderNode folder)
     {
@@ -92,6 +93,35 @@ public static class EffectiveAccess
         {
             if (!ctx.GroupsOf(broad).Sids.Any(trustees.Contains)) continue;
             var grant = ForToken(ctx, folder, broad, logon);
+            if (grant.Effective > AccessLevel.Keine) grants.Add(grant with { IsBroad = true });
+        }
+        return Sort(ctx, grants);
+    }
+
+    /// <summary>
+    /// Was in <see cref="PeopleForFolder"/> fehlt: Gruppen mit Zugriff, deren Mitglieder nicht (vollständig) gelesen werden
+    /// konnten – direkt eingetragen oder in einer berechtigten Gruppe –, und Konten, die sich nicht zuordnen ließen.
+    /// </summary>
+    /// <remarks>
+    /// Ohne breite Gruppen (die nennt <see cref="PeopleForFolder"/>) und ohne solche, die nur über „Jeder“ hineindürfen: Die
+    /// stehen nicht an diesem Ordner. Verwaiste Konten gehören niemandem mehr. Bei einem Lauf ohne Gruppenauflösung sind es alle
+    /// berechtigten Gruppen. Sortiert nach Recht absteigend, dann Name.
+    /// </remarks>
+    public static IReadOnlyList<AccessGrant> UnresolvedForFolder(ScanResult scan, FolderNode folder)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        ArgumentNullException.ThrowIfNull(folder);
+        if (!folder.PermissionsRead) return [];
+
+        var ctx = new AccessContext(scan);
+        var logon = AccessContext.LogonFor(folder);
+        var granting = new HashSet<string>(ctx.GrantingSids(folder), StringComparer.OrdinalIgnoreCase);
+        var grants = new List<AccessGrant>();
+        foreach (var sid in scan.Principals.Values.Where(p => p.MembersUnknown || p.Kind == PrincipalKind.Unbekannt).Select(p => p.Sid))
+        {
+            if (SidCatalog.IsBroad(sid) || SidCatalog.IsSpecialIdentity(sid)) continue;
+            if (!ctx.EnteredGroupsOf(sid).Sids.Any(granting.Contains)) continue;
+            var grant = ForToken(ctx, folder, sid, logon);
             if (grant.Effective > AccessLevel.Keine) grants.Add(grant);
         }
         return Sort(ctx, grants);

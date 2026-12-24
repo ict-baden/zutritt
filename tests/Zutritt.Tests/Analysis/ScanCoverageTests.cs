@@ -61,6 +61,19 @@ public sealed class ScanCoverageTests
     }
 
     [Fact]
+    public void Satz_ueber_Gruppen_ohne_lesbare_Mitglieder()
+    {
+        var scan = SampleScan.Create();
+        Assert.Equal("", ScanCoverage.DescribeGroups(scan));
+        scan.Principals[SampleScan.QcTeam].MembersUnknown = true;
+        Assert.StartsWith("Bei 1 Gruppe konnten die Mitglieder nicht gelesen werden", ScanCoverage.DescribeGroups(scan));
+        scan.Principals[SampleScan.LaborAlle].MembersUnknown = true;
+        Assert.StartsWith("Bei 2 Gruppen", ScanCoverage.DescribeGroups(scan));
+        scan.Request = scan.Request with { ResolveGroups = false };
+        Assert.StartsWith("Gruppen wurden nicht bis zur Person aufgelöst", ScanCoverage.DescribeGroups(scan));
+    }
+
+    [Fact]
     public void Ordner_eines_inneren_Ziels_zaehlen_nicht_fuer_das_aeussere()
     {
         var scan = new ScanResult { Request = new ScanRequest { Targets = [@"D:\Daten", @"D:\Daten\Labor"] } };

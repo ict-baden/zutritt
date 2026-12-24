@@ -135,6 +135,9 @@ internal sealed class AccessContext
         return _groups[sid] = Build(sid, seeds);
     }
 
+    /// <summary>Nur die eingetragenen Mitgliedschaften (transitiv), ohne Jeder, Authentifizierte Benutzer und Diese Organisation.</summary>
+    internal Membership EnteredGroupsOf(string sid) => Build(sid, []);
+
     /// <summary>
     /// Alle SIDs, deren Einträge für das Konto (bzw. jedes Mitglied der Gruppe) gelten: Mitgliedschaft, Jeder,
     /// Authentifizierte Benutzer, Diese Organisation und die Anmelde-SID (NETZWERK über die Freigabe, sonst INTERAKTIV).
