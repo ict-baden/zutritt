@@ -360,6 +360,27 @@ public sealed class EffectiveAccessTests
         Assert.Equal(f.Path, grant.Path);
     }
 
+    /// <summary>Freigabe „Lesen“ lässt nur Leserechte durch: Wer auf NTFS löschen oder schreiben, aber nicht lesen darf, kann dort nichts.</summary>
+    [Theory]
+    [InlineData(FileRights.Delete, AccessLevel.Aendern, AccessLevel.Keine)]
+    [InlineData(FileRights.DeleteSubdirectoriesAndFiles, AccessLevel.Aendern, AccessLevel.Keine)]
+    [InlineData(FileRights.Write, AccessLevel.Schreiben, AccessLevel.Keine)]
+    [InlineData(FileRights.Write | FileRights.ReadAttributes, AccessLevel.Schreiben, AccessLevel.Auflisten)]
+    [InlineData(FileRights.Read | FileRights.Delete, AccessLevel.Aendern, AccessLevel.Lesen)]
+    [InlineData((FileRights)0xC0010000, AccessLevel.Aendern, AccessLevel.Lesen)] // GENERIC_READ, GENERIC_WRITE, DELETE
+    [InlineData(FileRights.ChangePermissions, AccessLevel.Vollzugriff, AccessLevel.Lesen)] // kann sich das Lesen selbst geben
+    public void Freigabe_Lesen_laesst_nur_Leserechte_durch(FileRights rights, AccessLevel ntfs, AccessLevel viaShare)
+    {
+        var u = Sid(2001);
+        var b = new ScanBuilder().User(u, @"T\u").WithShare(new ShareAce(S.Everyone, ShareAccess.Lesen, false));
+        var f = b.Folder("", 0, Allow(u, rights));
+        var grant = EffectiveAccessInternals.Grant(b.Scan, f, u);
+        Assert.Equal((ntfs, viaShare), (grant.Ntfs, grant.ViaShare));
+        // Der Vergleich rechnet nur die Stufe – dieselbe
+        Assert.Equal(viaShare, EffectiveAccess.EffectiveLevel(new AccessContext(b.Scan), f, u));
+        Assert.Equal(viaShare > AccessLevel.Keine, EffectiveAccess.PeopleForFolder(b.Scan, f).Any(g => g.Sid == u));
+    }
+
     [Fact]
     public void Freigabe_hoechste_Stufe_ueber_alle_Gruppen()
     {

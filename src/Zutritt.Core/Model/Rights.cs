@@ -158,12 +158,22 @@ public static class Rights
         return ace.IsDeny ? DenyLabel(ace.Access) : Label(ace.Access);
     }
 
-    /// <summary>Über das Netz gilt die strengere von Freigabe- und NTFS-Berechtigung.</summary>
-    public static AccessLevel CapByShare(AccessLevel ntfs, ShareAccess share) => share switch
+    /// <summary>
+    /// Über das Netz gilt die strengere von Freigabe- und NTFS-Berechtigung. Bei „Lesen“ genügt es nicht, die Stufe zu kappen:
+    /// Schreiben und Löschen gibt es auf NTFS auch ohne Lesen, und beides lässt die Freigabe nicht durch. Wer die Berechtigungen
+    /// ändern darf, kann sich das Lesen dagegen selbst geben.
+    /// </summary>
+    /// <param name="ntfs">Die NTFS-Rechte nach Abzug von Verweigerungen.</param>
+    /// <param name="share">Stufe der Freigabe.</param>
+    public static AccessLevel CapByShare(FileRights ntfs, ShareAccess share)
     {
-        ShareAccess.Vollzugriff => ntfs,
-        ShareAccess.Aendern => ntfs > AccessLevel.Aendern ? AccessLevel.Aendern : ntfs,
-        ShareAccess.Lesen => ntfs > AccessLevel.Lesen ? AccessLevel.Lesen : ntfs,
-        _ => AccessLevel.Keine,
-    };
+        var level = ToLevel(ntfs);
+        return share switch
+        {
+            ShareAccess.Vollzugriff => level,
+            ShareAccess.Aendern => level > AccessLevel.Aendern ? AccessLevel.Aendern : level,
+            ShareAccess.Lesen => level == AccessLevel.Vollzugriff ? AccessLevel.Lesen : ToLevel(MapGeneric(ntfs) & (ReadMask | FileRights.Traverse)),
+            _ => AccessLevel.Keine,
+        };
+    }
 }

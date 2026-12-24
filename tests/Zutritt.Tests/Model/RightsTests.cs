@@ -37,7 +37,7 @@ public sealed class RightsTests
         b.WithShare(new ShareAce(SidCatalog.Everyone, deniedFrom, true), new ShareAce(SidCatalog.Everyone, ShareAccess.Vollzugriff, false));
         var root = b.Folder("", 0, Allow(SidCatalog.Everyone, FileRights.FullControl));
         var grant = EffectiveAccess.ForFolder(b.Scan, root).Single();
-        Assert.Equal(Rights.CapByShare(AccessLevel.Vollzugriff, remaining), grant.ViaShare);
+        Assert.Equal(Rights.CapByShare(FileRights.FullControl, remaining), grant.ViaShare);
         Assert.StartsWith("Verweigert: ", Rights.DenyLabel(deniedFrom));
     }
 

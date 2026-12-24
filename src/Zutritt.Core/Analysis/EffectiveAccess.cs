@@ -210,23 +210,22 @@ public static class EffectiveAccess
     internal static AccessLevel EffectiveLevel(AccessContext ctx, FolderNode folder, string sid)
     {
         var token = ctx.TokenOf(sid, AccessContext.LogonFor(folder));
-        var ntfs = ctx.Level(folder, token);
-        return ctx.ShareAccessFor(folder, token) is { } share ? Rights.CapByShare(ntfs, share) : ntfs;
+        var ntfs = ctx.Granted(folder, token);
+        return ctx.ShareAccessFor(folder, token) is { } share ? Rights.CapByShare(ntfs, share) : Rights.ToLevel(ntfs);
     }
 
     private static AccessGrant ToGrant(AccessContext ctx, FolderNode folder, string sid, Membership token, AccessResult result,
         IReadOnlyList<string> via)
     {
-        var ntfs = result.Level;
         var share = ctx.ShareLevels(folder, token);
-        var viaShare = share is { } s ? Rights.CapByShare(ntfs, s.Effective) : (AccessLevel?)null;
+        var viaShare = share is { } s ? Rights.CapByShare(result.Granted, s.Effective) : (AccessLevel?)null;
         // Auch ein Verweigern-Eintrag der Freigabe zählt – aber nur, wenn er am Ergebnis etwas ändert
-        bool shareDenied = share is { } t && viaShare < Rights.CapByShare(ntfs, t.Allowed);
+        bool shareDenied = share is { } t && viaShare < Rights.CapByShare(result.Granted, t.Allowed);
         return new AccessGrant
         {
             Path = folder.Path,
             Sid = sid,
-            Ntfs = ntfs,
+            Ntfs = result.Level,
             ViaShare = viaShare,
             Via = via,
             ReducedByDeny = result.ReducedByDeny || shareDenied,

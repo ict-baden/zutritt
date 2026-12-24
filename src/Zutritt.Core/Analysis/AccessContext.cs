@@ -201,8 +201,8 @@ internal sealed class AccessContext
     /// <summary>Recht eines Kontos (oder jedes Mitglieds einer Gruppe) auf den Knoten selbst, samt Eintrag für „über welche Gruppen“.</summary>
     public AccessResult Evaluate(FolderNode node, Membership token) => Walk(node, token, onlyAllowSid: null, explain: true);
 
-    /// <summary>Nur die Stufe – ohne Suche nach dem erklärenden Eintrag, für Massenvergleiche.</summary>
-    public AccessLevel Level(FolderNode node, Membership token) => Walk(node, token, onlyAllowSid: null, explain: false).Level;
+    /// <summary>Nur die gewährten Rechte – ohne Suche nach dem erklärenden Eintrag, für Massenvergleiche.</summary>
+    public FileRights Granted(FolderNode node, Membership token) => Walk(node, token, onlyAllowSid: null, explain: false).Granted;
 
     /// <summary>
     /// Recht, das ein einzelner ACL-Eintrag (Konto oder Gruppe) seinen Mitgliedern auf diesem Knoten gibt:
