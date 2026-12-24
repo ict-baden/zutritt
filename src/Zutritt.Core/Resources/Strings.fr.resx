@@ -69,6 +69,9 @@
   <data name="Ad_Closed" xml:space="preserve">
     <value>L’annuaire a déjà été fermé</value>
   </data>
+  <data name="Ad_MembersUnexpected" xml:space="preserve">
+    <value>La liste des membres est arrivée sous une forme inattendue</value>
+  </data>
   <data name="Ad_MembersUnreadable" xml:space="preserve">
     <value>Membres de « {0} » (« {1} ») illisibles : {2}</value>
   </data>

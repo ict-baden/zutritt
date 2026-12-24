@@ -69,6 +69,9 @@
   <data name="Ad_Closed" xml:space="preserve">
     <value>El directorio ya se cerró</value>
   </data>
+  <data name="Ad_MembersUnexpected" xml:space="preserve">
+    <value>La lista de miembros llegó en un formato inesperado</value>
+  </data>
   <data name="Ad_MembersUnreadable" xml:space="preserve">
     <value>No se pueden leer los miembros de «{0}» («{1}»): {2}</value>
   </data>

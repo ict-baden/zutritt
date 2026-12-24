@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 using System.DirectoryServices;
-using System.DirectoryServices.ActiveDirectory;
-using System.Runtime.InteropServices;
+using System.Globalization;
 using System.Security.Principal;
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Identity;
 using Zutritt.Core.Model;
 using Zutritt.Core.Resources;
@@ -24,16 +24,13 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
     // einzeln ab – ohne diesen kurzen Zwischenspeicher wäre das bei großen Gruppen eine LDAP-Abfrage je Mitglied.
     private static readonly TimeSpan RecentLifetime = TimeSpan.FromMinutes(1);
 
-    // Mehrere Fehler in Folge deuten auf eine gestörte Verbindung, auch wenn AccountManagement sie nicht als solche meldet.
-    private const int FailuresUntilOffline = 3;
-
     private readonly object _gate = new();
     private Ad.PrincipalContext? _context;
     private string? _domainSid;
     private string? _netBiosName;
     private string? _lastError;
     private DateTime _retryAtUtc;
-    private int _consecutiveFailures;
+    private readonly DirectoryHealth _health = new();
     // volatile: Dispose setzt es auch ohne _gate (siehe dort)
     private volatile bool _disposed;
     private readonly Dictionary<string, (Zutritt.Core.Model.Principal Principal, DateTime AtUtc)> _recent = new(StringComparer.OrdinalIgnoreCase);
@@ -114,7 +111,7 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
         {
             using var found = Ad.Principal.FindByIdentity(context, Ad.IdentityType.Sid, sid);
             var mapped = found is null ? null : Map(found, sid);
-            _consecutiveFailures = 0;
+            _health.Succeeded();
             if (found is null) return _domainSid is null ? LookupOutcome.NotResponsible : LookupOutcome.Missing;
             return mapped is null ? LookupOutcome.NotResponsible : LookupOutcome.Found(mapped);
         }
@@ -155,22 +152,8 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
             if (group is null) return _domainSid is null ? MembersOutcome.NotResponsible : MembersOutcome.Missing;
             label = group.SamAccountName ?? group.Name ?? groupSid;
 
-            // Nur direkte Mitglieder: die Verschachtelung löst der Resolver selbst auf (mit Zyklenschutz).
-            // AccountManagement liefert dabei auch Mitglieder über die primäre Gruppe (z. B. Domänen-Benutzer).
-            var members = new List<string>();
             ForgetExpired();
-            using var result = group.GetMembers(false);
-            foreach (var member in result)
-            {
-                using (member)
-                {
-                    if (member.Sid is null) continue;
-                    members.Add(member.Sid.Value);
-                    Remember(member);
-                }
-            }
-            _consecutiveFailures = 0;
-            return MembersOutcome.Found(members);
+            return MembersOutcome.Found(_health.ReadMembers(() => MembersViaAccounts(group), () => MembersDirect(group, groupSid)));
         }
         catch (Exception ex) when (IsDirectoryError(ex))
         {
@@ -178,6 +161,61 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
             // Teilweise gelesene Mitgliederlisten wären für ein Audit irreführend – lieber „unbekannt“.
             return MembersOutcome.Unreachable(Texts.Format(Strings.Ad_MembersUnreadable, label, DomainName, ex.Message));
         }
+    }
+
+    /// <summary>
+    /// Nur direkte Mitglieder: die Verschachtelung löst der Resolver selbst auf (mit Zyklenschutz). AccountManagement liefert
+    /// dabei auch Mitglieder über die primäre Gruppe (z. B. Domänen-Benutzer).
+    /// </summary>
+    private List<string> MembersViaAccounts(Ad.GroupPrincipal group)
+    {
+        var members = new List<string>();
+        using var result = group.GetMembers(false);
+        foreach (var member in result)
+        {
+            using (member)
+            {
+                if (member.Sid is null) continue;
+                members.Add(member.Sid.Value);
+                Remember(member);
+            }
+        }
+        return members;
+    }
+
+    /// <summary>
+    /// Dieselben Mitglieder nur aus der eigenen Domäne gelesen: das Attribut „member“ mit den SIDs darin (für Mitglieder aus
+    /// vertrauten Domänen stehen sie dort auch) und die Konten, deren primäre Gruppe diese ist.
+    /// </summary>
+    private List<string> MembersDirect(Ad.GroupPrincipal group, string groupSid)
+    {
+        if (group.GetUnderlyingObject() is not DirectoryEntry entry || SidCatalog.DomainRid(groupSid) is not { } rid)
+            throw new InvalidOperationException(Strings.Ad_MembersUnexpected);
+        var members = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dn in MemberAttribute.ReadAll(attribute => ReadAttribute(entry, attribute)))
+            if (MemberAttribute.SidOf(dn) is { } sid) members.Add(sid);
+
+        using var domain = new DirectoryEntry($"LDAP://{DomainName}");
+        using var searcher = new DirectorySearcher(domain, string.Create(CultureInfo.InvariantCulture, $"(primaryGroupID={rid})"), ["objectSid"])
+        {
+            PageSize = 1000,
+        };
+        using var found = searcher.FindAll();
+        foreach (SearchResult account in found)
+            if (account.Properties["objectSid"] is { Count: > 0 } values && values[0] is byte[] bytes)
+                members.Add(new SecurityIdentifier(bytes, 0).Value);
+        return [.. members];
+    }
+
+    /// <summary>Ein Attribut des Eintrags mit erweiterten DNs; Name und Werte, wie der Domänencontroller sie nennt.</summary>
+    private static (string Name, IReadOnlyList<string> Values)? ReadAttribute(DirectoryEntry entry, string attribute)
+    {
+        using var searcher = new DirectorySearcher(entry, "(objectClass=*)", [attribute], SearchScope.Base) { ExtendedDN = ExtendedDN.Standard };
+        if (searcher.FindOne() is not { } result) throw new InvalidOperationException(Strings.Ad_MembersUnexpected);
+        foreach (string name in result.Properties.PropertyNames)
+            if (name.Equals("member", StringComparison.OrdinalIgnoreCase) || name.StartsWith("member;range=", StringComparison.OrdinalIgnoreCase))
+                return (name, [.. result.Properties[name].Cast<string>()]);
+        return null;
     }
 
     /// <summary>
@@ -333,13 +371,9 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
     /// <returns>true, wenn das AD jetzt als nicht erreichbar gilt.</returns>
     private bool Failed(Exception ex)
     {
-        _consecutiveFailures++;
-        var offline = ex is Ad.PrincipalServerDownException or ActiveDirectoryServerDownException
-            || _consecutiveFailures >= FailuresUntilOffline;
-        if (!offline) return false;
+        if (!_health.Failed(ex)) return false;
         _context?.Dispose();
         _context = null;
-        _consecutiveFailures = 0;
         _lastError = ex.Message;
         _retryAtUtc = DateTime.UtcNow + RetryAfterFailure;
         return true;
@@ -350,14 +384,5 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
 
     private static string? FirstNonEmpty(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
 
-    /// <summary>Erwartbare Verzeichnisfehler (kein DC, keine Rechte, Netzwerk) – keine Programmierfehler.</summary>
-    private static bool IsDirectoryError(Exception ex) => ex is Ad.PrincipalException
-        or ExternalException // COMException, DirectoryServicesCOMException
-        or ActiveDirectoryObjectNotFoundException
-        or ActiveDirectoryOperationException
-        or ActiveDirectoryServerDownException
-        or System.DirectoryServices.Protocols.DirectoryException
-        or InvalidOperationException
-        or UnauthorizedAccessException
-        or ArgumentException;
+    private static bool IsDirectoryError(Exception ex) => DirectoryHealth.IsDirectoryError(ex);
 }
