@@ -57,14 +57,14 @@ Zutritt-win-x64-framework.zip. In Zutritt.exe the .NET libraries are bundled int
       Source: https://github.com/EliotJones/BigGustave
       Released into the public domain (section E)
 
-8. Microsoft.Data.Sqlite 10.0.13 - database access (NuGet packages "Microsoft.Data.Sqlite" and
+8. Microsoft.Data.Sqlite 10.0.16 - database access (NuGet packages "Microsoft.Data.Sqlite" and
    "Microsoft.Data.Sqlite.Core")
    Files: Microsoft.Data.Sqlite.dll
    Source: https://github.com/dotnet/efcore
    Copyright (c) .NET Foundation and Contributors
    Licence: MIT (section B)
 
-9. SQLitePCLRaw 2.1.13 - SQLite binding (NuGet packages "SQLitePCLRaw.bundle_e_sqlite3", "SQLitePCLRaw.core",
+9. SQLitePCLRaw 2.1.14 - SQLite binding (NuGet packages "SQLitePCLRaw.bundle_e_sqlite3", "SQLitePCLRaw.core",
    "SQLitePCLRaw.lib.e_sqlite3", "SQLitePCLRaw.provider.e_sqlite3")
    Files: SQLitePCLRaw.batteries_v2.dll, SQLitePCLRaw.core.dll, SQLitePCLRaw.provider.e_sqlite3.dll,
    e_sqlite3.dll (native library)
@@ -72,11 +72,11 @@ Zutritt-win-x64-framework.zip. In Zutritt.exe the .NET libraries are bundled int
    Copyright 2014-2024 SourceGear, LLC
    Licence: Apache License, Version 2.0 (section A); the NOTICE file of SQLitePCLRaw follows the licence text
 
-10. SQLite 3.53.3 - database engine, compiled into e_sqlite3.dll
+10. SQLite 3.54.0 - database engine, compiled into e_sqlite3.dll
     Source: https://www.sqlite.org
     Public domain (section C)
 
-11. System.DirectoryServices.AccountManagement and System.DirectoryServices.Protocols 10.0.13 - local accounts,
+11. System.DirectoryServices.AccountManagement and System.DirectoryServices.Protocols 10.0.16 - local accounts,
     groups and Active Directory
     Files: System.DirectoryServices.AccountManagement.dll, System.DirectoryServices.Protocols.dll
     Source: https://github.com/dotnet/runtime

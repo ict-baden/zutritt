@@ -12,6 +12,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - README, `SUPPORT.md` und `docs/` schreiben im Fließtext „ICT Baden“ ohne Bindestrich; technische Kennungen und die Texte der Info-Seite bleiben unverändert. `docs/development.md` nannte als `Manufacturer` der MSI noch „ICT-Baden“; richtig ist „ICT Baden GmbH“ (seit 1.0.0).
 - `CLAUDE.md` nennt keine internen Repos mehr und verweist auf `CONTRIBUTING.md` und `docs/development.md`.
 - Tests: Vornamen aus der Testliste entfernt (`DemoDataTests`).
+- Pakete aktualisiert: Microsoft.Data.Sqlite, System.DirectoryServices.AccountManagement und System.Security.Cryptography.Pkcs 10.0.16 (bisher 10.0.13), damit SQLitePCLRaw 2.1.14 mit SQLite 3.54.0 (bisher 3.53.3); für Tests und Stückliste Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 und CycloneDX 6.3.2. Ein Test vergleicht jetzt auch die SQLite-Version in `THIRD-PARTY-NOTICES.txt` mit der ausgelieferten Engine.
 
 ## [1.0.0] – 2026-11-23
 

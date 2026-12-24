@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
 
 namespace Zutritt.Tests.Windows.App;
 
@@ -28,6 +29,24 @@ public sealed partial class ThirdPartyNoticesTests
             else if (!entry.Contains(version, StringComparison.Ordinal)) missing.Add($"{id}: Version {version} fehlt in seinem Eintrag");
         }
         Assert.True(missing.Count == 0, "THIRD-PARTY-NOTICES.txt ist nicht aktuell:\n  " + string.Join("\n  ", missing));
+    }
+
+    /// <summary>
+    /// Die SQLite-Engine steckt in e_sqlite3.dll und hat kein eigenes Paket, die deps.json nennt ihre Version also nicht.
+    /// Aus demselben Eintrag nimmt sbom-shipped.ps1 die Version für die Stückliste.
+    /// </summary>
+    [Fact]
+    public void SQLite_Eintrag_nennt_die_Version_der_mitgelieferten_Engine()
+    {
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT sqlite_version();";
+        var engine = (string)cmd.ExecuteScalar()!;
+
+        var listed = Entries(File.ReadAllText(FindNotices())).Select(e => SqliteEntry().Match(e)).Where(m => m.Success).ToList();
+
+        Assert.Equal(engine, Assert.Single(listed).Groups[1].Value);
     }
 
     [Fact]
@@ -83,4 +102,8 @@ public sealed partial class ThirdPartyNoticesTests
 
     [GeneratedRegex(@"^\s*\d+\.\s", RegexOptions.Multiline)]
     private static partial Regex EntryStart();
+
+    /// <summary>„10. SQLite 3.54.0 - …“ – nicht SQLitePCLRaw und nicht Microsoft.Data.Sqlite.</summary>
+    [GeneratedRegex(@"^\s*\d+\.\s+SQLite\s+(\S+)\s", RegexOptions.CultureInvariant)]
+    private static partial Regex SqliteEntry();
 }
