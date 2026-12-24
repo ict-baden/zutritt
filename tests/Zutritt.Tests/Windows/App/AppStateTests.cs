@@ -142,7 +142,7 @@ public sealed class AppStateTests
         using var state = PrivilegeScope.WithoutBackupPrivilege(() => AppState.OpenOther(path));
 
         Assert.Null(state.Store);
-        Assert.Contains("(Zugriff auf die Datenbank verweigert. (Fehler ZUT-0201))", state.StartupProblem);
+        Assert.Contains("kann nicht geöffnet werden. Zugriff auf die Datenbank verweigert. (Fehler ZUT-0201))", state.StartupProblem);
     }
 
     [Fact]

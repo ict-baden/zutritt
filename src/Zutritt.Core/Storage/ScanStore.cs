@@ -76,6 +76,28 @@ public sealed class ScanStore : IDisposable
     }
 
     /// <summary>
+    /// Öffnet eine vorhandene Datenbank; null, wenn es die Datei nicht gibt – angelegt wird sie nicht. Ein gesperrter Ordner (das
+    /// Profil eines Dienstkontos ohne Administratorrechte) ist dagegen ein Fehler: <see cref="File.Exists"/> sagt auch dort nur „nein“.
+    /// </summary>
+    /// <exception cref="ScanStoreException">Wie beim Konstruktor, dazu: Zugriff verweigert.</exception>
+    public static ScanStore? OpenExisting(string databasePath)
+    {
+        try
+        {
+            if (File.GetAttributes(databasePath).HasFlag(FileAttributes.Directory)) return null;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            throw new ScanStoreException(Texts.Format(Strings.Store_CannotOpen, databasePath, Strings.Store_AccessDenied), ex, ErrorCodes.DatabaseOpen);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        return new ScanStore(databasePath);
+    }
+
+    /// <summary>
     /// %LocalAppData%\Zutritt\zutritt.db – pro Benutzer, weil ein Lauf vertraulich ist (siehe DatabaseLocation).
     /// </summary>
     public static string DefaultPath => DatabaseLocation.Default;

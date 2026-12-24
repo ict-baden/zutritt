@@ -125,7 +125,7 @@ Gespeicherte Läufe in C:\Users\admin\AppData\Local\Zutritt\zutritt.db:
     11  05.10.2026, 06:00    18.702       35      4  \\FS01
 ```
 
-*Ordner* is the number of folders checked, *Hoch* the number of high findings. Without a database, `liste` says so and ends with exit code 0.
+*Ordner* is the number of folders checked, *Hoch* the number of high findings. Without a database, `liste` says so and ends with exit code 0; if it cannot get at the file, for example in the profile of another account, that is an error (ZUT-0201, exit code 3).
 
 ## bericht
 

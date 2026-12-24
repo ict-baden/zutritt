@@ -104,6 +104,19 @@ public sealed class ScanStoreFileTests
     }
 
     [Fact]
+    public void Nur_eine_vorhandene_Datenbank_oeffnen_legt_nichts_an()
+    {
+        using var db = new TestDb();
+        foreach (var path in new[] { db.File, Path.Combine(db.Folder, "neu", "zutritt.db"), db.Folder })
+            Assert.Null(ScanStore.OpenExisting(path));
+        Assert.Empty(Directory.GetFileSystemEntries(db.Folder));
+
+        using (var store = db.Open()) store.Save(SampleScan.Create());
+        using var existing = ScanStore.OpenExisting(db.File);
+        Assert.Single(existing!.List());
+    }
+
+    [Fact]
     public void Relativer_Pfad_wird_zum_vollen_Pfad()
     {
         using var db = new TestDb();

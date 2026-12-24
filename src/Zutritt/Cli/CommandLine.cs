@@ -369,12 +369,12 @@ internal static class CommandLine
     {
         if (a.Positional.Count > 0) throw new UsageException(Texts.Format(Strings.Cli_ListNoArgs, a.Positional[0]));
         var database = DatabasePath(a);
-        if (!File.Exists(database))
+        using var store = ScanStore.OpenExisting(database);
+        if (store is null)
         {
             Console.WriteLine(Texts.Format(Strings.Cli_NoDatabaseYet, database));
             return ExitClean;
         }
-        using var store = new ScanStore(database);
         var runs = store.List();
         if (runs.Count == 0)
         {
@@ -454,9 +454,8 @@ internal static class CommandLine
     internal static string FullPath(string path) => Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
 
     /// <summary>Für Befehle, die nur mit gespeicherten Läufen etwas tun: eine fehlende Datei nicht erst anlegen.</summary>
-    private static ScanStore OpenExisting(string database) => File.Exists(database)
-        ? new ScanStore(database)
-        : throw new ScanStoreException(Texts.Format(Strings.Cli_NoSuchDatabase, database), ErrorCodes.DatabaseOpen);
+    private static ScanStore OpenExisting(string database) => ScanStore.OpenExisting(database)
+        ?? throw new ScanStoreException(Texts.Format(Strings.Cli_NoSuchDatabase, database), ErrorCodes.DatabaseOpen);
 
     private static string CheckReportPath(string path)
     {

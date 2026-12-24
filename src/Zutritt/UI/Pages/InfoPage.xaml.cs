@@ -143,7 +143,7 @@ public partial class InfoPage : UserControl, IPage
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
-            using var _ = Process.Start(WindowFor(Environment.ProcessPath ?? "Zutritt.exe", dialog.FileName));
+            using var _ = Process.Start(WindowFor(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Zutritt.exe"), dialog.FileName));
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {

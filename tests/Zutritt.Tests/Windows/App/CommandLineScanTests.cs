@@ -7,6 +7,7 @@ using Zutritt.Core.Storage;
 using Zutritt.Tests.Reports;
 using Zutritt.Tests.Storage;
 using Zutritt.Tests.TestSupport;
+using Zutritt.Tests.Windows.Scanning;
 
 namespace Zutritt.Tests.Windows.App;
 
@@ -314,12 +315,28 @@ public sealed class CommandLineScanTests : IDisposable
     }
 
     [Fact]
-    public void Loeschen_legt_keine_Datenbank_an()
+    public void Fehlende_Datenbank_wird_nicht_angelegt_und_eine_gesperrte_nicht_fehlend_genannt()
     {
         using var db = new TestDb();
-        Assert.Equal(CommandLine.ExitError, Execute("loeschen", "1", "--db", db.File));
-        Assert.Contains("Fehler ZUT-0201: ", _stderr.ToString());
-        Assert.False(File.Exists(db.File));
+        var report = Path.Combine(db.Folder, "bericht.xlsx");
+        string[][] commands = [["loeschen", "1"], ["bericht", "1", "--bericht", report], ["liste"]];
+        foreach (var command in commands[..2])
+        {
+            Assert.Equal(CommandLine.ExitError, Execute([.. command, "--db", db.File]));
+            Assert.Contains($"Fehler ZUT-0201: Die Datenbank {db.File} gibt es nicht.", _stderr.ToString());
+        }
+        Assert.Equal(CommandLine.ExitClean, Execute("liste", "--db", db.File));
+        Assert.StartsWith("Noch keine Datenbank vorhanden", _stdout.ToString());
+        Assert.Empty(Directory.GetFileSystemEntries(db.Folder));
+
+        // Vorhanden, aber im gesperrten Profil eines Dienstkontos: „liste“ meldete auch dann „Noch keine Datenbank vorhanden“
+        using (var store = db.Open()) store.Save(SampleScan.Create());
+        TempFolder.BreakInheritance(db.Folder, keepInherited: false);
+        foreach (var command in commands)
+        {
+            Assert.Equal(CommandLine.ExitError, PrivilegeScope.WithoutBackupPrivilege(() => Execute([.. command, "--db", db.File])));
+            Assert.Contains($"Fehler ZUT-0201: Die Datenbank „{db.File}“ kann nicht geöffnet werden. Zugriff auf die Datenbank verweigert.", _stderr.ToString());
+        }
     }
 
     [Theory]

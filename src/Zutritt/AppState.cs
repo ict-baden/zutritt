@@ -75,8 +75,9 @@ public sealed class AppState : IDisposable
         try
         {
             if (path.Length == 0) path = ScanStore.DefaultPath;
-            if (other) RequireFile(path);
-            return new AppState(new ScanStore(path), path, isDemo: false, strict: false, tempDatabase: null) { IsOtherDatabase = other };
+            var store = !other ? new ScanStore(path)
+                : ScanStore.OpenExisting(path) ?? throw new ScanStoreException(Strings.App_FileNotFound, ErrorCodes.DatabaseOpen);
+            return new AppState(store, path, isDemo: false, strict: false, tempDatabase: null) { IsOtherDatabase = other };
         }
         catch (Exception ex)
         {
@@ -95,28 +96,6 @@ public sealed class AppState : IDisposable
     /// Dienstkonto. Sie muss vorhanden sein: Ein Tippfehler soll keine leere Datei anlegen, sondern gemeldet werden.
     /// </summary>
     public static AppState OpenOther(string databasePath) => Open(databasePath, other: true);
-
-    /// <summary>
-    /// Der Ordner eines anderen Kontos ist ohne Administratorrechte gesperrt – das ist etwas anderes als „nicht gefunden“, und
-    /// <see cref="File.Exists"/> unterscheidet es nicht.
-    /// </summary>
-    private static void RequireFile(string path)
-    {
-        string? problem = null;
-        try
-        {
-            if (File.GetAttributes(path).HasFlag(FileAttributes.Directory)) problem = Strings.App_FileNotFound;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            problem = Strings.Store_AccessDenied;
-        }
-        catch (IOException)
-        {
-            problem = Strings.App_FileNotFound;
-        }
-        if (problem is not null) throw new ScanStoreException(problem, ErrorCodes.DatabaseOpen);
-    }
 
     /// <summary>
     /// Demo: zwei eingebaute Läufe in einer temporären Datenbank, damit die echte unberührt bleibt.
