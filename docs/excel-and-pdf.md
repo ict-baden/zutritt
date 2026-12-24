@@ -74,7 +74,7 @@ The sections:
     <td width="50%" valign="top"><img src="assets/report-summary.png" alt="Zusammenfassung: key numbers, four coloured tiles for the severities, notes with two warnings, the comparison in figures, and the start of the findings with ZT01." width="420"><br><sub><b>Summary</b> with severity tiles, notes and comparison</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="assets/report-changes.png" alt="Änderungen seit dem letzten Lauf: tables for new and resolved findings, changed ACL entries with before and after, a group membership, and folders with new or removed permissions." width="420"><br><sub><b>Changes</b> since the previous run</sub></td>
+    <td valign="top"><img src="assets/report-changes.png" alt="Änderungen seit dem letzten Lauf: tables for the new and resolved findings and for ACL entries that were added or removed, with before and after." width="420"><br><sub><b>Changes</b> since the previous run</sub></td>
     <td valign="top"><img src="assets/report-signoff.png" alt="Prüfung und Freigabe: confirmation text, a reference line to the run, and lines for Geprüft von, Datum, Unterschrift and Bemerkungen." width="420"><br><sub><b>Sign-off</b> block on the last page</sub></td>
   </tr>
 </table>
