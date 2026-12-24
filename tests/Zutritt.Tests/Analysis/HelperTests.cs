@@ -178,7 +178,7 @@ public sealed class InheritanceReconstructionTests
         // Windows übernimmt die Reihenfolge des Elternordners auch dann, wenn sie nicht kanonisch ist
         var g = Sid(1001);
         var parent = Parent(
-            Deny(g, FileRights.Write, inherited: true),
+            Deny(g, TestSupport.SampleScan.WriteDelete, inherited: true),
             Allow(U, FileRights.Modify));
         var child = AccessContext.Inherit(parent, @"D:\A\B", 1, false);
         Assert.Equal([g, U], child.Aces.Select(a => a.Sid));

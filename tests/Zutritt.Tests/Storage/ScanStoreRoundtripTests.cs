@@ -223,7 +223,7 @@ public sealed class ScanStoreRoundtripTests
     /// nach dem Laden stillschweigend im Prüfbericht. Dann Schema-Migration ergänzen und diese Liste anpassen.
     /// </summary>
     [Theory]
-    [InlineData(typeof(ScanResult), "Errors,FilesVisited,Findings,FinishedAt,Folders,FoldersVisited,Id,Machine,Principals,Request,ScannedBy,Shares,StartedAt,ToolVersion")]
+    [InlineData(typeof(ScanResult), "Errors,FilesVisited,FilesWithOwnRights,Findings,FinishedAt,Folders,FoldersVisited,FoldersWithOwnRights,Id,Machine,Principals,Request,ScannedBy,Shares,StartedAt,ToolVersion")]
     [InlineData(typeof(ScanRequest), "DeepInheritanceBreakDepth,IncludeFiles,MaxDepth,ResolveGroups,SkipAdminShares,Targets")]
     [InlineData(typeof(ShareInfo), "IsAdminShare,LocalPath,Name,Permissions,PermissionsReadable,Remark,Server,UncPath")]
     [InlineData(typeof(ShareAce), "Access,IsDeny,Sid")]
