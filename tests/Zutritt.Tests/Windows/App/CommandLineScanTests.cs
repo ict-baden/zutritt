@@ -334,6 +334,7 @@ public sealed class CommandLineScanTests : IDisposable
         Assert.Equal(CommandLine.ExitClean, Execute("--help"));
         var help = _stdout.ToString();
         Assert.Contains($"  Zutritt.exe {command} <id> [<id> …] [--db <", help);
+        Assert.Contains("\n  Zutritt.exe --db <", help);
         Assert.Contains($"  {option} ", help);
         Assert.Contains(otherCommand, help);
         Assert.Contains(otherOption, help);

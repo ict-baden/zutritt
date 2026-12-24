@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 using Zutritt.Core;
 using Zutritt.Core.Model;
+using Zutritt.Core.Storage;
 using Zutritt.Tests.Storage;
 using Zutritt.Tests.TestSupport;
+using Zutritt.Tests.Windows.Scanning;
+using Zutritt.UI;
 using Zutritt.UI.Pages;
 
 namespace Zutritt.Tests.Windows.App;
@@ -87,6 +90,81 @@ public sealed class AppStateTests
         state.SetScan(null, null);
         Assert.Contains(ErrorCodes.ComparisonFailed, await state.OpenRunAsync(scan.Id));
         Assert.Equal(scan.Id, state.Scan?.Id);
+    }
+
+    [Fact]
+    public async Task Andere_Datenbank_zeigt_ihre_Laeufe_mit_Dateinamen_im_Titel()
+    {
+        using var db = new TestDb();
+        var other = Path.Combine(db.Folder, "Dienstkonto.db");
+        using (var store = new ScanStore(other)) store.Save(SampleScan.Create());
+
+        using var state = AppState.OpenOther(other);
+
+        Assert.Null(state.StartupProblem);
+        Assert.Equal(1, Assert.Single(await state.ListRunsAsync()).Id);
+        Assert.Null(await state.OpenRunAsync(1));
+        Assert.Equal("Zutritt – Freigaben-Rechte – Dienstkonto.db", MainWindow.TitleFor(state));
+        using var own = AppState.Open(db.File);
+        Assert.Equal("Zutritt – Freigaben-Rechte", MainWindow.TitleFor(own));
+    }
+
+    [Fact]
+    public async Task Fehlende_andere_Datenbank_wird_gemeldet_und_nicht_angelegt()
+    {
+        using var temp = new TempFolder();
+        var own = File.GetLastWriteTimeUtc(ScanStore.DefaultPath);
+        foreach (var path in new[] { Path.Combine(temp.Path, "fehlt.db"), Path.Combine(temp.Path, "neu", "fehlt.db"), temp.Path })
+        {
+            using var state = AppState.OpenOther(path);
+
+            Assert.Null(state.Store);
+            Assert.Equal(path, state.DatabasePath);
+            Assert.Equal($"Die Datenbank „{path}“ lässt sich nicht öffnen (Datei nicht gefunden. (Fehler ZUT-0201)). "
+                + "Läufe werden in dieser Sitzung nicht gespeichert.", state.StartupProblem);
+            Assert.Empty(await state.ListRunsAsync());
+            Assert.EndsWith(" – " + Path.GetFileName(path), MainWindow.TitleFor(state));
+        }
+        Assert.Empty(Directory.GetFileSystemEntries(temp.Path));
+        Assert.Equal(own, File.GetLastWriteTimeUtc(ScanStore.DefaultPath));
+    }
+
+    [Fact]
+    public void Gesperrter_Ordner_einer_anderen_Datenbank_heisst_nicht_nicht_gefunden()
+    {
+        // Der Normalfall bei einem Dienstkonto: Sein Profil ist ohne Administratorrechte zu
+        using var temp = new TempFolder();
+        var folder = temp.Sub("Profil");
+        var path = Path.Combine(folder, "zutritt.db");
+        using (var store = new ScanStore(path)) store.Save(SampleScan.Create());
+        TempFolder.BreakInheritance(folder, keepInherited: false);
+
+        using var state = PrivilegeScope.WithoutBackupPrivilege(() => AppState.OpenOther(path));
+
+        Assert.Null(state.Store);
+        Assert.Contains("(Zugriff auf die Datenbank verweigert. (Fehler ZUT-0201))", state.StartupProblem);
+    }
+
+    [Fact]
+    public async Task Zwei_Fenster_auf_derselben_Datenbank_stoeren_sich_nicht()
+    {
+        using var db = new TestDb();
+        using var first = AppState.Open(db.File);
+        using var second = AppState.OpenOther(db.File);
+
+        // Beide speichern gleichzeitig, danach sehen beide alles
+        var started = DateTimeOffset.Now;
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(i => (i % 2 == 0 ? first : second).AdoptAsync(SampleScan.Create(started.AddMinutes(i)))));
+        Assert.Equal(10, (await first.ListRunsAsync()).Count);
+        Assert.Equal((await first.ListRunsAsync()).Select(r => r.Id), (await second.ListRunsAsync()).Select(r => r.Id));
+
+        // In einem gelöscht: Das andere sagt es, statt einen halben Lauf zu zeigen
+        await first.OpenRunAsync(3);
+        await second.DeleteRunAsync(3);
+        Assert.Equal(3, first.Scan?.Id);
+        var ex = await Assert.ThrowsAsync<ScanStoreException>(() => first.OpenRunAsync(3));
+        Assert.Equal((ErrorCodes.DatabaseRead, "Lauf 3 gibt es nicht mehr."), (ex.ErrorCode, ex.Message));
+        Assert.Equal(9, (await first.ListRunsAsync()).Count);
     }
 
     /// <summary>Ein Wert, den kein Zutritt schreibt – der Lauf lässt sich danach nicht mehr laden.</summary>

@@ -127,6 +127,33 @@ public partial class InfoPage : UserControl, IPage
         }
     }
 
+    /// <summary>
+    /// Zweites Fenster statt Wechsel im laufenden: Seiten, geladener Lauf und ein laufender Scan gehören zur Datenbank dieses
+    /// Fensters. Ob die Datei taugt, meldet das neue Fenster.
+    /// </summary>
+    private void OpenOtherDatabase_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Path.GetDirectoryName(_state.DatabasePath);
+        var dialog = new OpenFileDialog
+        {
+            Title = Strings.Info_OpenOtherDb,
+            Filter = Strings.Info_DbFilter,
+            InitialDirectory = Directory.Exists(folder) ? folder : "",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            using var _ = Process.Start(WindowFor(Environment.ProcessPath ?? "Zutritt.exe", dialog.FileName));
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
+        {
+            _state.Report(NoticeKind.Error, Texts.Format(Strings.Info_WindowNotOpened, ErrorCodes.Describe(ex)));
+        }
+    }
+
+    /// <summary>Aufruf für ein Fenster mit dieser Datenbank; ohne Shell, damit es mit denselben Rechten läuft wie dieses.</summary>
+    internal static ProcessStartInfo WindowFor(string exe, string database) => new(exe) { ArgumentList = { "--db", database }, UseShellExecute = false };
+
     private void ShowLicense_Click(object sender, RoutedEventArgs e) =>
         ShowText(Strings.Info_License, LicenseTexts.License(), Strings.Info_LicenseMissing, AppInfo.LicenseUrl);
 

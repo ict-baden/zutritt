@@ -36,6 +36,8 @@ public sealed class AppState : IDisposable
     public ScanStore? Store { get; }
     public string DatabasePath { get; }
     public bool IsDemo { get; }
+    /// <summary>Das Fenster zeigt mit <c>--db</c> eine andere als die eigene Datenbank.</summary>
+    public bool IsOtherDatabase { get; private init; }
 
     /// <summary>
     /// Screenshot-Modus: Fehler nicht als Meldung abfangen, sondern durchreichen, damit ein unvollständiges
@@ -62,13 +64,15 @@ public sealed class AppState : IDisposable
     // ================= Öffnen =================
 
     /// <summary>Normaler Start mit der Datenbank unter %LocalAppData%\Zutritt.</summary>
-    public static AppState Open(string? databasePath = null)
+    public static AppState Open(string? databasePath = null) => Open(databasePath ?? "", other: false);
+
+    private static AppState Open(string path, bool other)
     {
-        string path = databasePath ?? "";
         try
         {
             if (path.Length == 0) path = ScanStore.DefaultPath;
-            return new AppState(new ScanStore(path), path, isDemo: false, strict: false, tempDatabase: null);
+            if (other) RequireFile(path);
+            return new AppState(new ScanStore(path), path, isDemo: false, strict: false, tempDatabase: null) { IsOtherDatabase = other };
         }
         catch (Exception ex)
         {
@@ -76,9 +80,38 @@ public sealed class AppState : IDisposable
             var reason = ErrorCodes.Describe(ex, ErrorCodes.DatabaseOpen);
             return new AppState(null, path, isDemo: false, strict: false, tempDatabase: null)
             {
+                IsOtherDatabase = other,
                 StartupProblem = path.Length > 0 ? Texts.Format(Strings.App_DbNotOpenPath, path, reason) : Texts.Format(Strings.App_DbNotOpen, reason),
             };
         }
+    }
+
+    /// <summary>
+    /// Fenster mit einer anderen Datenbank (<c>Zutritt.exe --db …</c>), etwa der einer geplanten Aufgabe unter einem
+    /// Dienstkonto. Sie muss vorhanden sein: Ein Tippfehler soll keine leere Datei anlegen, sondern gemeldet werden.
+    /// </summary>
+    public static AppState OpenOther(string databasePath) => Open(databasePath, other: true);
+
+    /// <summary>
+    /// Der Ordner eines anderen Kontos ist ohne Administratorrechte gesperrt – das ist etwas anderes als „nicht gefunden“, und
+    /// <see cref="File.Exists"/> unterscheidet es nicht.
+    /// </summary>
+    private static void RequireFile(string path)
+    {
+        string? problem = null;
+        try
+        {
+            if (File.GetAttributes(path).HasFlag(FileAttributes.Directory)) problem = Strings.App_FileNotFound;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            problem = Strings.Store_AccessDenied;
+        }
+        catch (IOException)
+        {
+            problem = Strings.App_FileNotFound;
+        }
+        if (problem is not null) throw new ScanStoreException(problem, ErrorCodes.DatabaseOpen);
     }
 
     /// <summary>

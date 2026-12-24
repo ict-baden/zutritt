@@ -11,7 +11,7 @@ Every error message in the window and on the command line ends with a code such 
 | ZUT-0001 | Unexpected error | Create a diagnostics package (*Info* › *Diagnosepaket erstellen*) and send it with the steps that led to the error. |
 | ZUT-0002 | A file or folder could not be read or written | Path, access rights, free space, a program holding the file open. |
 | ZUT-0101 | The command line was called wrongly | `Zutritt.exe --help` shows all commands and options. |
-| ZUT-0201 | The database could not be created or opened | Path of `--db`, access rights on the folder, the file is not a database. |
+| ZUT-0201 | The database could not be created or opened | Path of `--db`, access rights on the folder, the file is not a database. The window (`Zutritt.exe --db`), `bericht` and `loeschen` need an existing file and create none. |
 | ZUT-0202 | The database is not writable | Read-only file or folder, permissions. Checked before a command-line scan starts – nothing was scanned. |
 | ZUT-0203 | A run could not be saved | Disk space, permissions, another program holding the file. On the command line the reports are written anyway and the exit code is 3; in the window the run stays loaded – create a report before closing. |
 | ZUT-0204 | Runs could not be read from the database, or a run with this ID does not exist | The file may be locked by another Zutritt or damaged. `Zutritt.exe liste` shows the IDs; with `loeschen`, one unknown ID means that nothing was deleted. |

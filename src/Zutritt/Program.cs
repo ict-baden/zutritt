@@ -6,7 +6,8 @@ namespace Zutritt;
 
 /// <summary>
 /// Einstieg. Mit Befehl (scan, liste, bericht, loeschen, --hilfe, --version, --info, --lizenzen) läuft Zutritt als
-/// Befehlszeilenprogramm ganz ohne WPF, sonst startet die Oberfläche – normal, mit Demo-Daten oder zum Erzeugen der Screenshots.
+/// Befehlszeilenprogramm ganz ohne WPF, sonst startet die Oberfläche – normal, mit einer anderen Datenbank (--db), mit
+/// Demo-Daten oder zum Erzeugen der Screenshots.
 /// </summary>
 internal static class Program
 {
@@ -28,9 +29,10 @@ internal static class Program
 
 internal enum AppMode { Normal, Demo, Screenshots, Benchmark, CommandLine }
 
+/// <param name="DatabasePath">Voller Pfad einer anderen Datenbank für das Fenster, leer = die eigene (nur <see cref="AppMode.Normal"/>).</param>
 /// <param name="BenchmarkFolders">Gespeicherte Ordner des Messlaufs (nur <see cref="AppMode.Benchmark"/>).</param>
 /// <param name="BenchmarkPeople">Personen des Messlaufs (nur <see cref="AppMode.Benchmark"/>).</param>
-internal sealed record StartOptions(AppMode Mode, string ScreenshotFolder = "", string Theme = "beide",
+internal sealed record StartOptions(AppMode Mode, string ScreenshotFolder = "", string Theme = "beide", string DatabasePath = "",
     int BenchmarkFolders = 50_000, int BenchmarkPeople = 3_000)
 {
     public static StartOptions Parse(string[] args)
@@ -38,6 +40,16 @@ internal sealed record StartOptions(AppMode Mode, string ScreenshotFolder = "", 
         if (args.Length == 0) return new(AppMode.Normal);
         var first = args[0].Trim();
         if (first.Equals("--demo", StringComparison.OrdinalIgnoreCase) && args.Length == 1) return new(AppMode.Demo);
+
+        // Fenster mit einer anderen Datenbank: nur „--db <pfad>“ allein. Alles andere erklärt die Befehlszeile – hinter einem
+        // Befehl gehört --db zu diesem.
+        if (first.Equals("--db", StringComparison.OrdinalIgnoreCase))
+        {
+            var path = args.Length == 2 ? args[1].Trim() : "";
+            return path.Length == 0 || path.StartsWith("--", StringComparison.Ordinal)
+                ? new(AppMode.CommandLine)
+                : new(AppMode.Normal, DatabasePath: CommandLine.FullPath(path));
+        }
 
         // Verstecktes Messen (bewusst nicht in --hilfe): großer Demo-Lauf, Zeiten je Seite, optional Bilder
         // Zutritt.exe --messen [<ordner>] [--ordner N] [--personen N]
@@ -75,6 +87,6 @@ internal sealed record StartOptions(AppMode Mode, string ScreenshotFolder = "", 
             else if (!arg.StartsWith("--", StringComparison.Ordinal) && folder.Length == 0) folder = Path.GetFullPath(arg);
             else return null;
         }
-        return new(AppMode.Benchmark, folder, "hell", folders, people);
+        return new(AppMode.Benchmark, folder, "hell", BenchmarkFolders: folders, BenchmarkPeople: people);
     }
 }

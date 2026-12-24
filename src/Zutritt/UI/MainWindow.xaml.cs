@@ -71,11 +71,17 @@ public partial class MainWindow : Window, IThemedWindow
         Loaded += (_, _) => { if (state.StartupProblem is { } problem) ShowNotice(NoticeKind.Warning, problem); };
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += OnClosing;
-        if (state.IsDemo) Title = Strings.Ui_DemoTitle;
+        Title = TitleFor(state);
 
         UpdateStatus();
         NavOverview.IsChecked = true;
     }
+
+    /// <summary>Mit einer anderen Datenbank steht ihr Dateiname im Titel, damit zwei Fenster nicht zu verwechseln sind.</summary>
+    internal static string TitleFor(AppState state) =>
+        state.IsDemo ? Strings.Ui_DemoTitle
+        : state.IsOtherDatabase ? Texts.Format(Strings.Ui_DatabaseTitle, Strings.App_Title, Path.GetFileName(state.DatabasePath))
+        : Strings.App_Title;
 
     public void ThemeChanged()
     {

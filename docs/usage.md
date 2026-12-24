@@ -11,7 +11,7 @@ A walk through every page of the Zutritt window. The interface comes in five lan
 
 ## Start and navigate
 
-Start Zutritt from the Start menu or by running `Zutritt.exe` without arguments. The window has a navigation bar on the left:
+Start Zutritt from the Start menu or by running `Zutritt.exe` without arguments. `Zutritt.exe --db <file>` opens the window with another database, such as that of a scheduled task. The window has a navigation bar on the left:
 
 | Page | Meaning | Shortcut | What it answers |
 |---|---|---|---|
@@ -182,7 +182,7 @@ From top to bottom:
 | Card | Shows or does |
 |---|---|
 | *Zutritt* | Version, build (commit) and .NET version, e.g. *Version 0.1.0 · Build abc1234*; *© 2026 ICT Baden GmbH · MIT-Lizenz*. |
-| *Datenbank* | Where the run history is (`%LocalAppData%\Zutritt\zutritt.db`, in the demo a temporary file); *Ordner öffnen* opens the folder. |
+| *Datenbank* | Where the run history is (`%LocalAppData%\Zutritt\zutritt.db`, in the demo a temporary file); *Ordner öffnen* opens the folder. *Andere Datenbank öffnen …* (open another database) shows the runs of another file in a second window, for example those of a scheduled task; its title bar carries the file name ([Command line › Opening another database](command-line.md#opening-another-database)). |
 | *Nur lesend, Daten bleiben hier* | Zutritt changes nothing – and *Diese Software sendet keine Daten an ICT-Baden* (sends no data to ICT Baden). |
 | *Sprache* | The language of window, command line and reports: *Wie Windows* (*Vorgabe für diesen Rechner* if an administrator preset a language for all users) or one of the five languages; takes effect at the next start ([Languages](#languages)). Not in the screenshot above yet. |
 | *MIT-Lizenz* › *Lizenztext anzeigen* | The licence text of Zutritt in a window. |

@@ -26,7 +26,7 @@ public partial class App : Application
             AppMode.Demo => "Oberfläche mit Demo-Daten",
             AppMode.Screenshots => "Screenshots",
             AppMode.Benchmark => "Messung",
-            _ => "Oberfläche",
+            _ => _options.DatabasePath.Length > 0 ? "Oberfläche mit anderer Datenbank" : "Oberfläche",
         });
 
         if (_options.Mode is AppMode.Screenshots or AppMode.Benchmark)
@@ -39,7 +39,8 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         ThemeManager.Initialize();
-        _state = _options.Mode == AppMode.Demo ? AppState.OpenDemo(strict: false) : AppState.Open();
+        _state = _options.Mode == AppMode.Demo ? AppState.OpenDemo(strict: false)
+            : _options.DatabasePath.Length > 0 ? AppState.OpenOther(_options.DatabasePath) : AppState.Open();
         var window = new MainWindow(_state);
         MainWindow = window;
         window.Show();

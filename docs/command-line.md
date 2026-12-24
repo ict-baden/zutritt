@@ -4,12 +4,13 @@
 
 The same `Zutritt.exe` that opens the window also runs without one: given a command, it scans, stores the run, writes reports and ends with an exit code – suitable for scheduled tasks and monitoring. Output and reports follow the language of the window ([Using the app › Languages](usage.md#languages)); for scripts, set it with the environment variable `ZUTRITT_LANGUAGE` (`en`, `de`, `es`, `fr`, `zh-Hans`). Every command and option has an English spelling as well (`list`, `report`, `delete`, `--files`, `--depth`, `--deep-from`, `--no-groups`, `--include-admin-shares`, `--report`, `--compare`, `--keep`, `--help`, `--licenses`); the German ones below keep working. Errors end with a code such as `ZUT-0202` ([Error codes](error-codes.md)).
 
-**Contents:** [Overview](#overview) · [Targets](#targets) · [scan](#scan) · [liste](#liste) · [bericht](#bericht) · [loeschen](#loeschen) · [Exit codes](#exit-codes) · [Waiting for the end](#waiting-for-the-end) · [Scheduled tasks](#scheduled-tasks) · [Logs and encoding](#logs-and-encoding) · [Other switches](#other-switches)
+**Contents:** [Overview](#overview) · [Targets](#targets) · [scan](#scan) · [liste](#liste) · [bericht](#bericht) · [loeschen](#loeschen) · [Exit codes](#exit-codes) · [Waiting for the end](#waiting-for-the-end) · [Scheduled tasks](#scheduled-tasks) · [Opening another database](#opening-another-database) · [Logs and encoding](#logs-and-encoding) · [Other switches](#other-switches)
 
 ## Overview
 
 ```text
 Zutritt.exe                         start the window
+Zutritt.exe --db <pfad>             window with another, existing database
 Zutritt.exe scan <ziel> [<ziel> …] [Optionen]
 Zutritt.exe liste [--db <pfad>]
 Zutritt.exe bericht <id> --bericht <datei> [--vergleich] [--db <pfad>]
@@ -187,7 +188,7 @@ schtasks /create /tn "Zutritt Wochenbericht" /sc weekly /d MO /st 06:00 /tr ^
 Things to decide when you create the task:
 
 - **The account.** The task needs the [rights for scanning](installation.md#rights-for-scanning) – typically an account that is local administrator on the file servers. Add `/ru <account> /rp *` to `schtasks`, or set it in the Task Scheduler UI, and use *Run with highest privileges* (`/rl highest`) when local folders are scanned.
-- **The database.** Without `--db`, runs go to `%LocalAppData%\Zutritt\zutritt.db` **of the task's account** – if that is not your own account, they do not show up in your window, and `--vergleich` compares only with that account's history. The window has no `--db` option: it always opens the database of the user who starts it. To see the task's runs there, run the task under your own account, or point the task's `--db` at the database in your profile, e.g. `--db C:\Users\<you>\AppData\Local\Zutritt\zutritt.db` (the task's account then needs write access to that folder). Runs in any other database can be listed and reported with `liste --db …` and `bericht <id> --db …`. See [Data & privacy](data-and-privacy.md) before choosing a shared location.
+- **The database.** Without `--db`, runs go to `%LocalAppData%\Zutritt\zutritt.db` **of the task's account** – if that is not your own account, they do not show up in your window, and `--vergleich` compares only with that account's history. To see the task's runs in the window, open its database there: `Zutritt.exe --db <pfad>` or *Info* › *Andere Datenbank öffnen …* ([Opening another database](#opening-another-database)); `liste`, `bericht` and `loeschen` take `--db` as well. Easiest is to give the task a database in a folder of its own, e.g. `--db D:\Zutritt\zutritt.db`, that only the task's account and the people who may see the runs can access. See [Data & privacy](data-and-privacy.md#where-it-is-stored) before choosing a location.
 - **The report file.** A fixed name such as `Zutritt.pdf` is overwritten every week. Run a small `.cmd` file that builds a dated name if you want to keep every report – the database keeps every run unless you delete it, and `bericht <id>` can recreate the report of any stored run later.
 - **How long to keep runs.** Every run contains names and access rights of your staff, and without a limit they pile up. `--behalten N` keeps the newest `N` runs of these targets, for example a year of weekly runs:
 
@@ -197,6 +198,20 @@ Things to decide when you create the task:
   ```
 
   It counts runs, not days: with a time limit to meet, choose `N` by how often the task runs, and note that a week without a successful run keeps the older ones longer. When you change the targets of the task, the runs of the old targets stay; delete them with `loeschen`.
+
+## Opening another database
+
+```bat
+Zutritt.exe --db D:\Zutritt\zutritt.db
+```
+
+Opens the window with the runs of this file instead of your own – folders, people, comparison and reports of the scheduled runs, for example. The title bar shows the file name, the full path is below *Letzte Läufe*. New scans started in this window are saved there, too. On the *Info* page, *Andere Datenbank öffnen …* does the same with a file dialog and opens a second window.
+
+- `--db` alone opens the window; with `scan`, `liste`, `bericht` and `loeschen` it goes after the command.
+- **The file must exist.** If it does not, the window opens without a database and says so (ZUT-0201); Zutritt creates nothing.
+- **Your account needs write access to the file and its folder**, even to look at runs: SQLite keeps its journal next to the file, and a database written by an older version is raised to the current schema. Without it, opening can fail (ZUT-0201). To look at a database without touching it, open a copy.
+- The profile of another account (`C:\Users\<account>\AppData\Local\Zutritt`) is closed to everyone else but administrators: start Zutritt with *Run as administrator* or give the task a database elsewhere.
+- Several windows and a running scan can use the same file; Zutritt waits while another one is writing. Use *Liste aktualisieren* (the round arrow above the list) to see runs that were added meanwhile. On a network share, a file that is still open locally in WAL mode is refused ([details](data-and-privacy.md#where-it-is-stored)).
 
 ## Logs and encoding
 

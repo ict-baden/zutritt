@@ -20,12 +20,16 @@
             </Border>
 
             <ui:SettingCard Glyph="&#xE8B7;" Header="{x:Static res:Strings.Cli_InfoDatabase}" x:Name="DatabaseCard" Description="%LocalAppData%\Zutritt\zutritt.db">
-                <Button x:Name="DatabaseButton" Click="OpenDatabaseFolder_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="{x:Static res:Strings.Info_OpenFolder}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="OtherDatabaseButton" Click="OpenOtherDatabase_Click" Content="{x:Static res:Strings.Info_OpenOtherDb}"
+                            ToolTip="{x:Static res:Strings.Info_OpenOtherDbTip}" Margin="0,0,8,0"/>
+                    <Button x:Name="DatabaseButton" Click="OpenDatabaseFolder_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{x:Static res:Strings.Info_OpenFolder}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </ui:SettingCard>
             <ui:SettingCard Glyph="&#xE72E;" Header="{x:Static res:Strings.Info_ReadOnlyHeader}" x:Name="ReadOnlyCard"
                             Description="">

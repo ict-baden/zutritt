@@ -103,6 +103,10 @@
     <value>The demo database could not be created ({0}). The demo run is shown without storage and without comparison.</value>
     <comment>{0} = reason</comment>
   </data>
+  <data name="App_FileNotFound" xml:space="preserve">
+    <value>File not found.</value>
+    <comment>Reason in App_DbNotOpenPath</comment>
+  </data>
   <data name="App_LicenseName" xml:space="preserve">
     <value>MIT License</value>
   </data>
@@ -256,6 +260,7 @@
 
 Usage:
   Zutritt.exe                         start the window
+  Zutritt.exe --db &lt;path&gt;             window with another, existing database
   Zutritt.exe scan &lt;target&gt; [&lt;target&gt; …] [options]
   Zutritt.exe list [--db &lt;path&gt;]
   Zutritt.exe report &lt;id&gt; --report &lt;file&gt; [--compare] [--db &lt;path&gt;]
@@ -484,6 +489,9 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>Attention: {0} of {1} targets or shares could not be checked – the result is incomplete.</value>
+  </data>
+  <data name="Cli_UsageDb" xml:space="preserve">
+    <value>“--db” without a command opens the window with another database: Zutritt.exe --db &lt;path&gt;. With a command, it goes behind it, e.g. Zutritt.exe list --db &lt;path&gt;</value>
   </data>
   <data name="Cli_UsageDelete" xml:space="preserve">
     <value>Usage: Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;path&gt;] – “Zutritt.exe list” shows the id.</value>
@@ -1331,6 +1339,10 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Info_CliMore" xml:space="preserve">
     <value>All commands and options: Zutritt.exe --help · version and this information as text: Zutritt.exe --info</value>
   </data>
+  <data name="Info_DbFilter" xml:space="preserve">
+    <value>Zutritt database (*.db)|*.db|All files (*.*)|*.*</value>
+    <comment>File dialog filter: keep |*.db| and |*.*</comment>
+  </data>
   <data name="Info_Create" xml:space="preserve">
     <value>Create …</value>
   </data>
@@ -1436,6 +1448,12 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Info_OpenFolder" xml:space="preserve">
     <value>Open folder</value>
   </data>
+  <data name="Info_OpenOtherDb" xml:space="preserve">
+    <value>Open another database …</value>
+  </data>
+  <data name="Info_OpenOtherDbTip" xml:space="preserve">
+    <value>Shows the runs of another database in a second window, for example those of a scheduled task</value>
+  </data>
   <data name="Info_OpenImprint" xml:space="preserve">
     <value>Open imprint</value>
   </data>
@@ -1481,6 +1499,10 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Info_WebsiteDescription" xml:space="preserve">
     <value>ICT-Baden on GitHub</value>
+  </data>
+  <data name="Info_WindowNotOpened" xml:space="preserve">
+    <value>The second window could not be opened: {0}</value>
+    <comment>{0} = reason</comment>
   </data>
   <data name="Info_ZipFilter" xml:space="preserve">
     <value>ZIP archive (*.zip)|*.zip</value>
@@ -3396,6 +3418,10 @@ Reports that have already been saved are kept.</value>
   </data>
   <data name="Ui_CloseWhileScanning" xml:space="preserve">
     <value>A scan is still running. Close Zutritt anyway? The run will not be saved.</value>
+  </data>
+  <data name="Ui_DatabaseTitle" xml:space="preserve">
+    <value>{0} – {1}</value>
+    <comment>Window title with another database (--db): {0} = App_Title, {1} = file name</comment>
   </data>
   <data name="Ui_DateTime" xml:space="preserve">
     <value>{0}, {1}</value>

@@ -93,6 +93,9 @@
   <data name="App_DemoDbFailed" xml:space="preserve">
     <value>无法创建演示数据库（{0}）。演示扫描将在不保存、不比较的情况下显示。</value>
   </data>
+  <data name="App_FileNotFound" xml:space="preserve">
+    <value>找不到文件。</value>
+  </data>
   <data name="App_LicenseName" xml:space="preserve">
     <value>MIT 许可证</value>
   </data>
@@ -239,6 +242,7 @@
 
 用法：
   Zutritt.exe                         打开窗口
+  Zutritt.exe --db &lt;路径&gt;             使用其他现有数据库打开窗口
   Zutritt.exe scan &lt;目标&gt; [&lt;目标&gt; …] [选项]
   Zutritt.exe list [--db &lt;路径&gt;]
   Zutritt.exe report &lt;id&gt; --report &lt;文件&gt; [--compare] [--db &lt;路径&gt;]
@@ -454,6 +458,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>注意：{1} 个目标或共享中有 {0} 个无法检查——结果不完整。</value>
+  </data>
+  <data name="Cli_UsageDb" xml:space="preserve">
+    <value>不带命令的“--db”会用其他数据库打开窗口：Zutritt.exe --db &lt;路径&gt;。与命令一起使用时应放在命令之后，例如 Zutritt.exe list --db &lt;路径&gt;</value>
   </data>
   <data name="Cli_UsageDelete" xml:space="preserve">
     <value>用法：Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;路径&gt;]——“Zutritt.exe list”可显示 id。</value>
@@ -1236,6 +1243,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Info_CliMore" xml:space="preserve">
     <value>所有命令和选项：Zutritt.exe --help · 以文本形式显示版本和这些信息：Zutritt.exe --info</value>
   </data>
+  <data name="Info_DbFilter" xml:space="preserve">
+    <value>Zutritt 数据库 (*.db)|*.db|所有文件 (*.*)|*.*</value>
+  </data>
   <data name="Info_Create" xml:space="preserve">
     <value>创建…</value>
   </data>
@@ -1332,6 +1342,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Info_OpenFolder" xml:space="preserve">
     <value>打开文件夹</value>
   </data>
+  <data name="Info_OpenOtherDb" xml:space="preserve">
+    <value>打开其他数据库…</value>
+  </data>
+  <data name="Info_OpenOtherDbTip" xml:space="preserve">
+    <value>在第二个窗口中显示其他数据库的扫描，例如计划任务的扫描</value>
+  </data>
   <data name="Info_OpenImprint" xml:space="preserve">
     <value>打开法律声明</value>
   </data>
@@ -1376,6 +1392,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Info_WebsiteDescription" xml:space="preserve">
     <value>GitHub 上的 ICT-Baden</value>
+  </data>
+  <data name="Info_WindowNotOpened" xml:space="preserve">
+    <value>无法打开第二个窗口：{0}</value>
   </data>
   <data name="Info_ZipFilter" xml:space="preserve">
     <value>ZIP 存档 (*.zip)|*.zip</value>
@@ -3079,6 +3098,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Ui_CloseWhileScanning" xml:space="preserve">
     <value>扫描仍在进行。仍要关闭 Zutritt 吗？此次扫描将不会被保存。</value>
+  </data>
+  <data name="Ui_DatabaseTitle" xml:space="preserve">
+    <value>{0} – {1}</value>
   </data>
   <data name="Ui_DateTime" xml:space="preserve">
     <value>{0} {1}</value>

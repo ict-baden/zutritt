@@ -92,6 +92,7 @@ internal static class CommandLine
                 "loeschen" => Delete(Arguments.Parse(rest, flags: [], values: ["--db"])),
                 "--screenshots" => throw new UsageException(Strings.Cli_UsageScreenshots),
                 "--demo" => throw new UsageException(Strings.Cli_DemoAlone),
+                "--db" => throw new UsageException(Strings.Cli_UsageDb),
                 // Versteckt (nicht in --hilfe): Beispielberichte aus den Demo-Daten für Doku und Vorführung
                 "--demo-bericht" => DemoReport(Arguments.Parse(rest, flags: ["--vergleich"], values: ["--bericht"])),
                 _ => throw new UsageException(Texts.Format(Strings.Cli_UnknownCommand, typed)),
@@ -447,7 +448,10 @@ internal static class CommandLine
     // ================= Bausteine =================
 
     private static string DatabasePath(Arguments a) =>
-        a.Value("--db") is { } db ? Path.GetFullPath(Environment.ExpandEnvironmentVariables(db)) : ScanStore.DefaultPath;
+        a.Value("--db") is { } db ? FullPath(db) : ScanStore.DefaultPath;
+
+    /// <summary>Pfad einer Option: Umgebungsvariablen löst Zutritt selbst auf, PowerShell tut es bei %…% nicht.</summary>
+    internal static string FullPath(string path) => Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
 
     /// <summary>Für Befehle, die nur mit gespeicherten Läufen etwas tun: eine fehlende Datei nicht erst anlegen.</summary>
     private static ScanStore OpenExisting(string database) => File.Exists(database)
@@ -456,7 +460,7 @@ internal static class CommandLine
 
     private static string CheckReportPath(string path)
     {
-        var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
+        var full = FullPath(path);
         var ext = Path.GetExtension(full).ToLowerInvariant();
         if (ext is not (".xlsx" or ".pdf"))
             throw new UsageException(Texts.Format(Strings.Cli_ReportExtension, path));

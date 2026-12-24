@@ -93,6 +93,9 @@
   <data name="App_DemoDbFailed" xml:space="preserve">
     <value>La base de données de démonstration n’a pas pu être créée ({0}). L’analyse de démonstration est affichée sans enregistrement ni comparaison.</value>
   </data>
+  <data name="App_FileNotFound" xml:space="preserve">
+    <value>Fichier introuvable.</value>
+  </data>
   <data name="App_LicenseName" xml:space="preserve">
     <value>Licence MIT</value>
   </data>
@@ -239,6 +242,7 @@
 
 Utilisation :
   Zutritt.exe                         ouvrir la fenêtre
+  Zutritt.exe --db &lt;chemin&gt;           fenêtre avec une autre base de données existante
   Zutritt.exe scan &lt;cible&gt; [&lt;cible&gt; …] [options]
   Zutritt.exe list [--db &lt;chemin&gt;]
   Zutritt.exe report &lt;id&gt; --report &lt;fichier&gt; [--compare] [--db &lt;chemin&gt;]
@@ -461,6 +465,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>Attention : {0} cibles ou partages sur {1} n’ont pas pu être vérifiés – le résultat est incomplet.</value>
+  </data>
+  <data name="Cli_UsageDb" xml:space="preserve">
+    <value>« --db » sans commande ouvre la fenêtre avec une autre base de données : Zutritt.exe --db &lt;chemin&gt;. Avec une commande, l’option se place derrière elle, p. ex. Zutritt.exe list --db &lt;chemin&gt;</value>
   </data>
   <data name="Cli_UsageDelete" xml:space="preserve">
     <value>Utilisation : Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;chemin&gt;] – « Zutritt.exe list » affiche l’id.</value>
@@ -1243,6 +1250,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Info_CliMore" xml:space="preserve">
     <value>Toutes les commandes et options : Zutritt.exe --help · version et ces informations en texte : Zutritt.exe --info</value>
   </data>
+  <data name="Info_DbFilter" xml:space="preserve">
+    <value>Base de données Zutritt (*.db)|*.db|Tous les fichiers (*.*)|*.*</value>
+  </data>
   <data name="Info_Create" xml:space="preserve">
     <value>Créer…</value>
   </data>
@@ -1339,6 +1349,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Info_OpenFolder" xml:space="preserve">
     <value>Ouvrir le dossier</value>
   </data>
+  <data name="Info_OpenOtherDb" xml:space="preserve">
+    <value>Ouvrir une autre base de données…</value>
+  </data>
+  <data name="Info_OpenOtherDbTip" xml:space="preserve">
+    <value>Affiche les analyses d’une autre base de données dans une deuxième fenêtre, par exemple celles d’une tâche planifiée</value>
+  </data>
   <data name="Info_OpenImprint" xml:space="preserve">
     <value>Ouvrir les mentions légales</value>
   </data>
@@ -1383,6 +1399,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Info_WebsiteDescription" xml:space="preserve">
     <value>ICT-Baden sur GitHub</value>
+  </data>
+  <data name="Info_WindowNotOpened" xml:space="preserve">
+    <value>La deuxième fenêtre n’a pas pu être ouverte : {0}</value>
   </data>
   <data name="Info_ZipFilter" xml:space="preserve">
     <value>Archive ZIP (*.zip)|*.zip</value>
@@ -3108,6 +3127,9 @@ Les rapports déjà enregistrés sont conservés.</value>
   </data>
   <data name="Ui_CloseWhileScanning" xml:space="preserve">
     <value>Une analyse est encore en cours. Fermer Zutritt quand même ? L’analyse ne sera pas enregistrée.</value>
+  </data>
+  <data name="Ui_DatabaseTitle" xml:space="preserve">
+    <value>{0} – {1}</value>
   </data>
   <data name="Ui_DateTime" xml:space="preserve">
     <value>{0} {1}</value>
