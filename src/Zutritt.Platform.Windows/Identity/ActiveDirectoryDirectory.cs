@@ -74,6 +74,8 @@ public sealed class ActiveDirectoryDirectory : IAuthoritativeDirectory, IDisposa
 
     string IAuthoritativeDirectory.SourceName => DomainName;
 
+    bool IAuthoritativeDirectory.MayHaveTrusts => IsConfigured;
+
     public Zutritt.Core.Model.Principal? Lookup(string sid) => Find(sid).Principal;
 
     public IReadOnlyList<string>? GetMembers(string groupSid) => FindMembers(groupSid).Members;

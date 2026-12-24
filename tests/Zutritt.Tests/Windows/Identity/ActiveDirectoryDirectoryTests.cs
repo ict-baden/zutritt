@@ -29,6 +29,7 @@ public class ActiveDirectoryDirectoryTests
         using var ad = new ActiveDirectoryDirectory((ComputerDomainInfo?)null);
 
         Assert.False(ad.IsConfigured);
+        Assert.False(((IAuthoritativeDirectory)ad).MayHaveTrusts);
         Assert.Equal(LookupState.NichtZustaendig, ad.Find(DomainSid + "-1001").State);
         Assert.Equal(LookupState.NichtZustaendig, ad.FindMembers(DomainSid + "-513").State);
         Assert.Null(ad.Lookup(DomainSid + "-1001"));
@@ -115,6 +116,7 @@ public class ActiveDirectoryDirectoryTests
         using var ad = new ActiveDirectoryDirectory(Unreachable());
 
         Assert.True(ad.IsConfigured);
+        Assert.True(((IAuthoritativeDirectory)ad).MayHaveTrusts);
         Assert.Equal(LookupState.NichtErreichbar, ad.Find(DomainSid + "-1001").State);
         Assert.Null(ad.DomainSid);
     }

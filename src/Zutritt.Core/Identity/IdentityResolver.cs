@@ -13,7 +13,8 @@ namespace Zutritt.Core.Identity;
 /// Systems (unter Windows die LSA, siehe <c>Zutritt.Platform.Windows.WindowsPlatform</c>).
 /// „Verwaist“ heißt: die zuständige Stelle war erreichbar und kennt das Konto nicht (ERROR_NONE_MAPPED).
 /// Ist eine Domäne oder ein Server nicht erreichbar, bleibt das Konto „Unbekannt“ – ein falsches „verwaist“
-/// würde im Audit dazu verleiten, gültige Berechtigungen zu löschen.
+/// würde im Audit dazu verleiten, gültige Berechtigungen zu löschen. Für Konten anderer Domänen (Vertrauensstellungen)
+/// zählt eine Domäne als erreichbar, wenn sich im selben Lauf eines ihrer Konten auflösen ließ.
 /// </remarks>
 public sealed class IdentityResolver : IDisposable
 {
@@ -155,6 +156,9 @@ public sealed class IdentityResolver : IDisposable
                 Add(member, depth + 1);
             }
         }
+
+        foreach (var sid in session.DecideForeignAccounts())
+            if (principals.TryGetValue(sid, out var foreign)) foreign.Kind = PrincipalKind.Verwaist;
 
         result.Principals.Clear();
         foreach (var (sid, p) in principals) result.Principals[sid] = p;

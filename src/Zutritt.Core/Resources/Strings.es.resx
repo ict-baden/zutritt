@@ -1118,6 +1118,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Identity_DirectoryUnreachable" xml:space="preserve">
     <value>Directorio no accesible.</value>
   </data>
+  <data name="Identity_ForeignDomain" xml:space="preserve">
+    <value>No se pudieron comprobar las cuentas de este otro dominio: ninguna se pudo resolver; puede que un dominio de confianza no responda o que el dominio ya no exista. Quedan como «Desconocido» en lugar de «Huérfano».</value>
+  </data>
   <data name="Identity_GroupsTooDeep" xml:space="preserve">
     <value>Los grupos están anidados a más de {0} niveles; los miembros de este grupo ya no se resolvieron.</value>
   </data>

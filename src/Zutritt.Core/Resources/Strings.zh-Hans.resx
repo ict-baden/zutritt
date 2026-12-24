@@ -1113,6 +1113,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Identity_DirectoryUnreachable" xml:space="preserve">
     <value>无法访问目录。</value>
   </data>
+  <data name="Identity_ForeignDomain" xml:space="preserve">
+    <value>无法核实此其他域的账户：没有一个能够解析——可能是受信任的域没有响应，也可能该域已不存在。它们保持为“未知”，而不是“孤立”。</value>
+  </data>
   <data name="Identity_GroupsTooDeep" xml:space="preserve">
     <value>组的嵌套深度超过 {0} 级——此组的成员未再继续解析。</value>
   </data>

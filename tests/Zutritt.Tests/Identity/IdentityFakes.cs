@@ -96,6 +96,8 @@ internal class FakeAuthoritativeDirectory(string sourceName, string sidPrefix, F
     public FakeDirectory Data { get; } = data ?? new FakeDirectory();
     public bool Unreachable { get; set; }
     public string SourceName { get; } = sourceName;
+    /// <summary>Wie ein Active Directory: Es kann vertraute Domänen geben.</summary>
+    public bool MayHaveTrusts { get; init; }
     public int FindCalls { get; private set; }
     public int MemberCalls { get; private set; }
 

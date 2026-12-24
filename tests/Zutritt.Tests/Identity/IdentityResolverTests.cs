@@ -337,6 +337,55 @@ public class IdentityResolverTests
         Assert.Equal(1, lookups["FS01"].Calls);
     }
 
+    // ---------- Konten anderer Domänen ----------
+
+    private const string Trusted = "S-1-5-21-3000000001-3000000002-3000000003";
+
+    /// <summary>AD der eigenen Domäne „Dom“, das vertraute Domänen haben kann; Konten daraus kennt nur die LSA.</summary>
+    private static FakeAuthoritativeDirectory DomainWithTrusts() =>
+        new("contoso.com", Dom + "-", new FakeDirectory().Add(Max, @"LAB\max", PrincipalKind.Benutzer)) { MayHaveTrusts = true };
+
+    [Fact]
+    public void Fremde_Domaene_ohne_Antwort_ist_unbekannt()
+    {
+        // Eine vertraute Domäne, die gerade nicht antwortet, meldet die LSA wie ein gelöschtes Konto („nicht zugeordnet“)
+        var scan = Scans.On(@"C:\Daten", Max, Trusted + "-1107", Trusted + "-1108", Dom + "-2999");
+        Scans.Resolver(new FakeLookup(), DomainWithTrusts()).ResolveAll(scan, expandGroups: true);
+
+        Assert.Equal(PrincipalKind.Unbekannt, scan.Principals[Trusted + "-1107"].Kind);
+        Assert.Equal(PrincipalKind.Unbekannt, scan.Principals[Trusted + "-1108"].Kind);
+        // Ein Hinweis je Domäne, nicht je Konto
+        var note = Assert.Single(scan.Errors);
+        Assert.Equal(Trusted, note.Path);
+        Assert.Contains("„Unbekannt“ statt „Verwaist“", note.Message);
+        // Für die eigene Domäne antwortet das AD verbindlich
+        Assert.Equal(PrincipalKind.Verwaist, scan.Principals[Dom + "-2999"].Kind);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Fremde_Domaene_mit_aufgeloestem_Nachbarkonto_ist_verwaist(bool neighbourFirst)
+    {
+        string[] sids = neighbourFirst ? [Trusted + "-1200", Trusted + "-1107"] : [Trusted + "-1107", Trusted + "-1200"];
+        var lookup = new FakeLookup().Map(Trusted + "-1200", "PARTNER", "eva", PrincipalKind.Benutzer);
+        var scan = Scans.On(@"C:\Daten", sids);
+        Scans.Resolver(lookup, DomainWithTrusts()).ResolveAll(scan, expandGroups: true);
+
+        Assert.Equal(PrincipalKind.Verwaist, scan.Principals[Trusted + "-1107"].Kind);
+        Assert.Equal(@"PARTNER\eva", scan.Principals[Trusted + "-1200"].Name);
+        Assert.Empty(scan.Errors);
+    }
+
+    [Fact]
+    public void Ohne_Vertrauensstellungen_bleibt_nicht_zugeordnet_verbindlich()
+    {
+        var scan = Scans.On(@"C:\Daten", Trusted + "-1107");
+        Scans.Resolver(new FakeLookup(), new FakeAuthoritativeDirectory("contoso.com", Dom + "-")).ResolveAll(scan, expandGroups: true);
+        Assert.Equal(PrincipalKind.Verwaist, scan.Principals[Trusted + "-1107"].Kind);
+        Assert.Empty(scan.Errors);
+    }
+
     [Fact]
     public void Zweiter_Lauf_ueber_dasselbe_Ergebnis_haengt_Hinweise_nicht_doppelt_an()
     {

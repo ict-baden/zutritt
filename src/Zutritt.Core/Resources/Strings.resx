@@ -1189,6 +1189,9 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Identity_DirectoryUnreachable" xml:space="preserve">
     <value>Directory not reachable.</value>
   </data>
+  <data name="Identity_ForeignDomain" xml:space="preserve">
+    <value>Accounts of this other domain could not be verified: none of them could be resolved – a trusted domain may not be answering, or the domain no longer exists. They stay “Unknown” instead of “Orphaned”.</value>
+  </data>
   <data name="Identity_GroupsTooDeep" xml:space="preserve">
     <value>Groups are nested deeper than {0} levels – the members of this group were not resolved any further.</value>
     <comment>{0} = MaxGroupDepth</comment>

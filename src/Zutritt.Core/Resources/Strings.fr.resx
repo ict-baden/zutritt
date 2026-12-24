@@ -1118,6 +1118,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Identity_DirectoryUnreachable" xml:space="preserve">
     <value>Annuaire inaccessible.</value>
   </data>
+  <data name="Identity_ForeignDomain" xml:space="preserve">
+    <value>Les comptes de cet autre domaine n’ont pas pu être vérifiés : aucun n’a pu être résolu – un domaine approuvé ne répond peut-être pas, ou le domaine n’existe plus. Ils restent « Inconnu » au lieu de « Orphelin ».</value>
+  </data>
   <data name="Identity_GroupsTooDeep" xml:space="preserve">
     <value>Les groupes sont imbriqués sur plus de {0} niveaux – les membres de ce groupe n’ont plus été résolus.</value>
   </data>

@@ -26,6 +26,11 @@ internal sealed class ResolveSession
     private readonly Dictionary<string, MembersAnswer> _members = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ScanError> _problems = [];
     private readonly HashSet<string> _problemKeys = new(StringComparer.Ordinal);
+    private readonly bool _mayHaveTrusts;
+    // Domänen (S-1-5-21-a-b-c), aus denen in dieser Runde mindestens ein Konto aufgelöst wurde
+    private readonly HashSet<string> _answeringDomains = new(StringComparer.OrdinalIgnoreCase);
+    // Konten fremder Domänen, die niemand kennt – ob verwaist oder nur nicht erreichbar, entscheidet DecideForeignAccounts
+    private readonly Dictionary<string, List<string>> _undecided = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="machineDirectories">Verzeichnisse der gescannten Rechner (lokale Kontendatenbanken), vorne in der Kette.</param>
     /// <param name="otherDirectories">Alle übrigen Verzeichnisse (AD, Attrappen) in der gewünschten Reihenfolge.</param>
@@ -41,6 +46,7 @@ internal sealed class ResolveSession
         _chain = [.. machineDirectories, .. otherDirectories];
         _lookups = lookups;
         _unaskedServers = unaskedServers ?? [];
+        _mayHaveTrusts = _chain.Any(d => d is IAuthoritativeDirectory { MayHaveTrusts: true });
     }
 
     /// <summary>
@@ -100,6 +106,7 @@ internal sealed class ResolveSession
             switch (outcome.State)
             {
                 case LookupState.Gefunden:
+                    Answered(sid);
                     return Adopt(outcome.Principal!, sid);
                 case LookupState.NichtVorhanden:
                     missing = true;
@@ -113,7 +120,11 @@ internal sealed class ResolveSession
         var (lsa, server) = LookupLsa(sid);
         // Auch wenn ein Verzeichnis die SID nicht kennt: Findet Windows einen Namen (z. B. über die SID-Historie
         // eines migrierten Kontos), existiert das Konto.
-        if (lsa.Status == LookupStatus.Gefunden) return FromLsa(sid, lsa, server);
+        if (lsa.Status == LookupStatus.Gefunden)
+        {
+            Answered(sid);
+            return FromLsa(sid, lsa, server);
+        }
 
         var nonAccount = WellKnownSids.NonAccountName(sid);
         if (nonAccount is not null)
@@ -141,7 +152,42 @@ internal sealed class ResolveSession
                 Note(WindowsPath.Server(unasked), Strings.Identity_NotAskedServer);
             return Make(sid, sid, PrincipalKind.Unbekannt);
         }
+        if (_mayHaveTrusts && WellKnownSids.AccountDomainOf(sid) is { } domain)
+        {
+            // Keine Kontendatenbank ist zuständig, also eine andere Domäne. Vorerst unbekannt.
+            if (!_undecided.TryGetValue(domain, out var sids)) _undecided[domain] = sids = [];
+            sids.Add(sid);
+            return Make(sid, sid, PrincipalKind.Unbekannt);
+        }
         return Make(sid, sid, PrincipalKind.Verwaist);
+    }
+
+    private void Answered(string sid)
+    {
+        if (WellKnownSids.AccountDomainOf(sid) is { } domain) _answeringDomains.Add(domain);
+    }
+
+    /// <summary>
+    /// Am Ende der Runde über Konten fremder Domänen entscheiden, die keine Stelle kennt. Ließ sich ein anderes Konto derselben
+    /// Domäne auflösen, ist sie erreichbar und das Konto gelöscht. Sonst bleibt es „Unbekannt“, mit einem Hinweis je Domäne:
+    /// Eine vertraute Domäne, die nur gerade nicht antwortet, darf niemanden zum Löschen gültiger Rechte verleiten.
+    /// </summary>
+    /// <returns>Die SIDs, die jetzt als verwaist gelten.</returns>
+    public IReadOnlyList<string> DecideForeignAccounts()
+    {
+        var orphaned = new List<string>();
+        foreach (var (domain, sids) in _undecided)
+        {
+            if (!_answeringDomains.Contains(domain))
+            {
+                Note(domain, Strings.Identity_ForeignDomain);
+                continue;
+            }
+            foreach (var sid in sids) _principals[sid] = Make(sid, sid, PrincipalKind.Verwaist);
+            orphaned.AddRange(sids);
+        }
+        _undecided.Clear();
+        return orphaned;
     }
 
     private LookupOutcome Ask(IDirectory directory, string sid)

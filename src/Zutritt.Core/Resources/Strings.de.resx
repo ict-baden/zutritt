@@ -1118,6 +1118,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Identity_DirectoryUnreachable" xml:space="preserve">
     <value>Verzeichnis nicht erreichbar.</value>
   </data>
+  <data name="Identity_ForeignDomain" xml:space="preserve">
+    <value>Konten dieser anderen Domäne waren nicht prüfbar: Keines ließ sich auflösen – vielleicht antwortet eine vertraute Domäne nicht, vielleicht gibt es die Domäne nicht mehr. Sie bleiben „Unbekannt“ statt „Verwaist“.</value>
+  </data>
   <data name="Identity_GroupsTooDeep" xml:space="preserve">
     <value>Gruppen sind tiefer als {0} Ebenen verschachtelt – die Mitglieder dieser Gruppe wurden nicht mehr aufgelöst.</value>
   </data>

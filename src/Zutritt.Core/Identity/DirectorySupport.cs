@@ -41,6 +41,12 @@ internal interface IAuthoritativeDirectory : IDirectory
     /// <summary>Quelle für Fehlermeldungen, z. B. „\\FS01“ oder „contoso.com“.</summary>
     string SourceName { get; }
 
+    /// <summary>
+    /// Zu dieser Quelle kann es vertraute Domänen geben (Active Directory). Dann beweist „nicht zugeordnet“ der LSA für ein
+    /// Konto einer anderen Domäne nichts: So antwortet sie auch, wenn die vertraute Domäne gerade nicht erreichbar ist.
+    /// </summary>
+    bool MayHaveTrusts => false;
+
     LookupOutcome Find(string sid);
 
     MembersOutcome FindMembers(string groupSid);

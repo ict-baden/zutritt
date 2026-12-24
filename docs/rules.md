@@ -130,7 +130,7 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 **When it fires.** An explicit allow or deny entry, the owner of a folder, or an entry in the share permissions refers to a SID that is [orphaned](how-it-works.md#identities): the account database responsible for it was reachable and does not know it.
 
-**Not reported.** For SIDs that merely cannot be checked – domain unreachable, server not asked, Entra ID accounts (`S-1-12-…`): they stay *Unbekannt* (unknown), because a wrong “orphaned” would invite deleting valid permissions. Never for SIDs that are not accounts: services not installed on this machine, app capabilities, app packages, integrity levels, logon sessions, virtual accounts, and *VORDEFINIERT* groups that exist only on servers.
+**Not reported.** For SIDs that merely cannot be checked – domain unreachable, another domain of which no account could be resolved in the run, server not asked, Entra ID accounts (`S-1-12-…`): they stay *Unbekannt* (unknown), because a wrong “orphaned” would invite deleting valid permissions. Never for SIDs that are not accounts: services not installed on this machine, app capabilities, app packages, integrity levels, logon sessions, virtual accounts, and *VORDEFINIERT* groups that exist only on servers.
 
 **Example.** *Die verwaiste SID S-1-5-21-…-1107 hat einen Eintrag „Ändern“ – das Konto gibt es nicht mehr.*
 
@@ -240,7 +240,7 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 - The permissions of a folder or file could not be read (*Berechtigungen nicht lesbar*), its contents could not be listed (*Inhalt nicht auflistbar*), or its ACL contains entry types Zutritt cannot evaluate (*nicht vollständig auswertbar*).
 - A target is unreachable or invalid, a server's list of shares is unreadable, or a server has no disk shares.
-- A problem that is not tied to a folder: an unreachable domain or account database, or a group nested deeper than 20 levels. The “path” of the finding is then the server, domain or group, and the message starts with *Nicht geprüft:*.
+- A problem that is not tied to a folder: an unreachable domain or account database, another domain whose accounts could not be verified, or a group nested deeper than 20 levels. The “path” of the finding is then the server, domain, domain SID or group, and the message starts with *Nicht geprüft:*.
 
 **Why only *Info*.** It is not a risk in itself but a gap in the evidence. It does not raise the exit code – check it when you monitor scheduled runs ([see the warning](command-line.md#exit-codes)).
 
