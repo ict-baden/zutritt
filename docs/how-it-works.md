@@ -168,6 +168,7 @@ If a folder is stored in only one of the runs – say its inheritance was broken
 **Resolved only where the newer run looked.** A server that is switched off resolves nothing. If something from the older run is missing in the newer one, Zutritt first checks whether the newer run could have found it. If not, it counts neither as resolved nor as gone, but as *Nicht geprüft* (not checked). That is the case when
 
 - the target, the server's list of shares or the folder was not reachable or readable, or a folder above it could not be read,
+- it now lies behind a link that is not followed, or the folder itself has become one (if it was a link in both runs, its own permissions are compared; runs made before 1.1.0 do not record that),
 - the path lies outside the targets of the newer run (possible if you choose a run with other targets),
 - the share permissions were not readable (findings about a share),
 - the entry or the owner is still there, but the account behind it could not be resolved any more, or the members of the group could not be read (ZT03, ZT04, ZT10, ZT11, ZT12),

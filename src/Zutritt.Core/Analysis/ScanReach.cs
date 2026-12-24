@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
+using System.Globalization;
 using Zutritt.Core.Identity;
+using Zutritt.Core.Localization;
 using Zutritt.Core.Model;
+using Zutritt.Core.Resources;
 using Zutritt.Core.Storage;
 
 namespace Zutritt.Core.Analysis;
@@ -15,6 +18,11 @@ namespace Zutritt.Core.Analysis;
 /// </remarks>
 internal sealed class ScanReach
 {
+    /// <summary>Hinweis an einem nicht verfolgten Verweis in jeder Sprache – gespeicherte Texte bleiben in der ihres Scans.</summary>
+    private static readonly Lazy<HashSet<string>> LinkNotes = new(() => UiLanguage.Supported
+        .Select(code => Strings.ResourceManager.GetString(nameof(Strings.Scan_LinkNotFollowed), CultureInfo.GetCultureInfo(code)) ?? "")
+        .Where(note => note.Length > 0).ToHashSet(StringComparer.Ordinal));
+
     private readonly ScanResult _scan;
     private readonly ScanResult _other;
     private readonly Dictionary<string, FolderNode> _folders;
@@ -64,12 +72,20 @@ internal sealed class ScanReach
         {
             bool self = ReferenceEquals(p, path);
             if (_folders.TryGetValue(p, out var node) && (self || !node.IsFile)) return self ? node.PermissionsRead : node.Error is null;
-            if (_errors.Contains(p)) return false;
+            if (_errors.Contains(p)) return self && IsSameLink(p);
         }
         if (IsPath(path)) return InsideTargets(path) && !Unreached(path);
         // Server, Domäne oder Gruppe: Danach fragt ein Lauf nur, wenn er überhaupt Rechte gelesen hat
         return _scan.Folders.Exists(f => f.PermissionsRead);
     }
+
+    /// <summary>
+    /// Ein Fehler an einem Ordner, der nicht gespeichert ist: Das ist ein Verweis, den der Lauf nicht verfolgt hat. Seine eigenen
+    /// Rechte hat er dabei gelesen, sie sind nur geerbt. War dort auch im anderen Lauf ein Verweis, ist damit alles geprüft; ein
+    /// gewöhnlicher Ordner von damals liegt jetzt womöglich dahinter, dort hat niemand nachgesehen.
+    /// </summary>
+    private bool IsSameLink(string path) =>
+        _otherFolders.TryGetValue(path, out var node) && node is { PermissionsRead: true, Error: { } note } && LinkNotes.Value.Contains(note);
 
     /// <summary>Kein Ordner an oder über dem Pfad im Lauf: Ist die Freigabe weg, oder war sie nur nicht zu sehen?</summary>
     private bool Unreached(string path)

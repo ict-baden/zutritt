@@ -350,7 +350,7 @@ internal sealed class ScanRun
     /// <summary>
     /// Was hinter einem nicht verfolgten Verweis liegt, ist nicht geprüft – das muss dastehen (ZT09), am Pfad des Verweises: So
     /// weiß auch der Vergleich, dass dort nichts „behoben“ ist. Ist der Verweis selbst gespeichert (eigene Rechte), trägt er
-    /// den Hinweis, sonst steht er nur in der Fehlerliste.
+    /// den Hinweis, sonst steht er nur in der Fehlerliste. An seinem Text erkennt der Vergleich den Verweis wieder.
     /// </summary>
     private void NoteLink(FolderNode node, bool stored)
     {

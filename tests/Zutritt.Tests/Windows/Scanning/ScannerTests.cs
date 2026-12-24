@@ -181,6 +181,32 @@ public sealed class ScannerTests
     }
 
     [Fact]
+    public async Task Entfernter_eigener_Eintrag_an_einer_Junction_ist_im_Vergleich_behoben()
+    {
+        using var tmp = new TempFolder();
+        using var outside = new TempFolder();
+        var link = P(tmp, "verweis");
+        using var junction = Junction(link, outside.Path);
+        SetRawDaclNoFollow(tmp.Path, $"D:P(A;OICI;FA;;;{CurrentUserSid})");
+        Task<ScanResult> Run(string own)
+        {
+            SetRawDaclNoFollow(link, $"D:AI{own}(A;OICIID;FA;;;{CurrentUserSid})", protect: false);
+            return new Scanner(WindowsPlatform.Instance, (_, _) => { }, FindingRules.Evaluate).RunAsync(new ScanRequest { Targets = [tmp.Path] });
+        }
+        var older = await Run("(A;OICI;0x1301bf;;;WD)");
+        var newer = await Run("");
+
+        Assert.Contains(older.Folders, f => f.Path == link);
+        Assert.DoesNotContain(newer.Folders, f => f.Path == link);
+        Assert.Contains(newer.Errors, e => e.Path == link);
+        var c = ScanComparer.Compare(older, newer);
+        Assert.Contains(c.ResolvedFindings, f => f.RuleId == "ZT01" && f.Path == link);
+        Assert.Equal([link], c.FoldersRemoved);
+        Assert.Empty(c.UncheckedFindings);
+        Assert.Empty(c.UncheckedFolders);
+    }
+
+    [Fact]
     public async Task Junction_ohne_eigene_Rechte_wird_genannt_Kompatibilitaets_Verknuepfung_nicht()
     {
         // Bisher fehlte „Volume2“ ohne ein Wort, auch wenn dahinter „Jeder: Vollzugriff“ steht

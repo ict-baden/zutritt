@@ -212,6 +212,43 @@ public sealed class FakePlatformTests
         Assert.Equal([@"D:\Daten\Alt"], c.FoldersRemoved);
     }
 
+    [Theory]
+    [InlineData("de")]
+    [InlineData("zh-Hans")] // der ältere Lauf entstand in einer anderen Sprache, seine Texte bleiben darin
+    public async Task Entfernter_eigener_Eintrag_an_einem_Verweis_ist_behoben(string olderLanguage)
+    {
+        static Task<ScanResult> Run(bool ownRights, bool link = true, int others = 0)
+        {
+            var p = new FakeScanPlatform().Folder(@"D:\Daten").Folder(@"D:\Daten\L", explicitAce: ownRights, link: link);
+            for (int i = 0; i < others; i++) p.Folder($@"D:\Daten\A{i:00}", link: true);
+            // Statt der Regeln genügt ein Befund je Ordner mit eigenem Eintrag
+            return new Scanner(p, (_, _) => { }, s => [.. s.Folders.Where(f => f.HasExplicitAces && f.Depth > 0).Select(f =>
+                new Finding { RuleId = "ZT01", Severity = Severity.Hoch, Path = f.Path, Sid = User, Message = "Darf ändern" })]).RunAsync(new ScanRequest { Targets = [@"D:\Daten"] });
+        }
+        ScanResult older;
+        using (TestCulture.Use(olderLanguage)) older = await Run(ownRights: true);
+        // Zwölf weitere Verweise davor: L steht dann nur noch in der Sammelmeldung oder gar nicht mehr in der Fehlerliste
+        foreach (var newer in new[] { await Run(ownRights: false), await Run(ownRights: false, others: 10), await Run(ownRights: false, others: 12) })
+        {
+            Assert.DoesNotContain(newer.Folders, f => f.Path == @"D:\Daten\L");
+            var c = ScanComparer.Compare(older, newer);
+            Assert.Equal([@"D:\Daten\L"], c.ResolvedFindings.Select(f => f.Path));
+            Assert.Equal([@"D:\Daten\L"], c.FoldersRemoved);
+            Assert.Empty(c.UncheckedFindings);
+            Assert.Empty(c.UncheckedFolders);
+
+            // Umgekehrt: neu, und der ältere Lauf hatte dort nachgesehen
+            var back = ScanComparer.Compare(newer, older);
+            Assert.Equal([@"D:\Daten\L"], back.NewFindings.Select(f => f.Path));
+            Assert.Equal(0, back.NewFindingsNotCheckedBefore);
+        }
+
+        // War L vorher ein gewöhnlicher Ordner, liegt der jetzt womöglich hinter dem Verweis
+        var replaced = ScanComparer.Compare(await Run(ownRights: true, link: false), await Run(ownRights: false));
+        Assert.Empty(replaced.ResolvedFindings);
+        Assert.Equal([@"D:\Daten\L"], replaced.UncheckedFolders);
+    }
+
     [Fact]
     public async Task Nicht_auflistbarer_Ordner_ohne_eigene_Rechte_ist_keine_Rechteaenderung()
     {
