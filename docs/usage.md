@@ -65,7 +65,7 @@ When the scan finishes, Zutritt saves the run and immediately compares it with t
 
 ### The result
 
-The banner names the targets, the time, the duration, who scanned on which PC, and – with a comparison – how many findings are new or resolved and how many access changes there are. *Befunde ansehen* opens the findings, *Änderungen ansehen* the comparison.
+The banner names the targets, the time, the duration, who scanned on which PC, and – with a comparison – how many findings are new or resolved and how many access changes, ACL and folder changes there are. *Befunde ansehen* opens the findings, *Änderungen ansehen* the comparison.
 
 | Tile | Meaning |
 |---|---|

@@ -1515,6 +1515,14 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Ov_AccessChangesOne" xml:space="preserve">
     <value>{0} access change</value>
   </data>
+  <data name="Ov_AclChangesMany" xml:space="preserve">
+    <value>{0} ACL and folder changes</value>
+    <comment>{0} = number; same number as the tile “ACL and folder changes”</comment>
+  </data>
+  <data name="Ov_AclChangesOne" xml:space="preserve">
+    <value>{0} ACL or folder change</value>
+    <comment>{0} = 1; same number as the tile “ACL and folder changes”</comment>
+  </data>
   <data name="Ov_BadDeepFrom" xml:space="preserve">
     <value>“Exception counts as deep from level”: please enter a whole number from 1.</value>
   </data>
@@ -1525,7 +1533,7 @@ Zutritt only reads – it changes no permissions and no files.
     <value>Cancelling …</value>
   </data>
   <data name="Ov_ChangesSince" xml:space="preserve">
-    <value>Since the run of {0}: {1}, {2} and {3}.</value>
+    <value>Since the run of {0}: {1}, {2}, {3} and {4}.</value>
     <comment>{0} = date, {1} = new findings, {2} = resolved, {3} = access changes</comment>
   </data>
   <data name="Ov_ChooseFolder" xml:space="preserve">

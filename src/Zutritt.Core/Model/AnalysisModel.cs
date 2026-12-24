@@ -70,9 +70,11 @@ public sealed class ComparisonResult
     /// <summary>Gruppenmitgliedschaften, die dazugekommen oder weggefallen sind.</summary>
     public List<MembershipChange> MembershipChanges { get; } = [];
 
+    /// <summary>Alles, was die Kachel „ACL- und Ordneränderungen“ auflistet.</summary>
+    public int AclAndFolderChanges => AceChanges.Count + ShareChanges.Count + FoldersAdded.Count + FoldersRemoved.Count;
+
     /// <summary>Hat sich etwas geändert? Was nicht verglichen werden konnte, zählt nicht (siehe <see cref="Analysis.ComparisonNotes"/>).</summary>
-    public bool HasChanges => AceChanges.Count + FoldersAdded.Count + FoldersRemoved.Count + NewFindings.Count
-        + ResolvedFindings.Count + AccessChanges.Count + MembershipChanges.Count + ShareChanges.Count > 0;
+    public bool HasChanges => AclAndFolderChanges + NewFindings.Count + ResolvedFindings.Count + AccessChanges.Count + MembershipChanges.Count > 0;
 }
 
 public enum ChangeKind { Hinzugefuegt, Entfernt, Geaendert }

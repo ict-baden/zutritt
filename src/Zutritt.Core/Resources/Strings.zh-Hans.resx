@@ -1413,6 +1413,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Ov_AccessChangesOne" xml:space="preserve">
     <value>{0} 处访问更改</value>
   </data>
+  <data name="Ov_AclChangesMany" xml:space="preserve">
+    <value>{0} 处 ACL 和文件夹更改</value>
+  </data>
+  <data name="Ov_AclChangesOne" xml:space="preserve">
+    <value>{0} 处 ACL 或文件夹更改</value>
+  </data>
   <data name="Ov_BadDeepFrom" xml:space="preserve">
     <value>“从此级别起视为深层例外”：请输入不小于 1 的整数。</value>
   </data>
@@ -1423,7 +1429,7 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>正在取消…</value>
   </data>
   <data name="Ov_ChangesSince" xml:space="preserve">
-    <value>自 {0} 的扫描以来：{1}、{2}和{3}。</value>
+    <value>自 {0} 的扫描以来：{1}、{2}、{3}和{4}。</value>
   </data>
   <data name="Ov_ChooseFolder" xml:space="preserve">
     <value>选择文件夹…</value>

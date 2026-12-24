@@ -72,10 +72,7 @@ public partial class OverviewPage : UserControl, IPage
 
         if (_state.Comparison is { } c)
         {
-            ResultChanges.Text = Texts.Format(Strings.Ov_ChangesSince, Labels.Date(c.Older.StartedAt),
-                Plural(c.NewFindings.Count, Strings.Ov_NewFindingsOne, Strings.Ov_NewFindingsMany),
-                Plural(c.ResolvedFindings.Count, Strings.Ov_ResolvedOne, Strings.Ov_ResolvedMany),
-                Plural(c.AccessChanges.Count, Strings.Ov_AccessChangesOne, Strings.Ov_AccessChangesMany));
+            ResultChanges.Text = ChangesText(c);
             ResultChanges.Visibility = Visibility.Visible;
             ShowCompareButton.Visibility = Visibility.Visible;
         }
@@ -98,6 +95,16 @@ public partial class OverviewPage : UserControl, IPage
         TileLow.Value = Labels.Number(Count(Severity.Niedrig));
         TileInfo.Value = Labels.Number(Count(Severity.Info));
     }
+
+    /// <summary>
+    /// Satz zum Vergleich. Mit den ACL- und Ordneränderungen: Ein neuer Eintrag für eine Gruppe ohne lesbare Mitglieder ändert
+    /// weder Befunde noch Zugriffe, ohne sie stünden dort lauter Nullen.
+    /// </summary>
+    internal static string ChangesText(ComparisonResult c) => Texts.Format(Strings.Ov_ChangesSince, Labels.Date(c.Older.StartedAt),
+        Plural(c.NewFindings.Count, Strings.Ov_NewFindingsOne, Strings.Ov_NewFindingsMany),
+        Plural(c.ResolvedFindings.Count, Strings.Ov_ResolvedOne, Strings.Ov_ResolvedMany),
+        Plural(c.AccessChanges.Count, Strings.Ov_AccessChangesOne, Strings.Ov_AccessChangesMany),
+        Plural(c.AclAndFolderChanges, Strings.Ov_AclChangesOne, Strings.Ov_AclChangesMany));
 
     private static string Plural(int n, string one, string many) => Texts.Format(Texts.Plural(n, one, many), Labels.Number(n));
 

@@ -1418,6 +1418,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Ov_AccessChangesOne" xml:space="preserve">
     <value>{0} modification d’accès</value>
   </data>
+  <data name="Ov_AclChangesMany" xml:space="preserve">
+    <value>{0} modifications d’ACL et de dossiers</value>
+  </data>
+  <data name="Ov_AclChangesOne" xml:space="preserve">
+    <value>{0} modification d’ACL ou de dossiers</value>
+  </data>
   <data name="Ov_BadDeepFrom" xml:space="preserve">
     <value>« L’exception est profonde à partir du niveau » : veuillez saisir un nombre entier à partir de 1.</value>
   </data>
@@ -1428,7 +1434,7 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
     <value>Annulation…</value>
   </data>
   <data name="Ov_ChangesSince" xml:space="preserve">
-    <value>Depuis l’analyse du {0} : {1}, {2} et {3}.</value>
+    <value>Depuis l’analyse du {0} : {1}, {2}, {3} et {4}.</value>
   </data>
   <data name="Ov_ChooseFolder" xml:space="preserve">
     <value>Choisir un dossier…</value>

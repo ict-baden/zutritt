@@ -59,6 +59,14 @@ public sealed class DemoDataTests
             newer.Findings.Select(f => f.Key).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void Uebersicht_nennt_auch_ACL_und_Ordneraenderungen()
+    {
+        var (older, newer) = DemoData.Create();
+        var c = Core.Analysis.ScanComparer.Compare(older, newer);
+        Assert.EndsWith(": 4 neue Befunde, 3 behobene, 80 Zugriffsänderungen und 8 ACL- und Ordneränderungen.", UI.Pages.OverviewPage.ChangesText(c));
+    }
+
     [Theory]
     [InlineData("en", "Everyone", @"BUILTIN\Administrators")]
     [InlineData("de", "Jeder", @"VORDEFINIERT\Administratoren")]

@@ -1418,6 +1418,12 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Ov_AccessChangesOne" xml:space="preserve">
     <value>{0} cambio de acceso</value>
   </data>
+  <data name="Ov_AclChangesMany" xml:space="preserve">
+    <value>{0} cambios de ACL y carpetas</value>
+  </data>
+  <data name="Ov_AclChangesOne" xml:space="preserve">
+    <value>{0} cambio de ACL o carpetas</value>
+  </data>
   <data name="Ov_BadDeepFrom" xml:space="preserve">
     <value>«La excepción se considera profunda desde el nivel»: introduzca un número entero a partir de 1.</value>
   </data>
@@ -1428,7 +1434,7 @@ Zutritt solo lee: no cambia permisos ni archivos.
     <value>Cancelando…</value>
   </data>
   <data name="Ov_ChangesSince" xml:space="preserve">
-    <value>Desde el análisis del {0}: {1}, {2} y {3}.</value>
+    <value>Desde el análisis del {0}: {1}, {2}, {3} y {4}.</value>
   </data>
   <data name="Ov_ChooseFolder" xml:space="preserve">
     <value>Elegir carpeta…</value>

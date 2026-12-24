@@ -1418,6 +1418,12 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Ov_AccessChangesOne" xml:space="preserve">
     <value>{0} Zugriffsänderung</value>
   </data>
+  <data name="Ov_AclChangesMany" xml:space="preserve">
+    <value>{0} ACL- und Ordneränderungen</value>
+  </data>
+  <data name="Ov_AclChangesOne" xml:space="preserve">
+    <value>{0} ACL- oder Ordneränderung</value>
+  </data>
   <data name="Ov_BadDeepFrom" xml:space="preserve">
     <value>„Ausnahme gilt als tief ab Ebene“: bitte eine ganze Zahl ab 1 eintragen.</value>
   </data>
@@ -1428,7 +1434,7 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
     <value>Wird abgebrochen …</value>
   </data>
   <data name="Ov_ChangesSince" xml:space="preserve">
-    <value>Seit dem Lauf vom {0}: {1}, {2} und {3}.</value>
+    <value>Seit dem Lauf vom {0}: {1}, {2}, {3} und {4}.</value>
   </data>
   <data name="Ov_ChooseFolder" xml:space="preserve">
     <value>Ordner wählen …</value>
