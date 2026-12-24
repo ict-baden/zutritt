@@ -60,5 +60,33 @@ public class MachineNamesTests
     }
 
     [Fact]
+    public void DFS_zaehlt_der_Server_der_Zielfreigabe_nicht_der_Namensraum()
+    {
+        // „contoso.com“ antwortet als Domänencontroller – seine VORDEFINIERT-Mitglieder mischten sich unter die von FS01
+        var scan = new ScanResult { Request = new ScanRequest { Targets = [@"\\contoso.com\daten\Labor"] } };
+        scan.Shares.Add(new ShareInfo { Server = "FS01", Name = "Labor" });
+        scan.Folders.Add(new FolderNode { Path = @"\\contoso.com\daten\Labor", ShareUnc = @"\\FS01\Labor" });
+        scan.Folders.Add(new FolderNode { Path = @"\\contoso.com\daten\Labor\QC", Depth = 1, ShareUnc = @"\\FS01\Labor" });
+        Assert.Equal(["FS01"], MachineNames.Of(scan));
+
+        // Zweites Ziel unter demselben Namensraum nicht erreichbar: keine Freigabe bekannt, trotzdem nicht der Domänencontroller
+        scan.Folders.Add(new FolderNode { Path = @"\\CONTOSO.COM\daten\Weg", Error = "Ziel nicht erreichbar" });
+        Assert.Equal(["FS01"], MachineNames.Of(scan));
+    }
+
+    [Fact]
+    public void DFS_Wurzel_auf_einem_Dateiserver_bleibt_dabei()
+    {
+        // Der Namensraum liegt auf FS01 selbst: Seine eigenen Ordner gehören FS01, die hinter der Verknüpfung FS02
+        var scan = new ScanResult { Request = new ScanRequest { Targets = [@"\\FS01\dfs", @"C:\Daten"] } };
+        scan.Shares.Add(new ShareInfo { Server = "FS01", Name = "dfs" });
+        scan.Shares.Add(new ShareInfo { Server = "FS02", Name = "Labor" });
+        scan.Folders.Add(new FolderNode { Path = @"\\FS01\dfs", ShareUnc = @"\\FS01\dfs" });
+        scan.Folders.Add(new FolderNode { Path = @"\\FS01\dfs\Labor", Depth = 1, ShareUnc = @"\\FS02\Labor" });
+        scan.Folders.Add(new FolderNode { Path = @"C:\Daten" });
+        Assert.Equal([null, "FS01", "FS02"], MachineNames.Of(scan));
+    }
+
+    [Fact]
     public void Leerer_Lauf_gilt_als_dieser_Rechner() => Assert.Equal([null], MachineNames.Of(new ScanResult()));
 }

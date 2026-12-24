@@ -43,6 +43,11 @@ internal static class MachineNames
     }
 
     /// <summary>Alle Rechner eines Laufs in der Reihenfolge ihres Auftretens; null steht für diesen Rechner.</summary>
+    /// <remarks>
+    /// Bei DFS nennt der Pfad nur den Namensraum (\\contoso.com\daten\…), die Ordner liegen auf dem Server der Zielfreigabe
+    /// (<see cref="FolderNode.ShareUnc"/>). Nur der zählt: „contoso.com“ führt zu einem Domänencontroller, und dessen
+    /// VORDEFINIERT-Mitglieder haben mit den Ordnern nichts zu tun.
+    /// </remarks>
     public static IReadOnlyList<string?> Of(ScanResult result)
     {
         var list = new List<string?>();
@@ -52,11 +57,24 @@ internal static class MachineNames
             if (seen.Add(machine ?? "")) list.Add(machine);
         }
 
-        foreach (var target in result.Request.Targets) Add(ServerOfPath(target));
+        var namespaces = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in result.Folders)
+        {
+            if (folder.ShareUnc is null || !WindowsPath.IsUnc(folder.Path)) continue;
+            var host = ServerOfPath(folder.Path) ?? "";
+            if (!host.Equals(ServerOfPath(folder.ShareUnc) ?? "", StringComparison.OrdinalIgnoreCase)) namespaces.Add(host);
+        }
+        void AddOfPath(string path)
+        {
+            var server = ServerOfPath(path);
+            if (!WindowsPath.IsUnc(WindowsPath.WithBackslashes(path.Trim())) || !namespaces.Contains(server ?? "")) Add(server);
+        }
+
+        foreach (var target in result.Request.Targets) AddOfPath(target);
         foreach (var share in result.Shares) Add(Normalize(share.Server));
         foreach (var folder in result.Folders)
         {
-            Add(ServerOfPath(folder.Path));
+            AddOfPath(folder.Path);
             if (folder.ShareUnc is not null) Add(ServerOfPath(folder.ShareUnc));
         }
         if (list.Count == 0) list.Add(null);
