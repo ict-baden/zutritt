@@ -6,6 +6,10 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-12-24
+
+Läufe löschen und begrenzen, die Datenbank einer geplanten Aufgabe im Fenster öffnen, Einstellungen früherer Läufe übernehmen – dazu Korrekturen an Bewertung und Vergleich. **Der erste Lauf nach dem Update kann andere Befunde und einen höheren Exitcode ergeben, ohne dass sich auf den Servern etwas geändert hat**; die Einträge unter „Behoben“ sagen, wo. Datenbankformat, Befehle, Optionen und geplante Aufgaben bleiben verträglich.
+
 ### Neu
 - **Befehlszeile:** `loeschen <id> [<id> …]` (englisch `delete`) löscht gespeicherte Läufe endgültig, auch in der Datenbank eines anderen Kontos (`--db`). Bisher ging das nur im Fenster, das die Läufe einer geplanten Aufgabe unter einem Dienstkonto gar nicht zeigt. Es gibt keine Rückfrage; ist eine der Nummern unbekannt, wird nichts gelöscht (Exitcode 3).
 - **Befehlszeile:** `scan … --behalten N` (englisch `--keep`) behält nach dem Scan nur die neuesten N Läufe mit denselben Zielen und löscht die älteren endgültig. Geplante Läufe sammeln so nicht mehr unbegrenzt Namen und Zugriffsrechte. Ohne die Option bleibt alles stehen. Nach einem Lauf mit Exitcode 3 wird nichts gelöscht, und frühere Läufe, die kein Ziel prüfen konnten, zählen nicht mit.
@@ -57,6 +61,50 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ### Sicherheit
 - Eine `netapi32.dll` oder `dwmapi.dll` im selben Ordner wie `Zutritt.exe` hatte Vorrang vor der von Windows. Wer in diesen Ordner schreiben konnte (Download-Ordner, Freigabe), konnte so Code mit den Rechten dessen ausführen, der Zutritt dort startet. Zutritts eigene Aufrufe laden Windows-Bibliotheken jetzt nur noch aus dem Systemordner; betroffen waren die einzelne `Zutritt.exe` und das ZIP. Die Grafikbibliotheken des Fensters (WPF) suchen einzelne DLLs weiterhin zuerst neben dem Programm: `Zutritt.exe` deshalb nicht aus einem Ordner starten, in den andere schreiben dürfen (`docs/installation.md`).
+
+### English
+
+This version adds what scheduled scans under a service account were missing, and it corrects the comparison and several ratings. **The first run after the update can show other findings, and `scan` can return a higher exit code, although nothing has changed on your servers** – see *Ratings that can change* below. The database keeps its format, and existing commands, options and scheduled tasks keep working.
+
+Not code-signed yet – check the files against `SHA256SUMS.txt`. The changes for accounts and groups of trusted domains are tested against a simulated directory only, not against a real trust. What Zutritt cannot see or decide: [Limitations](https://github.com/ict-baden/zutritt/blob/v1.1.0/docs/limitations.md).
+
+#### New
+- **Delete runs on the command line:** `delete <id> …` (German `loeschen`) removes saved runs for good, without asking, also in the database of another account (`--db`). If one of the ids does not exist, nothing is deleted.
+- **Keep only the newest runs:** `scan … --keep N` (`--behalten`) deletes older runs with the same targets after the scan. It counts runs, not days, and is off unless you ask for it. After a run with exit code 3 nothing is deleted.
+- **Open another database in the window:** `Zutritt.exe --db <path>`, or *Open another database …* on the *Info* page. This shows the runs of a scheduled task with folders, people and comparison; so far there were only `list` and `report`.
+- **Use the settings of an earlier run:** two buttons on the overview fill in targets and options for a new scan. When Zutritt starts, the form now holds those of your newest run instead of being empty; the scan still starts only when you click.
+
+#### Fixed – ratings that can change
+- **Folders whose permissions could be read but not their contents** counted as not checked at all: “Everyone: Modify” there gave no finding. They are now evaluated, and ZT09 says that something may be missing below.
+- **The right to delete without the right to write** was shown as less than it is. It now counts as *Modify*; for a broad group that is ZT01 (high) instead of ZT02 (medium).
+- **Several shares over the same local folder:** only one of them counted, so people could appear without access although they had it through another share. Now the highest level over all shares counts. UNC paths were not affected.
+- **Junctions, symbolic links and mounted volumes** were left out without a word. They are still not followed, but the run now names them as not checked (ZT09, info).
+- **Accounts of trusted domains** were reported as orphaned (ZT04), with the advice to remove the entry, when their domain merely did not answer. On a PC in a domain they now stay *Unknown* unless another account of the same domain could be resolved.
+- **DFS:** local groups were also read from the domain controller behind the domain name, so its administrators appeared on folders of the file server.
+- *Who can get in* now names groups whose members could not be read, and treats *Domain Users* and *BUILTIN\Users* as broad groups instead of listing them as people.
+- **Active Directory:** one member from a trusted domain that was deleted or unreachable made the whole group unreadable. In that case Zutritt now reads the members directly from its own domain.
+- The number of folders with their own permissions is the same everywhere; the command line and the reports used to include unreadable folders.
+
+#### Fixed – comparison
+- What the newer run could not check – server off, folder or share unreadable – no longer counts as resolved or gone, but as *Not checked*. The other way round, a run that could not check anything is no longer used as the previous run if there is a better one.
+- It names causes it used to leave out: new and removed entries of a folder, changed share permissions, new and removed shares. Deleted accounts keep the name the older run knew.
+- Groups whose members were readable in only one of the runs no longer make all their members look as if they had gained or lost access.
+- If the older run cannot be read, the new one is still loaded, with a warning (ZUT-0402).
+
+#### Fixed – everything else
+- **Deleted runs** could still be found in the database files. Deleting now overwrites them and writes the file anew; the next deletion also removes what earlier versions left behind.
+- `list` and `report` on a database in a locked folder said that there was no database. They now name the denied access; `list` ends with exit code 3 (ZUT-0201) instead of 0. If there is no file, it is still 0.
+- After a scan, the green message also appeared when a target had not been reachable. It is now a warning with the number of targets not checked.
+- The diagnostics package *Without names and addresses* could leave parts of a path behind an apostrophe readable.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the whole row in every table; the coloured dots in the folder tree appear in every language.
+
+#### Changed
+- Comparison and *People*: a double-click or <kbd>Enter</kbd> on a row shows the folder.
+- Updated libraries: SQLite 3.54.0 and the .NET packages 10.0.16. The bill of materials now lists the SQLite engine.
+- Documentation: Windows Server 2019 or later in the requirements, how to check the build provenance of a file, and why to use the MSI rather than the single `Zutritt.exe` when Zutritt runs with administrator rights.
+
+#### Security
+- A `netapi32.dll` or `dwmapi.dll` next to `Zutritt.exe` was loaded instead of the one from Windows. Zutritt's own calls now load Windows libraries only from the system folder; the single exe and the ZIP were affected. The graphics libraries of the window (WPF) still look next to the program first, so do not start `Zutritt.exe` from a folder others can write to.
 
 ## [1.0.0] – 2026-11-23
 
