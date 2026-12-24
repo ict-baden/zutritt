@@ -54,7 +54,7 @@ public sealed class ScanComparerEquivalenceTests
     {
         bool membership = older.Request.ResolveGroups && newer.Request.ResolveGroups;
         // Gruppen, deren Mitglieder nur ein Lauf vollständig kennt, zählen auf beiden Seiten nicht; sonst zählen die gelesenen
-        var unreadable = older.Principals.Values.Join(newer.Principals.Values, p => p.Sid, p => p.Sid, (a, b) => (a.Sid, Differs: a.MembersUnknown != b.MembersUnknown),
+        var unreadable = older.Principals.Values.Join(newer.Principals.Values, p => p.Sid, p => p.Sid, (a, b) => (a.Sid, Differs: Unknown(a) != Unknown(b)),
             StringComparer.OrdinalIgnoreCase).Where(g => g.Differs).Select(g => g.Sid).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var oldCtx = new AccessContext(older, membership, unreadable);
         var newCtx = new AccessContext(newer, membership, unreadable);
@@ -78,6 +78,8 @@ public sealed class ScanComparerEquivalenceTests
         }
         return changes;
     }
+
+    private static bool Unknown(Principal p) => p.MembersUnknown || p.Kind == PrincipalKind.Unbekannt;
 
     private static string[] Users => [Sid(2001), Sid(2002), Sid(2003), Sid(2004), Sid(2005), Sid(2006)];
     private static string[] Groups => [Sid(1001), Sid(1002), Sid(1003), Sid(1004)];
@@ -184,8 +186,12 @@ public sealed class ScanComparerEquivalenceTests
             copy.Members.AddRange(p.Members);
             if (p.Kind == PrincipalKind.Gruppe && random.Next(8) == 0)
             {
-                if (random.Next(2) == 0) copy.MembersUnknown = false;
-                else Unread(copy, random);
+                switch (random.Next(3))
+                {
+                    case 0: copy.MembersUnknown = false; break;
+                    case 1: Unread(copy, random); break;
+                    default: copy = new Principal { Sid = p.Sid, Name = p.Sid }; break; // gar nicht zuzuordnen
+                }
             }
             if (p.Kind == PrincipalKind.Gruppe && random.Next(3) == 0)
             {

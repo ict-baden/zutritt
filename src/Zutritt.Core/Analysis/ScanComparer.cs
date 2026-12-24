@@ -412,15 +412,18 @@ public static class ScanComparer
         // Ohne Gruppenauflösung ist jede Gruppe unbekannt – das nennt schon der Umfang
         if (!older.Request.ResolveGroups || !newer.Request.ResolveGroups) return;
 
-        foreach (var group in newer.Principals.Values.Concat(older.Principals.Values.Where(p => !newer.Principals.ContainsKey(p.Sid)))
-                     .Where(IsGroup).OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase))
+        foreach (var group in newer.Principals.Values.Concat(older.Principals.Values).Where(IsGroup)
+                     .DistinctBy(p => p.Sid, StringComparer.OrdinalIgnoreCase).OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase))
         {
-            // Kommt die Gruppe nur in einem Lauf vor, stand sie im anderen an keinem Ordner: Das ist kein fehlendes Wissen
-            bool? before = older.Principals.TryGetValue(group.Sid, out var o) ? o.MembersUnknown : null;
-            bool? after = newer.Principals.TryGetValue(group.Sid, out var n) ? n.MembersUnknown : null;
+            bool? before = Unread(older, group.Sid), after = Unread(newer, group.Sid);
             if (before != true && after != true) continue;
             (before == false || after == false ? result.GroupsNotCompared : result.GroupsIncomplete).Add(group.Sid);
         }
+
+        // Ließ sich die Gruppe selbst nicht zuordnen (Domäne nicht erreichbar), hat auch niemand nach Mitgliedern gefragt. Null: Sie
+        // kommt in diesem Lauf nicht vor, stand dort also an keinem Ordner – das ist kein fehlendes Wissen
+        static bool? Unread(ScanResult scan, string sid) =>
+            scan.Principals.TryGetValue(sid, out var p) ? p.MembersUnknown || p.Kind == PrincipalKind.Unbekannt : null;
     }
 
     private static void CompareMemberships(ScanResult older, ScanResult newer, ComparisonResult result)

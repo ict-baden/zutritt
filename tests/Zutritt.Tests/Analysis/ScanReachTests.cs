@@ -382,6 +382,42 @@ public sealed class ScanReachTests
             Assert.Single(ComparisonNotes.Of(c)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Gruppe_die_ein_Lauf_gar_nicht_zuordnen_konnte_ergibt_keine_Zugriffsaenderung(bool olderUnknown)
+    {
+        // Domäne nicht erreichbar: Die Gruppe steht als „Unbekannt“ im Lauf, ohne Mitglieder und ohne „Mitglieder unbekannt“
+        static ScanBuilder Run(bool unknown)
+        {
+            var b = new ScanBuilder().User(Max, @"T\max").Group(Sid(2000), @"T\Labor", Max);
+            if (unknown) b.Scan.Principals[Sid(2000)] = new Principal { Sid = Sid(2000), Name = Sid(2000), Kind = PrincipalKind.Unbekannt };
+            b.Folder("", 0, Allow(Sid(2000), S.Modify));
+            return b;
+        }
+        var c = Compare(Run(olderUnknown), Run(!olderUnknown));
+        Assert.Empty(c.AccessChanges);
+        Assert.Empty(c.MembershipChanges);
+        Assert.Equal([Sid(2000)], c.GroupsNotCompared);
+        Assert.StartsWith("Die Mitglieder von 1 Gruppe waren nur in einem der Läufe vollständig lesbar", Assert.Single(ComparisonNotes.Of(c)));
+    }
+
+    [Fact]
+    public void Geloeschte_Gruppe_nimmt_ihren_Mitgliedern_den_Zugriff()
+    {
+        // Verwaist heißt: sicher gelöscht. Dann ist der Zugriff wirklich weg
+        static ScanBuilder Run(bool deleted)
+        {
+            var b = new ScanBuilder().User(Max, @"T\max").Group(Sid(2000), @"T\Labor", Max);
+            if (deleted) b.Orphan(Sid(2000));
+            b.Folder("", 0, Allow(Sid(2000), S.Modify));
+            return b;
+        }
+        var c = Compare(Run(false), Run(true));
+        Assert.Equal([new AccessChange(Share, Max, AccessLevel.Aendern, AccessLevel.Keine)], c.AccessChanges);
+        Assert.Empty(ComparisonNotes.Of(c));
+    }
+
     private const string IncompleteNote = "Die Mitglieder von 1 Gruppe waren in keinem der Läufe vollständig lesbar. Verglichen sind nur die gelesenen: "
         + "Änderungen über sie können fehlen oder nur daher kommen, dass nicht dieselben Mitglieder lesbar waren.";
 
