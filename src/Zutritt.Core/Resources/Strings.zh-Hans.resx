@@ -1264,7 +1264,7 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>键盘</value>
   </data>
   <data name="Info_KeyboardText" xml:space="preserve">
-    <value>Ctrl+1 到 Ctrl+7 在页面之间切换 · Ctrl+F 跳到搜索框 · Enter 打开所选扫描，Del 将其删除</value>
+    <value>Ctrl+1 到 Ctrl+7 在页面之间切换 · Ctrl+F 跳到搜索框 · Enter 打开所选扫描，Del 将其删除 · 在比较或人员的某一行上按 Enter 显示文件夹 · Ctrl+C 复制所选行</value>
   </data>
   <data name="Info_LanguageDescription" xml:space="preserve">
     <value>未在此选择时跟随 Windows，下次启动时生效。所有用户的默认设置：%ProgramData%\Zutritt\settings.json；脚本：环境变量 ZUTRITT_LANGUAGE。</value>

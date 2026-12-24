@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using Zutritt.Core.Resources;
 
 namespace Zutritt.UI;
@@ -28,6 +29,10 @@ public static class ListTable
     public static readonly DependencyProperty SortByProperty = DependencyProperty.RegisterAttached("SortBy", typeof(string), typeof(ListTable),
         new PropertyMetadata(null));
 
+    /// <summary>Eigenschaft der Zeile, deren Text Strg+C für diese Spalte kopiert – ein ListView kopiert von sich aus nichts.</summary>
+    public static readonly DependencyProperty CopyProperty = DependencyProperty.RegisterAttached("Copy", typeof(string), typeof(ListTable),
+        new PropertyMetadata(null));
+
     // Gemerkter Spaltentitel (der Kopf wird beim Sortieren durch Titel + Pfeil ersetzt)
     private static readonly DependencyProperty TitleProperty = DependencyProperty.RegisterAttached("Title", typeof(string), typeof(ListTable),
         new PropertyMetadata(null));
@@ -36,6 +41,9 @@ public static class ListTable
     public static void SetColumns(DependencyObject o, string? value) => o.SetValue(ColumnsProperty, value);
     public static string? GetSortBy(DependencyObject o) => (string?)o.GetValue(SortByProperty);
     public static void SetSortBy(DependencyObject o, string? value) => o.SetValue(SortByProperty, value);
+
+    public static string? GetCopy(DependencyObject o) => (string?)o.GetValue(CopyProperty);
+    public static void SetCopy(DependencyObject o, string? value) => o.SetValue(CopyProperty, value);
 
     private static void OnColumnsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -46,7 +54,32 @@ public static class ListTable
         list.Loaded += OnLoaded;
         list.RemoveHandler(GridViewColumnHeader.ClickEvent, (RoutedEventHandler)OnHeaderClick);
         list.AddHandler(GridViewColumnHeader.ClickEvent, (RoutedEventHandler)OnHeaderClick);
+        if (!list.CommandBindings.OfType<CommandBinding>().Any(b => b.Command == ApplicationCommands.Copy))
+            list.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, OnCopy));
         Update(list);
+    }
+
+    private static void OnCopy(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (sender is not ListView list || CopyText(list) is not { Length: > 0 } text) return;
+        e.Handled = true;
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            // Ein anderes Programm hält die Zwischenablage gerade offen – dann eben noch einmal Strg+C
+        }
+    }
+
+    /// <summary>Gewählte Zeilen als Text, Spalten durch Tabulator getrennt wie bei den großen Tabellen (DataGrid).</summary>
+    internal static string CopyText(ListView list)
+    {
+        if (list.View is not GridView view) return "";
+        var properties = view.Columns.Select(GetCopy).OfType<string>().ToList();
+        return string.Join(Environment.NewLine, list.SelectedItems.Cast<object>()
+            .Select(row => string.Join('\t', properties.Select(p => Convert.ToString(row.GetType().GetProperty(p)?.GetValue(row), CultureInfo.CurrentCulture)))));
     }
 
     private static void OnLoaded(object sender, RoutedEventArgs e) => Update((ListView)sender);

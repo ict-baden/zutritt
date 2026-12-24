@@ -108,17 +108,18 @@
 
                     <Grid Grid.Row="3">
                         <ListView x:Name="AccessTable" Style="{DynamicResource ListTable}" ui:ListTable.Columns="3*:160, 96, 2*:100, 32"
+                                  MouseDoubleClick="AccessTable_MouseDoubleClick" PreviewKeyDown="AccessTable_PreviewKeyDown"
                                   AutomationProperties.Name="{x:Static res:Strings.Pe_AccessList}">
                             <ListView.View>
                                 <GridView AllowsColumnReorder="False">
-                                <GridViewColumn Header="{x:Static res:Strings.Col_Path}" ui:ListTable.SortBy="Path">
+                                <GridViewColumn Header="{x:Static res:Strings.Col_Path}" ui:ListTable.SortBy="Path" ui:ListTable.Copy="Path">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <ui:PathText Text="{Binding Path}"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static res:Strings.Col_Right}" ui:ListTable.SortBy="Level">
+                                <GridViewColumn Header="{x:Static res:Strings.Col_Right}" ui:ListTable.SortBy="Level" ui:ListTable.Copy="Right">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Right}" ToolTip="{Binding RightDetail}" ToolTipService.InitialShowDelay="700"
@@ -126,7 +127,7 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static res:Strings.Col_ViaGroups}" ui:ListTable.SortBy="Via">
+                                <GridViewColumn Header="{x:Static res:Strings.Col_ViaGroups}" ui:ListTable.SortBy="Via" ui:ListTable.Copy="ViaFull">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Via}" ToolTip="{Binding ViaFull}" ToolTipService.InitialShowDelay="700"

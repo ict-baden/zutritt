@@ -220,7 +220,7 @@
                             <DataGridTextColumn Header="{x:Static res:Strings.Pdf_Date}" Binding="{Binding Date}" SortMemberPath="StartedAt" Width="150" ElementStyle="{StaticResource CellText}"/>
                             <DataGridTextColumn Header="{x:Static res:Strings.Excel_Targets}" Binding="{Binding Targets}" Width="*" ElementStyle="{StaticResource CellText}"/>
                             <DataGridTextColumn Header="{x:Static res:Strings.Col_Folders}" Binding="{Binding FoldersText}" SortMemberPath="Folders" Width="90" ElementStyle="{StaticResource CellText}"/>
-                            <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Findings}" SortMemberPath="Findings" Width="150">
+                            <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Findings}" SortMemberPath="Findings" ClipboardContentBinding="{Binding FindingsText}" Width="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

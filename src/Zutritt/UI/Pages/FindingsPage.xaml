@@ -99,7 +99,7 @@
                     <ListView.View>
                         <GridView AllowsColumnReorder="False">
                             <!-- Schwere als Punkt vor der Regel: spart eine Spalte, die Gruppen nennen die Schwere ohnehin -->
-                            <GridViewColumn x:Name="ColRule" Header="{x:Static res:Strings.Col_Rule}" Width="70">
+                            <GridViewColumn x:Name="ColRule" Header="{x:Static res:Strings.Col_Rule}" ui:ListTable.Copy="RuleId" Width="70">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding SeverityLabel}">
@@ -109,21 +109,21 @@
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn x:Name="ColTitle" Header="{x:Static res:Strings.Col_Title}" Width="140">
+                            <GridViewColumn x:Name="ColTitle" Header="{x:Static res:Strings.Col_Title}" ui:ListTable.Copy="Title" Width="140">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource CellText}"/>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn x:Name="ColPath" Header="{x:Static res:Strings.Col_Path}" Width="170">
+                            <GridViewColumn x:Name="ColPath" Header="{x:Static res:Strings.Col_Path}" ui:ListTable.Copy="Path" Width="170">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <ui:PathText Text="{Binding Path}"/>
                                     </DataTemplate>
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
-                            <GridViewColumn x:Name="ColAccount" Header="{x:Static res:Strings.Col_Account}" Width="110">
+                            <GridViewColumn x:Name="ColAccount" Header="{x:Static res:Strings.Col_Account}" ui:ListTable.Copy="Account" Width="110">
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding AccountName}" ToolTip="{Binding Account}" ToolTipService.InitialShowDelay="700"

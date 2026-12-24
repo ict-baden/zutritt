@@ -1359,7 +1359,7 @@ Zutritt only reads – it changes no permissions and no files.
     <value>Keyboard</value>
   </data>
   <data name="Info_KeyboardText" xml:space="preserve">
-    <value>Ctrl+1 to Ctrl+7 switch between pages · Ctrl+F jumps to the search box · Enter opens the selected run, Del deletes it</value>
+    <value>Ctrl+1 to Ctrl+7 switch between pages · Ctrl+F jumps to the search box · Enter opens the selected run, Del deletes it · Enter on a row of the comparison or of a person shows the folder · Ctrl+C copies the selected row</value>
   </data>
   <data name="Info_LanguageDescription" xml:space="preserve">
     <value>Follows Windows unless chosen here and takes effect at the next start. Default for all users: %ProgramData%\Zutritt\settings.json, for scripts: environment variable ZUTRITT_LANGUAGE.</value>

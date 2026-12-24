@@ -23,7 +23,7 @@ Start Zutritt from the Start menu or by running `Zutritt.exe` without arguments.
 | *Bericht* | Report | <kbd>Ctrl</kbd>+<kbd>6</kbd> | Save the Excel or PDF report |
 | *Info* | About | <kbd>Ctrl</kbd>+<kbd>7</kbd> | Version and build, licences, help and links, diagnostics package, database location, command line |
 
-<kbd>Ctrl</kbd>+<kbd>F</kbd> jumps to the search box of the current page. Above the navigation, a card shows the run that is loaded (*Kein Lauf geladen* = no run loaded); next to *Befunde* a badge shows the number of findings.
+<kbd>Ctrl</kbd>+<kbd>F</kbd> jumps to the search box of the current page. Above the navigation, a card shows the run that is loaded (*Kein Lauf geladen* = no run loaded); next to *Befunde* a badge shows the number of findings. <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the selected row of any table, columns separated by tabs, ready for Excel; accounts are copied with their full name (`DOMAIN\name`).
 
 All pages show the **loaded run**. A run is one completed scan; it is saved and can be reopened at any time.
 
@@ -134,7 +134,7 @@ What each rule means: [Rules reference](rules.md).
 - **The list** contains every user account that appears in the run – in an ACL or as a member of a resolved group – with the number of folders it can access and a *deaktiviert* (disabled) tag. Search with *Name oder Konto suchen*. The caption counts people and disabled accounts; a line below it says for how many groups the members could not be read – people in them are missing here.
 - **The detail** shows the account type (*Domänenkonto* or *Lokales Konto*), the SID, ***Mitglied in*** (member of, including nested groups and implicit ones like *Jeder* and *Authentifizierte Benutzer*) and ***Zugriff auf N Ordner*** (access to N folders) with *Pfad*, *Recht* and *Über Gruppen*. A chain like *QC-Team › Labor-Alle* means: member of *QC-Team*, which is a member of *Labor-Alle*, which has the entry.
 
-The table lists stored folders; subfolders without permissions of their own inherit the same right (*Ordner mit eigenen Rechten – Unterordner ohne eigene Rechte erben davon*).
+A double-click on a row, or <kbd>Enter</kbd>, opens the folder on the *Ordner* page. The table lists stored folders; subfolders without permissions of their own inherit the same right (*Ordner mit eigenen Rechten – Unterordner ohne eigene Rechte erben davon*).
 
 ## Vergleich – comparison
 
@@ -152,6 +152,8 @@ The table lists stored folders; subfolders without permissions of their own inhe
 | *Zugriffsänderungen* | people who can now access a folder with more or fewer rights (*Richtung*, *Vorher*, *Nachher* – direction, before, after) |
 | *ACL- und Ordneränderungen* | ACL entries added, removed or changed, share permissions (*Freigabe: …* in *Vorher* and *Nachher*), new and removed shares, and folders that gained or lost permissions of their own (*Eigene Rechte neu* / *Eigene Rechte entfallen*) |
 | *Mitgliedschaften* | group memberships added or removed |
+
+A double-click on a finding, an access change or an ACL change, or <kbd>Enter</kbd>, opens the folder on the *Ordner* page. If the loaded run no longer contains it, the nearest folder above is shown.
 
 How the comparison works: [How it works › Comparison](how-it-works.md#comparison).
 

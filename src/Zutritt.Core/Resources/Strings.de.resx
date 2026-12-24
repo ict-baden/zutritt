@@ -1269,7 +1269,7 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
     <value>Tastatur</value>
   </data>
   <data name="Info_KeyboardText" xml:space="preserve">
-    <value>Strg+1 bis Strg+7 wechselt zwischen den Seiten · Strg+F springt ins Suchfeld · Eingabe öffnet den gewählten Lauf, Entf löscht ihn</value>
+    <value>Strg+1 bis Strg+7 wechselt zwischen den Seiten · Strg+F springt ins Suchfeld · Eingabe öffnet den gewählten Lauf, Entf löscht ihn · Eingabe auf einer Zeile des Vergleichs oder einer Person zeigt den Ordner · Strg+C kopiert die gewählte Zeile</value>
   </data>
   <data name="Info_LanguageDescription" xml:space="preserve">
     <value>Folgt Windows, wenn hier nichts gewählt ist, und gilt ab dem nächsten Start. Vorgabe für alle Benutzer: %ProgramData%\Zutritt\settings.json, für Skripte: Umgebungsvariable ZUTRITT_LANGUAGE.</value>

@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
 using Zutritt.Core.Resources;
@@ -308,6 +309,20 @@ public partial class PeoplePage : UserControl, IPage, ISearchPage
         ShowAccessStatus(rows.Count == 0);
         AccessStatus.Text = Strings.Pe_NoAccess;
         item.FolderCount = rows.Count;
+    }
+
+    /// <summary>Doppelklick oder Eingabetaste auf einem Zugriff zeigt den Ordner auf der Seite „Ordner“.</summary>
+    private void AccessTable_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && ItemsControl.ContainerFromElement(AccessTable, d) is ListViewItem { Content: AccessRow row })
+            _state.ShowFolder(row.Path);
+    }
+
+    private void AccessTable_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.OriginalSource is GridViewColumnHeader || AccessTable.SelectedItem is not AccessRow row) return;
+        e.Handled = true;
+        _state.ShowFolder(row.Path);
     }
 
     private void AddTag(Panel target, string glyph, string text, string? foreground = null, string? background = null)

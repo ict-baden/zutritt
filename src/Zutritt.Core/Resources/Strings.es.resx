@@ -1269,7 +1269,7 @@ Zutritt solo lee: no cambia permisos ni archivos.
     <value>Teclado</value>
   </data>
   <data name="Info_KeyboardText" xml:space="preserve">
-    <value>Ctrl+1 a Ctrl+7 cambian de página · Ctrl+F salta al campo de búsqueda · Entrar abre el análisis seleccionado, Supr lo elimina</value>
+    <value>Ctrl+1 a Ctrl+7 cambian de página · Ctrl+F salta al campo de búsqueda · Entrar abre el análisis seleccionado, Supr lo elimina · Entrar en una fila de la comparación o de una persona muestra la carpeta · Ctrl+C copia la fila seleccionada</value>
   </data>
   <data name="Info_LanguageDescription" xml:space="preserve">
     <value>Sigue a Windows si no se elige otro aquí y se aplica en el próximo inicio. Valor predeterminado para todos los usuarios: %ProgramData%\Zutritt\settings.json; para scripts: variable de entorno ZUTRITT_LANGUAGE.</value>

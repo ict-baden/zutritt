@@ -25,6 +25,8 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
     }
     public sealed record FindingRow(Severity Severity, string RuleId, string Message)
     {
+        /// <summary>Für die Zwischenablage – angezeigt wird die Schwere als Farbfeld.</summary>
+        public string SeverityLabel => Labels.Of(Severity);
         public override string ToString() => $"{Labels.Of(Severity)}, {RuleId}, {Message}";
     }
     public sealed record SearchRow(string Name, string Path)

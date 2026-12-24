@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
@@ -16,16 +17,24 @@ public partial class ComparisonPage : UserControl, IPage
     {
         public override string ToString() => Label;
     }
-    public sealed record FindingRow(Severity Severity, string RuleId, string Path, string Account, string Message)
+    /// <summary>Zeile zu einem Pfad: Doppelklick oder Eingabetaste zeigt ihn auf der Seite „Ordner“.</summary>
+    private interface IPathRow
     {
+        string Path { get; }
+    }
+    public sealed record FindingRow(Severity Severity, string RuleId, string Path, string Account, string Message) : IPathRow
+    {
+        /// <summary>Für die Zwischenablage – angezeigt wird die Schwere als Farbfeld.</summary>
+        public string SeverityLabel => Labels.Of(Severity);
         public override string ToString() => $"{Labels.Of(Severity)}, {RuleId}, {Path}, {Message}";
     }
-    public sealed record AccessRow(string Person, string Account, string Path, string Before, AccessLevel BeforeLevel, string After, AccessLevel AfterLevel, bool IsMore)
+    public sealed record AccessRow(string Person, string Account, string Path, string Before, AccessLevel BeforeLevel, string After, AccessLevel AfterLevel, bool IsMore) : IPathRow
     {
         public int Direction => IsMore ? 1 : 0;
+        public string DirectionText => IsMore ? Strings.Cmp_MoreRights : Strings.Cmp_LessRights;
         public override string ToString() => Texts.Format(Strings.Cmp_AccessRowText, Person, Path, Before, After);
     }
-    public sealed record AceRow(string Change, string Path, string Account, string Before, string After)
+    public sealed record AceRow(string Change, string Path, string Account, string Before, string After) : IPathRow
     {
         public override string ToString() => $"{Change}, {Path}, {Account}";
     }
@@ -313,6 +322,20 @@ public partial class ComparisonPage : UserControl, IPage
     private sealed class TextOrder : IComparer<object?>
     {
         public int Compare(object? x, object? y) => StringComparer.CurrentCultureIgnoreCase.Compare(x as string, y as string);
+    }
+
+    private void Grid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && ItemsControl.ContainerFromElement((DataGrid)sender, d) is DataGridRow { Item: IPathRow row })
+            _state.ShowFolder(row.Path);
+    }
+
+    private void Grid_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Nicht auf den Spaltenköpfen: Dort sortiert die Eingabetaste
+        if (e.Key != Key.Enter || e.OriginalSource is DataGridColumnHeader || ((DataGrid)sender).SelectedItem is not IPathRow row) return;
+        e.Handled = true;
+        _state.ShowFolder(row.Path);
     }
 
     private void ShowList(DataGrid? grid, string? emptyText)

@@ -29,8 +29,10 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - **Wer darf hier rein** führte *Domänen-Benutzer* und *VORDEFINIERT\Benutzer* als Personen auf; der Hinweis, dass praktisch jede angemeldete Person hineindarf, fehlte. Beide zählen jetzt wie *Jeder* als breite Gruppe.
 - Seiten *Ordner* und *Personen*: Stand statt der Liste nur ein Satz („Keine einzelne Person hat hier Zugriff“), lag er auf den Spaltenköpfen der Tabelle.
 - Seite *Ordner*: Die farbigen Punkte im Baum (Befund Hoch, Mittel, Niedrig) fehlten, wenn die Oberfläche nicht auf Deutsch lief.
+- **Strg+C** in den Tabellen ließ Spalten wie *Pfad*, *Schwere* und *Person* leer; in den Listen *Befunde*, *Personen* und *Wer darf hier rein* kopierte es nichts. Jetzt steht die ganze Zeile in der Zwischenablage, mit dem vollen Kontonamen.
 
 ### Geändert
+- Seiten *Vergleich* und *Personen*: Doppelklick oder Eingabetaste auf einer Zeile zeigt den Ordner auf der Seite *Ordner*, wie bisher schon bei den Befunden.
 - Ein Lauf wartet beim Speichern bis zu zwei Minuten (bisher 30 s), wenn ein anderes Zutritt die Datenbank gerade beschreibt, etwa weil dort ein Lauf gelöscht wird.
 - `docs/data-and-privacy.md`: Bei einem Pfad durch einen DFS-Namensraum spricht Zutritt auch die Server an, auf die die DFS-Verknüpfungen zeigen, und bei Gruppen mit Mitgliedern aus vertrauten Domänen deren Domänencontroller (beides seit 1.0.0, dort nicht genannt).
 - `SECURITY.md` und Issue-Auswahl: Ohne GitHub-Konto geht die Meldung einer Sicherheitslücke per E-Mail an security@ict-baden.de (Policy: https://ict-baden.de/sicherheit/) statt über die Kontaktseite. Kunden mit Supportvertrag bekommen Sicherheitsupdates zusätzlich für die vorherige Hauptversion, bis zwölf Monate nach Erscheinen der Nachfolgerin (auch in `docs/installation.md` und `docs/limitations.md`).

@@ -158,7 +158,7 @@
                                       AutomationProperties.Name="{x:Static res:Strings.Fo_AclEntries}">
                                 <DataGrid.Columns>
                                     <!-- Kurzname wie in den Befunden („Vertrieb-Leitung“ statt „KONZERN\Vertrieb-…“), der volle Name im Tooltip -->
-                                    <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Account}" SortMemberPath="AccountName" Width="1.5*" MinWidth="110">
+                                    <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Account}" SortMemberPath="AccountName" ClipboardContentBinding="{Binding Account}" Width="1.5*" MinWidth="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding AccountName}" ToolTip="{Binding Account}" ToolTipService.InitialShowDelay="700"
@@ -167,7 +167,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="{x:Static res:Strings.Col_AccountKind}" Binding="{Binding Kind}" Width="120" MinWidth="120" ElementStyle="{StaticResource CellText}"/>
-                                    <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Right}" SortMemberPath="Level" Width="*" MinWidth="80">
+                                    <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Right}" SortMemberPath="Level" ClipboardContentBinding="{Binding Right}" Width="*" MinWidth="80">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock x:Name="T" Text="{Binding Right}" Style="{StaticResource CellText}"/>
@@ -236,7 +236,7 @@
                                           AutomationProperties.Name="{x:Static res:Strings.Excel_PeopleWithAccess}">
                                     <ListView.View>
                                         <GridView AllowsColumnReorder="False">
-                                        <GridViewColumn Header="{x:Static res:Strings.Col_Person}" ui:ListTable.SortBy="Person">
+                                        <GridViewColumn Header="{x:Static res:Strings.Col_Person}" ui:ListTable.SortBy="Person" ui:ListTable.Copy="Account">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock Text="{Binding Person}" ToolTip="{Binding Account}" ToolTipService.InitialShowDelay="700"
@@ -244,21 +244,21 @@
                                                 </DataTemplate>
                                             </GridViewColumn.CellTemplate>
                                         </GridViewColumn>
-                                        <GridViewColumn Header="{x:Static res:Strings.Col_Share}" ui:ListTable.SortBy="EffectiveLevel">
+                                        <GridViewColumn Header="{x:Static res:Strings.Col_Share}" ui:ListTable.SortBy="EffectiveLevel" ui:ListTable.Copy="ViaShare">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock Text="{Binding ViaShare}" Style="{StaticResource CellText}"/>
                                                 </DataTemplate>
                                             </GridViewColumn.CellTemplate>
                                         </GridViewColumn>
-                                        <GridViewColumn Header="NTFS" ui:ListTable.SortBy="NtfsLevel">
+                                        <GridViewColumn Header="NTFS" ui:ListTable.SortBy="NtfsLevel" ui:ListTable.Copy="Ntfs">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock Text="{Binding Ntfs}" Style="{StaticResource CellText}"/>
                                                 </DataTemplate>
                                             </GridViewColumn.CellTemplate>
                                         </GridViewColumn>
-                                        <GridViewColumn Header="{x:Static res:Strings.Col_ViaGroups}" ui:ListTable.SortBy="Via">
+                                        <GridViewColumn Header="{x:Static res:Strings.Col_ViaGroups}" ui:ListTable.SortBy="Via" ui:ListTable.Copy="ViaFull">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBlock Text="{Binding Via}" ToolTip="{Binding ViaFull}" ToolTipService.InitialShowDelay="700"
@@ -285,7 +285,7 @@
                             <Grid Margin="0,8,0,0">
                                 <DataGrid x:Name="FindingsGrid" Style="{DynamicResource Table}" AutomationProperties.Name="{x:Static res:Strings.Fo_FolderFindings}">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Severity}" SortMemberPath="Severity" Width="100">
+                                        <DataGridTemplateColumn Header="{x:Static res:Strings.Col_Severity}" SortMemberPath="Severity" ClipboardContentBinding="{Binding SeverityLabel}" Width="100">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <ui:SeverityPill Severity="{Binding Severity}"/>
