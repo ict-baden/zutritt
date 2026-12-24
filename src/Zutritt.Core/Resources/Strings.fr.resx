@@ -1669,6 +1669,18 @@ Les rapports déjà enregistrés sont conservés.</value>
   <data name="Ov_TargetsName" xml:space="preserve">
     <value>Cibles, une par ligne</value>
   </data>
+  <data name="Ov_UseLoadedSettings" xml:space="preserve">
+    <value>Reprendre les paramètres de l’analyse chargée</value>
+  </data>
+  <data name="Ov_UseSettings" xml:space="preserve">
+    <value>Reprendre les paramètres</value>
+  </data>
+  <data name="Ov_UseSettingsFailed" xml:space="preserve">
+    <value>Les paramètres n’ont pas pu être repris</value>
+  </data>
+  <data name="Ov_UseSettingsTip" xml:space="preserve">
+    <value>Remplit « Nouvelle analyse » avec les cibles et les options de cette analyse. L’analyse ne démarre pas d’elle-même.</value>
+  </data>
   <data name="Ov_WithOwnPermissions" xml:space="preserve">
     <value>avec autorisations propres</value>
   </data>

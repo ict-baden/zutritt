@@ -378,6 +378,29 @@ public sealed class ScanStoreHistoryTests
         return scan;
     }
 
+    [Fact]
+    public void Einstellungen_eines_Laufs_kommen_ohne_den_Lauf_selbst()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var scan = StorageScans.Edge();
+        store.Save(scan);
+
+        var request = store.LoadRequest(scan.Id);
+
+        Assert.NotNull(request);
+        Assert.Equal(scan.Request.Targets, request.Targets);
+        Assert.Equal(scan.Request with { Targets = request.Targets }, request);
+        Assert.Null(store.LoadRequest(424242));
+
+        // Beschädigte Einstellungen sind ein Fehler mit Code, keine stillen Ersatzwerte
+        foreach (var broken in new[] { "{", "null", "[]", "" })
+        {
+            TestDb.Execute(store.Connection, $"UPDATE scan SET request_json = '{broken}' WHERE id = {scan.Id};");
+            Assert.Equal(Core.ErrorCodes.DatabaseInvalid, Assert.Throws<ScanStoreException>(() => store.LoadRequest(scan.Id)).ErrorCode);
+        }
+    }
+
     /// <summary>Zeilen eines Laufs je Tabelle.</summary>
     private static Dictionary<string, long> CountRows(ScanStore store, long id) => new()
     {

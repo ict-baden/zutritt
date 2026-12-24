@@ -131,6 +131,13 @@ public sealed class ScanStore : IDisposable
         Run(Texts.Format(Strings.Store_LoadFailed, id), ErrorCodes.DatabaseRead, () => ScanReader.Load(_db, id));
 
     /// <summary>
+    /// Nur die Einstellungen eines Laufs (Ziele, Optionen), ohne ihn ganz zu laden – für einen neuen Scan mit denselben. null,
+    /// wenn es den Lauf nicht gibt.
+    /// </summary>
+    public ScanRequest? LoadRequest(long id) =>
+        Run(Texts.Format(Strings.Store_LoadFailed, id), ErrorCodes.DatabaseRead, () => ScanReader.LoadRequest(_db, id));
+
+    /// <summary>
     /// Alle Läufe, neueste zuerst (nach Startzeit). <see cref="ScanSummary.Folders"/> zählt die gespeicherten
     /// Ordner (Wurzeln, eigene Rechte, Fehler), <see cref="ScanSummary.FoldersVisited"/> alle geprüften.
     /// </summary>

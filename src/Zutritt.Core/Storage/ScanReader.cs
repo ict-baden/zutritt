@@ -101,6 +101,15 @@ internal static class ScanReader
     private static bool SameMachine(string stored, string? machine) =>
         machine is null || string.Equals(stored, machine, StringComparison.OrdinalIgnoreCase);
 
+    public static ScanRequest? LoadRequest(SqliteConnection db, long id)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT request_json FROM scan WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? ParseRequest(r.GetString(0)) : null;
+    }
+
     private static bool SameScope(string json, ScanRequest request)
     {
         try

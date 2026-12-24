@@ -1667,6 +1667,18 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
   <data name="Ov_TargetsName" xml:space="preserve">
     <value>Ziele, eines pro Zeile</value>
   </data>
+  <data name="Ov_UseLoadedSettings" xml:space="preserve">
+    <value>Einstellungen des geladenen Laufs übernehmen</value>
+  </data>
+  <data name="Ov_UseSettings" xml:space="preserve">
+    <value>Einstellungen übernehmen</value>
+  </data>
+  <data name="Ov_UseSettingsFailed" xml:space="preserve">
+    <value>Die Einstellungen ließen sich nicht übernehmen</value>
+  </data>
+  <data name="Ov_UseSettingsTip" xml:space="preserve">
+    <value>Füllt „Neuer Scan“ mit den Zielen und Optionen dieses Laufs aus. Der Scan startet nicht von selbst.</value>
+  </data>
   <data name="Ov_WithOwnPermissions" xml:space="preserve">
     <value>mit eigenen Rechten</value>
   </data>

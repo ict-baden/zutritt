@@ -97,7 +97,16 @@
             </Border>
 
             <!-- ========== Neuer Scan ========== -->
-            <TextBlock Text="{x:Static res:Strings.Ov_NewScan}" Style="{StaticResource SectionText}"/>
+            <Grid>
+                <TextBlock Text="{x:Static res:Strings.Ov_NewScan}" Style="{StaticResource SectionText}"/>
+                <Button x:Name="UseLoadedButton" Click="UseLoadedSettings_Click" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                        ToolTip="{x:Static res:Strings.Ov_UseSettingsTip}" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{x:Static res:Strings.Ov_UseLoadedSettings}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
             <Border x:Name="NewScanCard" Style="{StaticResource Card}" Padding="20,16">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -134,9 +143,9 @@
                         <TextBlock Text="{x:Static res:Strings.Ov_Options}" Style="{StaticResource Caption}" Margin="2,0,0,6"/>
                         <CheckBox x:Name="OptFiles" Content="{x:Static res:Strings.Ov_IncludeFiles}"
                                   ToolTip="{x:Static res:Strings.Ov_IncludeFilesTip}"/>
-                        <CheckBox x:Name="OptGroups" Content="{x:Static res:Strings.Ov_ResolveGroups}" IsChecked="True"
+                        <CheckBox x:Name="OptGroups" Content="{x:Static res:Strings.Ov_ResolveGroups}"
                                   ToolTip="{x:Static res:Strings.Ov_ResolveGroupsTip}"/>
-                        <CheckBox x:Name="OptSkipAdmin" Content="{x:Static res:Strings.Ov_SkipAdmin}" IsChecked="True"
+                        <CheckBox x:Name="OptSkipAdmin" Content="{x:Static res:Strings.Ov_SkipAdmin}"
                                   ToolTip="{x:Static res:Strings.Ov_SkipAdminTip}"/>
                         <Grid Margin="0,10,0,0">
                             <Grid.ColumnDefinitions>
@@ -159,7 +168,7 @@
                                 <TextBlock x:Name="DeepLabel" Text="{x:Static res:Strings.Ov_DeepFrom}" Style="{StaticResource Body}"/>
                                 <TextBlock Text="{x:Static res:Strings.Ov_DeepFromHint}" Style="{StaticResource Caption}"/>
                             </StackPanel>
-                            <TextBox x:Name="DeepBox" Grid.Column="1" Width="72" Text="3" TextAlignment="Right"
+                            <TextBox x:Name="DeepBox" Grid.Column="1" Width="72" TextAlignment="Right"
                                      AutomationProperties.LabeledBy="{Binding ElementName=DeepLabel}"/>
                         </Grid>
                     </StackPanel>
@@ -192,6 +201,12 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <TextBlock Text="{x:Static res:Strings.Ui_Open}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="UseRunButton" Click="UseRunSettings_Click" IsEnabled="False" Margin="0,0,8,0" ToolTip="{x:Static res:Strings.Ov_UseSettingsTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="{x:Static res:Strings.Ov_UseSettings}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button x:Name="DeleteRunButton" Click="DeleteRun_Click" IsEnabled="False" Margin="0,0,8,0"

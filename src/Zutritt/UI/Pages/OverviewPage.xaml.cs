@@ -22,11 +22,13 @@ public partial class OverviewPage : UserControl, IPage
     private CancellationTokenSource? _cts;
     private DateTime _started;
     private Task _runsTask = Task.CompletedTask;
+    private bool _prefilled;
 
     public OverviewPage(AppState state)
     {
         InitializeComponent();
         _state = state;
+        Form = ScanForm.Empty;
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clock.Tick += (_, _) => ProgressElapsed.Text = Labels.Duration(DateTime.UtcNow - _started);
         DatabaseHint.Text = state.Store is null
@@ -63,6 +65,7 @@ public partial class OverviewPage : UserControl, IPage
         WelcomeHero.Visibility = scan is null && !IsScanning ? Visibility.Visible : Visibility.Collapsed;
         ResultHero.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         ResultTiles.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        UseLoadedButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (scan is null) return;
 
         ResultTitle.Text = Labels.Targets(scan.Request.Targets);
@@ -149,50 +152,61 @@ public partial class OverviewPage : UserControl, IPage
         ScanHint.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
     }
 
-    private bool TryBuildRequest(out ScanRequest request, out string problem)
+    /// <summary>Alle Felder des Formulars auf einmal lesen oder ausfüllen.</summary>
+    private ScanForm Form
     {
-        request = new ScanRequest { Targets = [] };
-        problem = "";
-        var targets = TargetsBox.Text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (targets.Count == 0)
+        get => new(TargetsBox.Text, OptFiles.IsChecked == true, OptGroups.IsChecked == true, OptSkipAdmin.IsChecked == true, MaxDepthBox.Text, DeepBox.Text);
+        set
         {
-            problem = Strings.Ov_NeedTarget;
-            return false;
+            TargetsBox.Text = value.Targets;
+            OptFiles.IsChecked = value.IncludeFiles;
+            OptGroups.IsChecked = value.ResolveGroups;
+            OptSkipAdmin.IsChecked = value.SkipAdminShares;
+            MaxDepthBox.Text = value.MaxDepth;
+            DeepBox.Text = value.DeepFrom;
+            ShowHint(null);
         }
+    }
 
-        int? maxDepth = null;
-        if (MaxDepthBox.Text.Trim() is { Length: > 0 } depthText)
-        {
-            if (!int.TryParse(depthText, out var d) || d < 0)
-            {
-                problem = Strings.Ov_BadDepth;
-                return false;
-            }
-            maxDepth = d;
-        }
-        if (!int.TryParse(DeepBox.Text.Trim(), out var deep) || deep < 1)
-        {
-            problem = Strings.Ov_BadDeepFrom;
-            return false;
-        }
+    /// <summary>
+    /// Einstellungen eines Laufs ins Formular, auch über andere Angaben hinweg, und dorthin springen. Der Scan startet bewusst nicht
+    /// von selbst: Er kann Stunden dauern und einen Server belasten.
+    /// </summary>
+    private void UseSettings(ScanRequest request)
+    {
+        if (IsScanning) return;
+        Form = ScanForm.Of(request);
+        // Mit der Überschrift über der Karte; der Fokus holt danach auch den Knopf ins Bild
+        NewScanCard.BringIntoView(new Rect(0, -48, NewScanCard.ActualWidth, NewScanCard.ActualHeight + 48));
+        StartButton.Focus();
+    }
 
-        request = new ScanRequest
-        {
-            Targets = targets,
-            IncludeFiles = OptFiles.IsChecked == true,
-            ResolveGroups = OptGroups.IsChecked == true,
-            SkipAdminShares = OptSkipAdmin.IsChecked == true,
-            MaxDepth = maxDepth,
-            DeepInheritanceBreakDepth = deep,
-        };
-        return true;
+    private void UseLoadedSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (_state.Scan is { } scan) UseSettings(scan.Request);
+    }
+
+    private void UseRunSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (RunsGrid.SelectedItem is RunRow row)
+            Ui.Run(_state, async () => UseSettings(await _state.RequestOfAsync(row.Id)), Strings.Ov_UseSettingsFailed);
+    }
+
+    /// <summary>
+    /// Beim Start das leere Formular mit den Einstellungen des neuesten Laufs ausfüllen: Wer dieselben Ziele vierteljährlich prüft,
+    /// soll keines vergessen. Was inzwischen eingetippt wurde, bleibt.
+    /// </summary>
+    private async Task PrefillAsync()
+    {
+        if (_prefilled) return;
+        _prefilled = true;
+        if (await _state.LastRequestAsync() is { } request && _state.Scan is null && !IsScanning && Form == ScanForm.Empty) Form = ScanForm.Of(request);
     }
 
     private async void Start_Click(object sender, RoutedEventArgs e)
     {
         if (IsScanning) return;
-        if (!TryBuildRequest(out var request, out var problem))
+        if (!Form.TryBuild(out var request, out var problem))
         {
             ShowHint(problem);
             return;
@@ -279,6 +293,7 @@ public partial class OverviewPage : UserControl, IPage
         {
             _clock.Stop();
         }
+        UpdateRunButtons();
         ShowResult();
     }
 
@@ -335,13 +350,13 @@ public partial class OverviewPage : UserControl, IPage
             ? Strings.Ov_NoDatabaseNoRuns
             : Strings.Ov_NoRuns;
         UpdateRunButtons();
+        await PrefillAsync();
     }
 
     private void UpdateRunButtons()
     {
         bool any = RunsGrid.SelectedItem is RunRow;
-        OpenRunButton.IsEnabled = any && !IsScanning;
-        DeleteRunButton.IsEnabled = any && !IsScanning;
+        OpenRunButton.IsEnabled = UseRunButton.IsEnabled = DeleteRunButton.IsEnabled = any && !IsScanning;
     }
 
     private void RunsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateRunButtons();

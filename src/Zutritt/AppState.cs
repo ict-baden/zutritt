@@ -204,11 +204,34 @@ public sealed class AppState : IDisposable
     {
         var (scan, (comparison, notCompared)) = await WithStoreAsync(store =>
         {
-            var scan = store.Load(id) ?? throw new ScanStoreException(Texts.Format(Strings.App_RunGone, id), ErrorCodes.DatabaseRead);
+            var scan = store.Load(id) ?? throw RunGone(id);
             return (scan, TryCompare(store, scan));
         });
         SetScan(scan, comparison);
         return notCompared;
+    }
+
+    private static ScanStoreException RunGone(long id) => new(Texts.Format(Strings.App_RunGone, id), ErrorCodes.DatabaseRead);
+
+    /// <summary>Ziele und Optionen eines gespeicherten Laufs, für einen neuen Scan mit denselben.</summary>
+    public Task<ScanRequest> RequestOfAsync(long id) => WithStoreAsync(store => store.LoadRequest(id) ?? throw RunGone(id));
+
+    /// <summary>
+    /// Ziele und Optionen des neuesten Laufs, um beim Start das leere Formular auszufüllen. null, wenn es nichts gibt oder schon ein
+    /// Lauf geladen ist, und in der Demo: Deren Server gibt es nicht. Eine Zugabe – sind sie nicht lesbar, bleibt das Formular leer.
+    /// </summary>
+    public async Task<ScanRequest?> LastRequestAsync()
+    {
+        if (Store is null || IsDemo || Scan is not null) return null;
+        try
+        {
+            return await WithStoreAsync(store => store.List() is [var newest, ..] ? store.LoadRequest(newest.Id) : null);
+        }
+        catch (ScanStoreException ex)
+        {
+            Zutritt.Core.Diagnostics.Log.Error("Einstellungen des letzten Laufs nicht gelesen", ex, withStack: false);
+            return null;
+        }
     }
 
     /// <summary>

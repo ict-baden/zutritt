@@ -1669,6 +1669,18 @@ Los informes ya guardados se conservan.</value>
   <data name="Ov_TargetsName" xml:space="preserve">
     <value>Destinos, uno por línea</value>
   </data>
+  <data name="Ov_UseLoadedSettings" xml:space="preserve">
+    <value>Usar los ajustes del análisis cargado</value>
+  </data>
+  <data name="Ov_UseSettings" xml:space="preserve">
+    <value>Usar los ajustes</value>
+  </data>
+  <data name="Ov_UseSettingsFailed" xml:space="preserve">
+    <value>No se pudieron usar los ajustes</value>
+  </data>
+  <data name="Ov_UseSettingsTip" xml:space="preserve">
+    <value>Rellena «Nuevo análisis» con los destinos y opciones de este análisis. El análisis no se inicia solo.</value>
+  </data>
   <data name="Ov_WithOwnPermissions" xml:space="preserve">
     <value>con permisos propios</value>
   </data>

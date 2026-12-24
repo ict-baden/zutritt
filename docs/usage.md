@@ -56,6 +56,7 @@ All pages show the **loaded run**. A run is one completed scan; it is saved and 
    | *Maximale Tiefe* | Check at most this many levels below each target; *leer = unbegrenzt* (empty = unlimited). | empty |
    | *Ausnahme gilt als tief ab Ebene* | From which depth a broken inheritance counts as a *tief versteckte Ausnahme* (finding [ZT06](rules.md#zt06--deeply-hidden-exception)). | 3 |
 
+   When Zutritt starts, the form already holds the targets and options of your newest run, so that a regular review checks the same things as last time. To repeat another run, open it and click *Einstellungen des geladenen Laufs übernehmen* (use the settings of the loaded run) above the form, or select it under *Letzte Läufe* and click *Einstellungen übernehmen* (use settings). Both fill in the form, replacing what is there; the scan only starts when you click *Scan starten*. With the same targets and options, the new run is compared with the old one in full – a forgotten target means no automatic comparison, a different option only a partial one (*Umfang weicht ab*).
 3. Click **Scan starten**. A progress card shows the phase (*Ziele*, *Ordner*, *Konten*, *Befunde* – targets, folders, accounts, findings), the current path and the counts *Ordner gezählt* (folders counted), *mit eigenen Rechten* (with their own permissions) and *Fehler* (errors). *Abbrechen* cancels while targets, folders and accounts are processed; a cancelled scan is not saved. Once the findings are being evaluated, the scan is completed and saved.
 
 When the scan finishes, Zutritt saves the run and immediately compares it with the **previous run with the same targets**, if there is one. The message at the end is green only if everything worked; targets that could not be checked, a run that could not be saved or a failed comparison turn it into a warning that stays until you close it.
@@ -77,7 +78,7 @@ The banner names the targets, the time, the duration, who scanned on which PC, a
 
 ### Earlier runs – *Letzte Läufe*
 
-Below the form, the list of saved runs shows *Datum*, *Ziele*, *Ordner*, *Befunde* and *Gescannt von* (scanned by). Double-click a run or press <kbd>Enter</kbd> to open it (*Öffnen*); <kbd>Del</kbd> deletes it after a confirmation (*Lauf löschen*). Opening a run also compares it with its predecessor.
+Below the form, the list of saved runs shows *Datum*, *Ziele*, *Ordner*, *Befunde* and *Gescannt von* (scanned by). Double-click a run or press <kbd>Enter</kbd> to open it (*Öffnen*); <kbd>Del</kbd> deletes it after a confirmation (*Lauf löschen*); *Einstellungen übernehmen* takes its targets and options into the form for a new scan. Opening a run also compares it with its predecessor.
 
 ## Befunde – findings
 

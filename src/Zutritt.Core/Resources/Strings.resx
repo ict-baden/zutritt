@@ -1786,6 +1786,20 @@ Reports that have already been saved are kept.</value>
   <data name="Ov_TargetsName" xml:space="preserve">
     <value>Targets, one per line</value>
   </data>
+  <data name="Ov_UseLoadedSettings" xml:space="preserve">
+    <value>Use the settings of the loaded run</value>
+  </data>
+  <data name="Ov_UseSettings" xml:space="preserve">
+    <value>Use settings</value>
+    <comment>Button above the list of runs: take over targets and options of the selected run into the form “New scan”</comment>
+  </data>
+  <data name="Ov_UseSettingsFailed" xml:space="preserve">
+    <value>The settings could not be used</value>
+    <comment>First half of Ui_FailureWithReason</comment>
+  </data>
+  <data name="Ov_UseSettingsTip" xml:space="preserve">
+    <value>Fills in “New scan” with the targets and options of this run. The scan does not start by itself.</value>
+  </data>
   <data name="Ov_WithOwnPermissions" xml:space="preserve">
     <value>with own permissions</value>
   </data>
