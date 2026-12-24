@@ -17,13 +17,13 @@ public static class ScanCoverage
         ArgumentNullException.ThrowIfNull(scan);
         var roots = scan.Folders.Where(f => f.IsRoot).ToList();
         // Meist keine oder wenige: nur für sie die gespeicherten Ordner durchsehen
-        var open = roots.Where(r => !Readable(r)).ToList();
+        var open = roots.Where(r => !r.PermissionsRead).ToList();
         // Ein Ziel in einem anderen hat seinen eigenen Durchlauf – was darunter liegt, zählt nur für dieses
         var nested = open.ToDictionary(u => u, u => roots.Where(r => PathOrder.Distance(u.Path, r.Path) is > 0).ToList());
         foreach (var folder in scan.Folders)
         {
             if (open.Count == 0) break;
-            if (folder.IsRoot || !Readable(folder)) continue;
+            if (folder.IsRoot || !folder.PermissionsRead) continue;
             open.RemoveAll(u => PathOrder.Distance(u.Path, folder.Path) is > 0
                                 && !nested[u].Any(r => PathOrder.Distance(r.Path, folder.Path) is not null));
         }
@@ -31,6 +31,4 @@ public static class ScanCoverage
         int without = scan.TargetsWithoutRoot.Count;
         return (uncheckedRoots + without, roots.Count + without);
     }
-
-    private static bool Readable(FolderNode node) => node.Error is null || node.Aces.Count > 0;
 }

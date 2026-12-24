@@ -120,8 +120,16 @@ public sealed class FolderNode
     public bool InheritanceDiffers { get; set; }
     public bool HasExplicitAces => Aces.Any(a => !a.IsInherited);
     public List<AceEntry> Aces { get; } = [];
-    /// <summary>Der Ordner konnte nicht gelesen werden (Zugriff verweigert, Pfad zu lang …).</summary>
+    /// <summary>
+    /// Der Ordner konnte nicht oder nur teilweise gelesen werden (Zugriff verweigert, Pfad zu lang, Inhalt nicht auflistbar …).
+    /// Ob trotzdem Rechte da sind, sagt <see cref="PermissionsRead"/>.
+    /// </summary>
     public string? Error { get; set; }
+    /// <summary>
+    /// Die Rechte dieses Ordners sind gelesen und zählen – auch wenn <see cref="Error"/> gesetzt ist, weil sich der Inhalt nicht
+    /// auflisten ließ oder ein Eintragstyp unbekannt war. Was darunter liegt, lässt sich von einem Knoten mit Fehler nie ableiten.
+    /// </summary>
+    public bool PermissionsRead => Error is null || Aces.Count > 0;
 }
 
 /// <summary>Ein Eintrag der NTFS-Zugriffssteuerungsliste.</summary>

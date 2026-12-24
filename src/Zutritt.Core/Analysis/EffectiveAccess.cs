@@ -41,7 +41,7 @@ public static class EffectiveAccess
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(folder);
-        if (folder.Error is not null) return [];
+        if (!folder.PermissionsRead) return [];
 
         var ctx = new AccessContext(scan);
         var logon = AccessContext.LogonFor(folder);
@@ -69,7 +69,7 @@ public static class EffectiveAccess
     {
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(folder);
-        if (folder.Error is not null) return [];
+        if (!folder.PermissionsRead) return [];
 
         var ctx = new AccessContext(scan);
         var logon = AccessContext.LogonFor(folder);
@@ -98,7 +98,7 @@ public static class EffectiveAccess
     }
 
     /// <summary>„Wo darf Max überall hin?“ – alle gespeicherten Ordner, auf die die Person mindestens Auflisten hat.</summary>
-    /// <remarks>Nicht lesbare Ordner fehlen (siehe Regel ZT09). Sortiert nach Pfad wie ein Baum.</remarks>
+    /// <remarks>Ordner ohne gelesene Rechte fehlen (siehe Regel ZT09). Sortiert nach Pfad wie ein Baum.</remarks>
     public static IReadOnlyList<AccessGrant> ForPerson(ScanResult scan, string personSid)
     {
         ArgumentNullException.ThrowIfNull(scan);
@@ -149,7 +149,7 @@ public static class EffectiveAccess
         var grants = new List<AccessGrant>();
         foreach (var folder in ctx.Scan.Folders)
         {
-            if (folder.Error is not null) continue;
+            if (!folder.PermissionsRead) continue;
             var grant = ForToken(ctx, folder, personSid, AccessContext.LogonFor(folder));
             if (grant.Effective >= AccessLevel.Auflisten) grants.Add(grant);
         }

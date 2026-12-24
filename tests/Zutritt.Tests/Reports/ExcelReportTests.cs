@@ -101,7 +101,7 @@ public sealed class ExcelReportTests(ITestOutputHelper output) : IDisposable
         Assert.Contains("ADMIN-PC", text);
         Assert.Contains(@"LAB\admin.max", text);
         Assert.Contains(ReportText.Period(data.Header.StartedAt, data.Header.FinishedAt), text);
-        Assert.Contains("1 Ordner nicht lesbar – dort konnte nichts geprüft werden.", text);
+        Assert.Contains("1 Ordner nicht oder nur teilweise lesbar – was dort fehlt, ist nicht geprüft.", text);
         Assert.Contains("Achtung", text);
 
         IXLCell ValueOf(string label) => ws.CellsUsed().Single(c => c.Address.ColumnNumber == 1 && c.GetString() == label).CellRight();

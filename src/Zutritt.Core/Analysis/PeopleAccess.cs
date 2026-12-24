@@ -77,8 +77,8 @@ internal sealed class PeopleAccess
         var classOf = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < folders.Count; i++)
         {
-            // Nicht lesbare Ordner zählen nirgends (wie bei ForPerson)
-            if (folders[i].Error is not null) continue;
+            // Ordner ohne gelesene Rechte zählen nirgends (wie bei ForPerson)
+            if (!folders[i].PermissionsRead) continue;
             var key = _ctx.EffectKey(folders[i]);
             if (!classOf.TryGetValue(key, out int c))
             {

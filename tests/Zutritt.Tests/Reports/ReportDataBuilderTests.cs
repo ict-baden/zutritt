@@ -346,7 +346,7 @@ public sealed class ReportDataBuilderTests
 
         var notes = Data(scan).Notes;
         var warnings = notes.Where(n => n.Kind == NoteKind.Warnung).Select(n => n.Text).ToList();
-        Assert.Contains("1 Ordner nicht lesbar – dort konnte nichts geprüft werden.", warnings);
+        Assert.Contains("1 Ordner nicht oder nur teilweise lesbar – was dort fehlt, ist nicht geprüft.", warnings);
         Assert.Contains(warnings, w => w.StartsWith("1 weiterer Fehler beim Lesen"));
         Assert.Contains(warnings, w => w.Contains("auf 2 Ebenen begrenzt"));
         Assert.Contains(warnings, w => w.Contains("nicht bis zur Person aufgelöst"));

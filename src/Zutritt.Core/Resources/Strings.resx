@@ -984,6 +984,14 @@ Zutritt only reads – it changes no permissions and no files.
     <value>The owner is the user account “{0}”.</value>
     <comment>{0} = ctx.Label(owner)</comment>
   </data>
+  <data name="Finding_PartlyReadableFile" xml:space="preserve">
+    <value>File only partly checked: {0} – the entries that could be read are evaluated.</value>
+    <comment>{0} = error message</comment>
+  </data>
+  <data name="Finding_PartlyReadableFolder" xml:space="preserve">
+    <value>Folder only partly checked: {0} – the entries read on this folder are evaluated, but folders below may be missing.</value>
+    <comment>{0} = error message</comment>
+  </data>
   <data name="Finding_ShareEveryone" xml:space="preserve">
     <value>Share permission “{0}”: “{1}” – protection relies on NTFS alone.</value>
     <comment>{0} = ctx.Label(ace.Sid), {1} = Rights.Label(ace.Access)</comment>
@@ -1108,6 +1116,10 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Fo_OwnerUnknown" xml:space="preserve">
     <value>Owner unknown</value>
+  </data>
+  <data name="Fo_PartlyReadableWho" xml:space="preserve">
+    <value>This folder could only be read in part: {0}. The list applies to the permissions that were read.</value>
+    <comment>{0} = error message</comment>
   </data>
   <data name="Fo_PersonRowText" xml:space="preserve">
     <value>{0}, share {1}, NTFS {2}, {3}</value>
@@ -2258,11 +2270,11 @@ Reports that have already been saved are kept.</value>
     <comment>{0} = 1</comment>
   </data>
   <data name="Report_WarnUnreadableFoldersMany" xml:space="preserve">
-    <value>{0} folders not readable – nothing could be checked there.</value>
+    <value>{0} folders not readable or only in part – what is missing there has not been checked.</value>
     <comment>{0} = number of folders</comment>
   </data>
   <data name="Report_WarnUnreadableFoldersOne" xml:space="preserve">
-    <value>{0} folder not readable – nothing could be checked there.</value>
+    <value>{0} folder not readable or only in part – what is missing there has not been checked.</value>
     <comment>{0} = 1</comment>
   </data>
   <data name="ReportFile_CannotReplace" xml:space="preserve">
@@ -2554,7 +2566,7 @@ Reports that have already been saved are kept.</value>
     <value>Share: everyone can change</value>
   </data>
   <data name="Rule_ZT09_Explanation" xml:space="preserve">
-    <value>The folder (or file) could not be read, for example because access was denied. Its permissions and everything below it have not been checked in this run.</value>
+    <value>The folder (or file) could not be read, or only in part, for example because access was denied. If its permissions could be read, they have been evaluated. If its contents could not be listed, nothing below it has been checked in this run.</value>
   </data>
   <data name="Rule_ZT09_Recommendation" xml:space="preserve">
     <value>Fix the cause or scan with an account that may read the permissions, and repeat the run.</value>

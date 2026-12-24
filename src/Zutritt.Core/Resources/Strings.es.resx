@@ -937,6 +937,12 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Finding_OwnerIsUser" xml:space="preserve">
     <value>El propietario es la cuenta de usuario «{0}».</value>
   </data>
+  <data name="Finding_PartlyReadableFile" xml:space="preserve">
+    <value>Archivo comprobado solo en parte: {0}; las entradas que se pudieron leer están evaluadas.</value>
+  </data>
+  <data name="Finding_PartlyReadableFolder" xml:space="preserve">
+    <value>Carpeta comprobada solo en parte: {0}; las entradas leídas de esta carpeta están evaluadas, pero debajo puede faltar algo.</value>
+  </data>
   <data name="Finding_ShareEveryone" xml:space="preserve">
     <value>Permiso del recurso compartido «{0}»: «{1}»; la protección depende solo de NTFS.</value>
   </data>
@@ -1047,6 +1053,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   </data>
   <data name="Fo_OwnerUnknown" xml:space="preserve">
     <value>Propietario desconocido</value>
+  </data>
+  <data name="Fo_PartlyReadableWho" xml:space="preserve">
+    <value>La carpeta solo se pudo leer en parte: {0}. La lista corresponde a los permisos leídos.</value>
   </data>
   <data name="Fo_PersonRowText" xml:space="preserve">
     <value>{0}, recurso compartido {1}, NTFS {2}, {3}</value>
@@ -2103,10 +2112,10 @@ Los informes ya guardados se conservan.</value>
     <value>En {0} recurso compartido no se pudieron leer los permisos del recurso compartido; allí el acceso se evalúa solo según los permisos NTFS.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersMany" xml:space="preserve">
-    <value>{0} carpetas no legibles; allí no se pudo comprobar nada.</value>
+    <value>{0} carpetas no legibles o solo en parte; lo que falta allí no se ha comprobado.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersOne" xml:space="preserve">
-    <value>{0} carpeta no legible; allí no se pudo comprobar nada.</value>
+    <value>{0} carpeta no legible o solo en parte; lo que falta allí no se ha comprobado.</value>
   </data>
   <data name="ReportFile_CannotReplace" xml:space="preserve">
     <value>No se puede reemplazar el archivo {0}: ¿sigue abierto (p. ej., en Excel) o falta el permiso de escritura?</value>
@@ -2379,7 +2388,7 @@ Los informes ya guardados se conservan.</value>
     <value>Recurso compartido: todos pueden cambiar</value>
   </data>
   <data name="Rule_ZT09_Explanation" xml:space="preserve">
-    <value>No se pudo leer la carpeta (o el archivo), por ejemplo porque se denegó el acceso. Sus permisos y todo lo que hay debajo no se han comprobado en este análisis.</value>
+    <value>No se pudo leer la carpeta (o el archivo), o solo en parte, por ejemplo porque se denegó el acceso. Si se pudieron leer los permisos, están evaluados. Si no se pudo mostrar el contenido, nada de lo que hay debajo se ha comprobado en este análisis.</value>
   </data>
   <data name="Rule_ZT09_Recommendation" xml:space="preserve">
     <value>Corregir la causa o analizar con una cuenta que pueda leer los permisos, y repetir el análisis.</value>

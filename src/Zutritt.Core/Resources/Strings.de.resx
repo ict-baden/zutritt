@@ -937,6 +937,12 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Finding_OwnerIsUser" xml:space="preserve">
     <value>Besitzer ist das Benutzerkonto „{0}“.</value>
   </data>
+  <data name="Finding_PartlyReadableFile" xml:space="preserve">
+    <value>Datei nur teilweise geprüft: {0} – die gelesenen Einträge sind ausgewertet.</value>
+  </data>
+  <data name="Finding_PartlyReadableFolder" xml:space="preserve">
+    <value>Ordner nur teilweise geprüft: {0} – die gelesenen Einträge dieses Ordners sind ausgewertet, darunter kann etwas fehlen.</value>
+  </data>
   <data name="Finding_ShareEveryone" xml:space="preserve">
     <value>Freigabe-Berechtigung „{0}“: „{1}“ – der Schutz liegt allein bei NTFS.</value>
   </data>
@@ -1047,6 +1053,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Fo_OwnerUnknown" xml:space="preserve">
     <value>Besitzer unbekannt</value>
+  </data>
+  <data name="Fo_PartlyReadableWho" xml:space="preserve">
+    <value>Der Ordner war nur teilweise lesbar: {0}. Die Liste gilt für die gelesenen Rechte.</value>
   </data>
   <data name="Fo_PersonRowText" xml:space="preserve">
     <value>{0}, Freigabe {1}, NTFS {2}, {3}</value>
@@ -2103,10 +2112,10 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
     <value>Bei {0} Freigabe waren die Freigabe-Berechtigungen nicht lesbar – der Zugriff ist dort nur nach den NTFS-Rechten bewertet.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersMany" xml:space="preserve">
-    <value>{0} Ordner nicht lesbar – dort konnte nichts geprüft werden.</value>
+    <value>{0} Ordner nicht oder nur teilweise lesbar – was dort fehlt, ist nicht geprüft.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersOne" xml:space="preserve">
-    <value>{0} Ordner nicht lesbar – dort konnte nichts geprüft werden.</value>
+    <value>{0} Ordner nicht oder nur teilweise lesbar – was dort fehlt, ist nicht geprüft.</value>
   </data>
   <data name="ReportFile_CannotReplace" xml:space="preserve">
     <value>Die Datei {0} kann nicht ersetzt werden – ist sie noch geöffnet (z. B. in Excel) oder fehlt die Schreibberechtigung?</value>
@@ -2379,7 +2388,7 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
     <value>Freigabe: alle dürfen ändern</value>
   </data>
   <data name="Rule_ZT09_Explanation" xml:space="preserve">
-    <value>Der Ordner (oder die Datei) konnte nicht gelesen werden, z. B. weil der Zugriff verweigert wurde. Seine Berechtigungen und alles darunter sind in diesem Lauf nicht geprüft.</value>
+    <value>Der Ordner (oder die Datei) konnte nicht oder nur teilweise gelesen werden, z. B. weil der Zugriff verweigert wurde. Waren die Berechtigungen lesbar, sind sie ausgewertet. Ließ sich der Inhalt nicht auflisten, ist alles darunter in diesem Lauf nicht geprüft.</value>
   </data>
   <data name="Rule_ZT09_Recommendation" xml:space="preserve">
     <value>Ursache beheben oder mit einem Konto scannen, das die Berechtigungen lesen darf, und den Lauf wiederholen.</value>

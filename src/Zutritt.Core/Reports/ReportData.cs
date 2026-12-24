@@ -30,7 +30,7 @@ internal sealed class ReportData
 
     public int CountFindings(Severity severity) => Findings.Count(f => f.Severity == severity);
 
-    /// <summary>Ordner, die nicht gelesen werden konnten – dort ist nichts geprüft.</summary>
+    /// <summary>Ordner, die nicht oder nur teilweise gelesen werden konnten (siehe <see cref="FolderNode.PermissionsRead"/>).</summary>
     public int UnreadableFolders => Folders.Count(f => f.Error is not null);
 
     public int PeopleWithAccess => People.Count(p => p.FolderCount > 0);

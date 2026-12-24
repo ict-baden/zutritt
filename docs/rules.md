@@ -232,7 +232,7 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 ![Info](https://img.shields.io/badge/Info-BDBDBD) &nbsp; *Ordner nicht lesbar*
 
-**What it means.** The folder (or file) could not be read, e.g. because access was denied. Its own permissions have not been checked in this run. If the folder could not even be listed, nothing below it was checked either; if only its permissions were unreadable, its subfolders were still scanned and evaluated.
+**What it means.** The folder (or file) could not be read, or only in part, e.g. because access was denied. If its own permissions could be read, they are evaluated as usual – findings, people view and comparison include them; otherwise they have not been checked in this run. If the folder could not be listed, nothing below it was checked; if only its permissions were unreadable, its subfolders were still scanned and evaluated.
 
 **What to do.** Fix the cause, or scan with an account that may read the permissions, and repeat the run.
 
@@ -244,11 +244,11 @@ These exceptions were developed against `C:\Program Files`, `C:\ProgramData`, `C
 
 **Why only *Info*.** It is not a risk in itself but a gap in the evidence. It does not raise the exit code – check it when you monitor scheduled runs ([see the warning](command-line.md#exit-codes)).
 
-**Example.** *Ordner nicht lesbar: Berechtigungen nicht lesbar: Zugriff verweigert – Berechtigungen hier und darunter nicht geprüft.*
+**Examples.** *Ordner nicht lesbar: Berechtigungen nicht lesbar: Zugriff verweigert – Berechtigungen hier und darunter nicht geprüft.* If the permissions were read but not the contents: *Ordner nur teilweise geprüft: Inhalt nicht auflistbar: Zugriff verweigert – die gelesenen Einträge dieses Ordners sind ausgewertet, darunter kann etwas fehlen.*
 
 <details><summary>Text in the app and reports</summary>
 
-> Der Ordner (oder die Datei) konnte nicht gelesen werden, z. B. weil der Zugriff verweigert wurde. Seine Berechtigungen und alles darunter sind in diesem Lauf nicht geprüft.
+> Der Ordner (oder die Datei) konnte nicht oder nur teilweise gelesen werden, z. B. weil der Zugriff verweigert wurde. Waren die Berechtigungen lesbar, sind sie ausgewertet. Ließ sich der Inhalt nicht auflisten, ist alles darunter in diesem Lauf nicht geprüft.
 >
 > **Empfehlung:** Ursache beheben oder mit einem Konto scannen, das die Berechtigungen lesen darf, und den Lauf wiederholen.
 

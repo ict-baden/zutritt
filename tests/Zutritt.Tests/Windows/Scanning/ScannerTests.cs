@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Zutritt.Platform.Windows;
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
 using Zutritt.Core.Scanning;
 using Zutritt.Tests.TestSupport;
@@ -211,6 +212,27 @@ public sealed class ScannerTests
             Assert.True(node.InheritanceBroken);
             Assert.Contains(new ScanError(locked, "Inhalt nicht auflistbar: Zugriff verweigert"), result.Errors);
             Assert.Equal(2, result.FoldersVisited); // „innen“ ist nicht erreichbar
+        }
+        finally { RestoreAccess(locked); }
+    }
+
+    [Fact]
+    public async Task Gelesene_Rechte_eines_nicht_auflistbaren_Ordners_werden_ausgewertet()
+    {
+        using var tmp = new TempFolder();
+        var locked = tmp.Sub("personal");
+        try
+        {
+            // Gäste dürfen ändern; der Prüfer ist nur Besitzer – er darf die Rechte lesen, nicht den Inhalt
+            SetRawDacl(locked, "D:P(A;OICI;0x1301bf;;;BG)");
+
+            var scanner = new Scanner(WindowsPlatform.Instance, (_, _) => { }, FindingRules.Evaluate);
+            var result = await PrivilegeScope.WithoutBackupPrivilegeAsync(() => scanner.RunAsync(new ScanRequest { Targets = [tmp.Path] }));
+
+            var node = Assert.Single(result.Folders, f => f.Path == locked);
+            Assert.Equal("Inhalt nicht auflistbar: Zugriff verweigert", node.Error);
+            Assert.True(node.PermissionsRead);
+            Assert.Equal(["ZT01", "ZT09"], result.Findings.Where(f => f.Path == locked).Select(f => f.RuleId).Order(StringComparer.Ordinal));
         }
         finally { RestoreAccess(locked); }
     }

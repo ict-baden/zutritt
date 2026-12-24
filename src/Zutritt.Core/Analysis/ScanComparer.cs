@@ -12,7 +12,7 @@ public static class ScanComparer
     /// <remarks>
     /// <list type="bullet">
     /// <item>Ordner werden über den Pfad zugeordnet (Groß/Klein egal). Einträge über (SID, Verweigern, geerbt,
-    /// Vererbung, Weitergabe); gleicher Schlüssel mit anderen Rechten = geändert. Nicht lesbare Ordner werden
+    /// Vererbung, Weitergabe); gleicher Schlüssel mit anderen Rechten = geändert. Ordner ohne gelesene Rechte werden
     /// nicht verglichen (das zeigen die Befunde ZT09).</item>
     /// <item>Befunde über <see cref="Finding.Key"/> – verglichen werden die in den Läufen gespeicherten Befunde.</item>
     /// <item>Effektive Rechte: für alle Benutzer beider Läufe auf allen gespeicherten Ordnern. Ist ein Ordner nur in
@@ -61,14 +61,14 @@ public static class ScanComparer
         {
             if (!newer.TryGetValue(path, out var other))
             {
-                if (node.Error is null) result.FoldersRemoved.Add(node.Path);
+                if (node.PermissionsRead) result.FoldersRemoved.Add(node.Path);
                 continue;
             }
-            if (node.Error is not null || other.Error is not null) continue;
+            if (!node.PermissionsRead || !other.PermissionsRead) continue;
             CompareAces(node, other, result.AceChanges);
         }
         foreach (var (path, node) in newer.OrderBy(kv => kv.Key, PathOrder.Instance))
-            if (!older.ContainsKey(path) && node.Error is null) result.FoldersAdded.Add(node.Path);
+            if (!older.ContainsKey(path) && node.PermissionsRead) result.FoldersAdded.Add(node.Path);
     }
 
     private readonly record struct AceKey(string Sid, bool IsDeny, bool IsInherited, AceInheritance Inheritance, AcePropagation Propagation);
@@ -155,10 +155,10 @@ public static class ScanComparer
         var levelsBefore = new LevelCache(classes.Count);
         var levelsAfter = new LevelCache(classes.Count);
 
-        // Alle in mindestens einem Lauf gespeicherten, lesbaren Pfade
+        // Alle in mindestens einem Lauf gespeicherten Pfade mit gelesenen Rechten
         var paths = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (path, node) in oldFolders) if (node.Error is null) paths.TryAdd(path, node.IsFile);
-        foreach (var (path, node) in newFolders) if (node.Error is null) paths.TryAdd(path, node.IsFile);
+        foreach (var (path, node) in oldFolders) if (node.PermissionsRead) paths.TryAdd(path, node.IsFile);
+        foreach (var (path, node) in newFolders) if (node.PermissionsRead) paths.TryAdd(path, node.IsFile);
 
         var changes = new List<AccessChange>();
         foreach (var (path, isFile) in paths)

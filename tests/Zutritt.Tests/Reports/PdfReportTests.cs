@@ -98,7 +98,7 @@ public sealed class PdfReportTests : IDisposable
         var text = PdfDom.Text(PdfReport.CreateDocument(Data()));
 
         // Zusammenfassung und Hinweise
-        Assert.Contains("1 Ordner nicht lesbar – dort konnte nichts geprüft werden.", text);
+        Assert.Contains("1 Ordner nicht oder nur teilweise lesbar – was dort fehlt, ist nicht geprüft.", text);
         Assert.Contains("Achtung: ", text);
         // Befunde mit Regeltitel, Meldung, Konto
         Assert.Contains("Breite Gruppe darf schreiben", text);

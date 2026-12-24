@@ -937,6 +937,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Finding_OwnerIsUser" xml:space="preserve">
     <value>Le propriétaire est le compte d’utilisateur « {0} ».</value>
   </data>
+  <data name="Finding_PartlyReadableFile" xml:space="preserve">
+    <value>Fichier vérifié en partie seulement : {0} – les entrées lues sont évaluées.</value>
+  </data>
+  <data name="Finding_PartlyReadableFolder" xml:space="preserve">
+    <value>Dossier vérifié en partie seulement : {0} – les entrées lues de ce dossier sont évaluées, mais il peut manquer quelque chose en dessous.</value>
+  </data>
   <data name="Finding_ShareEveryone" xml:space="preserve">
     <value>Autorisation du partage « {0} » : « {1} » – la protection repose uniquement sur NTFS.</value>
   </data>
@@ -1047,6 +1053,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Fo_OwnerUnknown" xml:space="preserve">
     <value>Propriétaire inconnu</value>
+  </data>
+  <data name="Fo_PartlyReadableWho" xml:space="preserve">
+    <value>Ce dossier n’a pu être lu qu’en partie : {0}. La liste vaut pour les autorisations lues.</value>
   </data>
   <data name="Fo_PersonRowText" xml:space="preserve">
     <value>{0}, partage {1}, NTFS {2}, {3}</value>
@@ -2103,10 +2112,10 @@ Les rapports déjà enregistrés sont conservés.</value>
     <value>Pour {0} partage, les autorisations du partage étaient illisibles – l’accès y est évalué uniquement d’après les autorisations NTFS.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersMany" xml:space="preserve">
-    <value>{0} dossiers illisibles – rien n’a pu y être vérifié.</value>
+    <value>{0} dossiers illisibles ou lisibles en partie seulement – ce qui y manque n’a pas été vérifié.</value>
   </data>
   <data name="Report_WarnUnreadableFoldersOne" xml:space="preserve">
-    <value>{0} dossier illisible – rien n’a pu y être vérifié.</value>
+    <value>{0} dossier illisible ou lisible en partie seulement – ce qui y manque n’a pas été vérifié.</value>
   </data>
   <data name="ReportFile_CannotReplace" xml:space="preserve">
     <value>Impossible de remplacer le fichier {0} – est-il encore ouvert (par ex. dans Excel) ou l’autorisation d’écriture manque-t-elle ?</value>
@@ -2379,7 +2388,7 @@ Les rapports déjà enregistrés sont conservés.</value>
     <value>Partage : tout le monde peut modifier</value>
   </data>
   <data name="Rule_ZT09_Explanation" xml:space="preserve">
-    <value>Le dossier (ou le fichier) n’a pas pu être lu, par exemple parce que l’accès a été refusé. Ses autorisations et tout ce qui se trouve en dessous n’ont pas été vérifiés lors de cette analyse.</value>
+    <value>Le dossier (ou le fichier) n’a pas pu être lu, ou seulement en partie, par exemple parce que l’accès a été refusé. Si ses autorisations étaient lisibles, elles sont évaluées. Si son contenu n’a pas pu être listé, rien de ce qui se trouve en dessous n’a été vérifié lors de cette analyse.</value>
   </data>
   <data name="Rule_ZT09_Recommendation" xml:space="preserve">
     <value>Corriger la cause ou analyser avec un compte autorisé à lire les autorisations, puis relancer l’analyse.</value>

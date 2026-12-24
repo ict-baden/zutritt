@@ -517,6 +517,25 @@ public sealed class EffectiveAccessTests
         Assert.Empty(EffectiveAccess.PeopleForFolder(scan, personal));
     }
 
+    [Fact]
+    public void Gelesene_Rechte_zaehlen_auch_wenn_der_Inhalt_nicht_auflistbar_war()
+    {
+        var u = Sid(2001);
+        var b = new ScanBuilder().User(u, @"T\u");
+        var f = b.LocalFolder(@"D:\Daten", 0, Allow(u, Modify));
+        f.Error = "Inhalt nicht auflistbar: Zugriff verweigert";
+
+        Assert.Equal(AccessLevel.Aendern, Assert.Single(EffectiveAccess.PeopleForFolder(b.Scan, f)).Effective);
+        Assert.Equal(u, Assert.Single(EffectiveAccess.ForFolder(b.Scan, f)).Sid);
+        Assert.Equal(@"D:\Daten", Assert.Single(EffectiveAccess.ForPerson(b.Scan, u)).Path);
+        Assert.Equal(1, PeopleAccess.Compute(new AccessContext(b.Scan), [u]).Summary(u).Folders);
+
+        // Abgeleitet wird von einem Ordner mit Fehler weiterhin nichts: Was darunter liegt, hat niemand gesehen
+        var ctx = new AccessContext(b.Scan);
+        Assert.Same(f, ctx.NodeAt(@"D:\Daten", isFile: false));
+        Assert.Null(ctx.NodeAt(@"D:\Daten\Labor", isFile: false));
+    }
+
     // ---------- PeopleForFolder ----------
 
     [Fact]

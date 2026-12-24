@@ -19,7 +19,7 @@ What Zutritt cannot see or decide, stated plainly. Where it has to guess, it err
 
 Zutritt reports what the scanning account can read ([details](installation.md#rights-for-scanning)).
 
-- A folder whose permissions or contents cannot be read becomes [ZT09](rules.md#zt09--folder-not-readable). If its contents cannot be listed, **nothing below it is assessed**; if it can still be listed, its subfolders are scanned and assessed individually.
+- A folder whose permissions or contents cannot be read becomes [ZT09](rules.md#zt09--folder-not-readable). If its permissions could be read, they are assessed anyway. If its contents cannot be listed, **nothing below it is assessed**; if it can still be listed, its subfolders are scanned and assessed individually.
 - Without administrator rights on a server, the share permissions are unknown ([ZT13](rules.md#zt13--share-permissions-not-readable)); access over the network is then rated by NTFS alone, which can be more than actually possible.
 - Zutritt does not elevate itself. Local folders that only administrators may read need *Run as administrator*.
 

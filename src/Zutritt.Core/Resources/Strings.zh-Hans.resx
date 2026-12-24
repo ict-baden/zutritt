@@ -932,6 +932,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Finding_OwnerIsUser" xml:space="preserve">
     <value>所有者是用户账户“{0}”。</value>
   </data>
+  <data name="Finding_PartlyReadableFile" xml:space="preserve">
+    <value>文件仅部分检查：{0}——已读取的条目已评估。</value>
+  </data>
+  <data name="Finding_PartlyReadableFolder" xml:space="preserve">
+    <value>文件夹仅部分检查：{0}——此文件夹已读取的条目已评估，但其下可能有遗漏。</value>
+  </data>
   <data name="Finding_ShareEveryone" xml:space="preserve">
     <value>共享权限“{0}”：“{1}”——保护完全依赖 NTFS。</value>
   </data>
@@ -1042,6 +1048,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Fo_OwnerUnknown" xml:space="preserve">
     <value>所有者未知</value>
+  </data>
+  <data name="Fo_PartlyReadableWho" xml:space="preserve">
+    <value>该文件夹只能部分读取：{0}。此列表依据已读取的权限。</value>
   </data>
   <data name="Fo_PersonRowText" xml:space="preserve">
     <value>{0}，共享 {1}，NTFS {2}，{3}</value>
@@ -2098,10 +2107,10 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>有 {0} 个共享的共享权限不可读——这些位置的访问仅根据 NTFS 权限评估。</value>
   </data>
   <data name="Report_WarnUnreadableFoldersMany" xml:space="preserve">
-    <value>{0} 个文件夹不可读——那里无法检查任何内容。</value>
+    <value>{0} 个文件夹不可读或仅部分可读——其中缺失的内容未检查。</value>
   </data>
   <data name="Report_WarnUnreadableFoldersOne" xml:space="preserve">
-    <value>{0} 个文件夹不可读——那里无法检查任何内容。</value>
+    <value>{0} 个文件夹不可读或仅部分可读——其中缺失的内容未检查。</value>
   </data>
   <data name="ReportFile_CannotReplace" xml:space="preserve">
     <value>无法替换文件 {0}——它是否仍处于打开状态（例如在 Excel 中），或者缺少写入权限？</value>
@@ -2374,7 +2383,7 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>共享：所有人都可更改</value>
   </data>
   <data name="Rule_ZT09_Explanation" xml:space="preserve">
-    <value>无法读取该文件夹（或文件），例如因为访问被拒绝。本次扫描未检查其权限及其下的所有内容。</value>
+    <value>无法读取或只能部分读取该文件夹（或文件），例如因为访问被拒绝。如果其权限可读，则已评估。如果无法列出其内容，则本次扫描未检查其下的任何内容。</value>
   </data>
   <data name="Rule_ZT09_Recommendation" xml:space="preserve">
     <value>排除原因，或使用有权读取权限的账户进行扫描，然后重新扫描。</value>

@@ -398,17 +398,18 @@ internal sealed class AccessContext
     /// <summary>
     /// Knoten für einen Pfad: der gespeicherte Knoten oder – wenn der Pfad in diesem Lauf nicht gespeichert
     /// wurde – ein nachgebildeter, der vom nächsthöheren gespeicherten Ordner erbt. null, wenn das nicht
-    /// geht (Pfad außerhalb der Ziele) oder der Knoten bzw. sein Vorfahr nicht lesbar war.
+    /// geht (Pfad außerhalb der Ziele), die Rechte des Knotens nicht gelesen sind oder sein Vorfahr einen Fehler hatte.
     /// </summary>
     public FolderNode? NodeAt(string path, bool isFile)
     {
         _stored ??= BuildStoredIndex();
         if (_stored.TryGetValue(PathOrder.Normalize(path), out var node))
-            return node.Error is null ? node : null;
+            return node.PermissionsRead ? node : null;
 
         for (var p = PathOrder.Parent(path); p is not null; p = PathOrder.Parent(p))
         {
             if (!_stored.TryGetValue(PathOrder.Normalize(p), out var ancestor) || ancestor.IsFile) continue;
+            // Auch mit gelesenen Rechten: War der Inhalt nicht auflistbar, ist über Unterordner nichts bekannt
             if (ancestor.Error is not null) return null;
             var distance = PathOrder.Distance(ancestor.Path, path);
             return distance is > 0 ? Inherit(ancestor, path, distance.Value, isFile) : null;

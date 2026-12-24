@@ -68,7 +68,7 @@ public sealed class PeopleAccessTests
     /// <summary>Zusätzliche Ordner mit den Einträgen vorhandener, aber anderem Pfad und Besitzer – teils in tieferen Ebenen.</summary>
     private static void AddCopies(ScanResult scan, Random random)
     {
-        var originals = scan.Folders.Where(f => f.Error is null).ToList();
+        var originals = scan.Folders.Where(f => f.PermissionsRead).ToList();
         string[] owners = [Sid(2001), Sid(2002), Sid(1001), S.Administrators];
         for (int i = 0; i < 12 && originals.Count > 0; i++)
         {

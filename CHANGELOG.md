@@ -8,6 +8,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ### Behoben
 - **Gelöschte Läufe** blieben lesbar in der Datenbank stehen: *Lauf löschen* entfernte den Lauf, aber Namen, Pfade und Rechte daraus fanden sich weiter in `zutritt.db` und `zutritt.db-wal`, bis die Stelle zufällig überschrieben wurde. Zutritt überschreibt sie jetzt, schreibt die Datei danach neu und leert die `-wal`-Datei; damit verschwinden beim nächsten Löschen auch die Reste früher gelöschter Läufe. Bei einer großen Datenbank dauert das Löschen dadurch einen Moment länger. Sicherungen der Datei sind nicht betroffen (`docs/data-and-privacy.md`, „Deleting runs“).
+- **Ordner mit lesbaren Rechten, aber nicht auflistbarem Inhalt** zählten als ganz ungeprüft: Ein gelesenes „Jeder: Ändern“ ergab keinen Befund, und auf den Seiten *Ordner* und *Personen* fehlte der Zugriff. Befunde, effektive Rechte, Vergleich und Berichte werten solche Ordner jetzt aus; ZT09 bleibt und sagt, dass darunter etwas fehlen kann. Dasselbe gilt für Ordner mit einem unbekannten Eintragstyp: Ihre übrigen Einträge zählen. Läufe über solche Ordner können dadurch neue Befunde und einen höheren Exitcode ergeben.
 
 ### Geändert
 - Ein Lauf wartet beim Speichern bis zu zwei Minuten (bisher 30 s), wenn ein anderes Zutritt die Datenbank gerade beschreibt, etwa weil dort ein Lauf gelöscht wird.

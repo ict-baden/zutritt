@@ -391,9 +391,12 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
         int version = ++_peopleVersion;
         PeopleTable.ItemsSource = null;
         BroadNotice.Visibility = Visibility.Collapsed;
+        // Rechte gelesen, aber z. B. Inhalt nicht auflistbar: Personen zeigen und sagen, worauf die Liste beruht
+        PartlyNotice.Visibility = folder is { Error: not null, PermissionsRead: true } ? Visibility.Visible : Visibility.Collapsed;
+        PartlyText.Text = folder.Error is { } error ? Texts.Format(Strings.Fo_PartlyReadableWho, error.TrimEnd('.')) : "";
         TabPeople.Header = Strings.Fo_WhoCanEnter;
         PeopleStatus.Visibility = Visibility.Visible;
-        if (folder.Error is not null)
+        if (!folder.PermissionsRead)
         {
             PeopleStatus.Text = Strings.Fo_UnreadableWho;
             _peopleTask = Task.CompletedTask;

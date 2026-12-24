@@ -377,6 +377,30 @@ public sealed class FindingRulesTests
     }
 
     [Fact]
+    public void Gelesene_Rechte_zaehlen_auch_wenn_der_Inhalt_nicht_auflistbar_war()
+    {
+        // Bisher fielen mit dem Lesefehler alle Befunde des Ordners weg, obwohl „Jeder: Ändern“ gelesen war
+        var u = Sid(2001);
+        var b = new ScanBuilder().User(u, @"T\u", disabled: true);
+        var f = b.Folder("", 0, Allow(S.Everyone, Modify), Allow(u, Full));
+        f.Error = "Inhalt nicht auflistbar: Zugriff verweigert";
+
+        var findings = FindingRules.Evaluate(b.Scan);
+        Assert.Equal(["ZT01", "ZT03", "ZT05", "ZT09", "ZT12"], findings.Select(x => x.RuleId).Order(StringComparer.Ordinal));
+        Assert.Equal("Ordner nur teilweise geprüft: Inhalt nicht auflistbar: Zugriff verweigert – die gelesenen Einträge dieses Ordners "
+            + "sind ausgewertet, darunter kann etwas fehlen.", findings.Single(x => x.RuleId == "ZT09").Message);
+    }
+
+    [Fact]
+    public void Ohne_gelesene_Rechte_bleibt_es_beim_Hinweis()
+    {
+        var b = new ScanBuilder();
+        b.Scan.Folders.Add(new FolderNode { Path = Share, ShareUnc = Share, OwnerSid = Sid(2001), Error = "Zugriff verweigert", InheritanceBroken = true });
+        var finding = Assert.Single(FindingRules.Evaluate(b.Scan));
+        Assert.Equal("Ordner nicht lesbar: Zugriff verweigert – Berechtigungen hier und darunter nicht geprüft.", finding.Message);
+    }
+
+    [Fact]
     public void Datei_mit_eigenem_Recht_und_Besitzer()
     {
         var u = Sid(2001);

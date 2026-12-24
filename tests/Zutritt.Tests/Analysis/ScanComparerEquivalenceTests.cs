@@ -57,7 +57,7 @@ public sealed class ScanComparerEquivalenceTests
         var newCtx = new AccessContext(newer, membership);
         var people = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.Kind == PrincipalKind.Benutzer)
             .Select(p => p.Sid).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var paths = older.Folders.Concat(newer.Folders).Where(f => f.Error is null)
+        var paths = older.Folders.Concat(newer.Folders).Where(f => f.PermissionsRead)
             .GroupBy(f => f.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First());
 
         var changes = new List<string>();

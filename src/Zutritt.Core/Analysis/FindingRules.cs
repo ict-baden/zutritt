@@ -98,9 +98,16 @@ public static class FindingRules
         {
             if (folder.Error is not null)
             {
-                sink.Add(Unreadable, folder.Path, null,
-                    Texts.Format(folder.IsFile ? Strings.Finding_UnreadableFile : Strings.Finding_UnreadableFolder, folder.Error.TrimEnd('.')));
-                continue;
+                // Rechte trotzdem gelesen (Inhalt nicht auflistbar, unbekannter Eintragstyp): melden und unten auswerten
+                var message = (folder.PermissionsRead, folder.IsFile) switch
+                {
+                    (true, true) => Strings.Finding_PartlyReadableFile,
+                    (true, false) => Strings.Finding_PartlyReadableFolder,
+                    (false, true) => Strings.Finding_UnreadableFile,
+                    (false, false) => Strings.Finding_UnreadableFolder,
+                };
+                sink.Add(Unreadable, folder.Path, null, Texts.Format(message, folder.Error.TrimEnd('.')));
+                if (!folder.PermissionsRead) continue;
             }
             // Ordner, deren Rechte Windows selbst setzt und pflegt: dort nur Befunde, die eine echte Gefahr zeigen
             bool managed = IsWindowsManaged(folder);

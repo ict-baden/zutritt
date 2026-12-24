@@ -191,18 +191,32 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <Border x:Name="BroadNotice" CornerRadius="6" Padding="12,9" Margin="0,0,0,8" Visibility="Collapsed"
-                                        Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="14" Margin="0,1,10,0" VerticalAlignment="Top"
-                                                   Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
-                                        <TextBlock x:Name="BroadText" Grid.Column="1" Style="{StaticResource Body}" FontSize="13"/>
-                                    </Grid>
-                                </Border>
+                                <StackPanel>
+                                    <Border x:Name="PartlyNotice" CornerRadius="6" Padding="12,9" Margin="0,0,0,8" Visibility="Collapsed"
+                                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="14" Margin="0,1,10,0" VerticalAlignment="Top"
+                                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
+                                            <TextBlock x:Name="PartlyText" Grid.Column="1" Style="{StaticResource Body}" FontSize="13"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="BroadNotice" CornerRadius="6" Padding="12,9" Margin="0,0,0,8" Visibility="Collapsed"
+                                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="&#xE716;" Style="{StaticResource Icon}" FontSize="14" Margin="0,1,10,0" VerticalAlignment="Top"
+                                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
+                                            <TextBlock x:Name="BroadText" Grid.Column="1" Style="{StaticResource Body}" FontSize="13"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
                                 <ListView x:Name="PeopleTable" Grid.Row="1" Style="{DynamicResource ListTable}" ui:ListTable.Columns="2*:140, 96, 96, 2*:110, 32"
                                           AutomationProperties.Name="{x:Static res:Strings.Excel_PeopleWithAccess}">
                                     <ListView.View>

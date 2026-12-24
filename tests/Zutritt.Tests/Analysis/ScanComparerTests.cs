@@ -351,6 +351,20 @@ public sealed class ScanComparerTests
     }
 
     [Fact]
+    public void Gelesene_Rechte_eines_nicht_auflistbaren_Ordners_werden_verglichen()
+    {
+        var newer = Newer(s =>
+        {
+            SetAces(s, @"\QC", Allow(S.System, S.Full), Allow(S.Administrators, S.Full), Allow(S.QcTeam, S.Modify), Allow(S.Max, S.Read));
+            Node(s, @"\QC").Error = "Inhalt nicht auflistbar: Zugriff verweigert";
+        });
+        var result = ScanComparer.Compare(Evaluated(), newer);
+        Assert.Equal([(Root + @"\QC", ChangeKind.Geaendert, S.Max)], result.AceChanges.Select(c => (c.Path, c.Kind, c.Sid)));
+        Assert.Equal([new AccessChange(Root + @"\QC", S.Max, AccessLevel.Vollzugriff, AccessLevel.Lesen)], result.AccessChanges);
+        Assert.DoesNotContain(result.ResolvedFindings, f => f.RuleId == "ZT03");
+    }
+
+    [Fact]
     public void Unter_nicht_lesbarem_Ordner_wird_nichts_nachgebildet()
     {
         // Älterer Lauf kannte \Personal\Akten mit eigenen Rechten nicht, weil \Personal nicht lesbar war
