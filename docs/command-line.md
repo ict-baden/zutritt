@@ -42,6 +42,8 @@ Commands and options are not case-sensitive. Options start with `--`; everything
 | `D:\Daten` | a local folder; `D:` alone means the whole drive |
 | `.` | all disk shares of this PC, through their local paths |
 
+Give full paths. A relative path (`scan Daten`) works, but it counts from the folder Zutritt is started in and is stored as typed: neither the comparison nor the form in the window, which starts with the targets of the newest run, can tell later which folder was meant.
+
 Several targets can be given in one run. A target that lies inside another target is scanned only once, as its own root. Device paths (`\\.\…`, `\\?\Volume{…}`) are rejected.
 
 ## scan
@@ -82,7 +84,7 @@ Notes:
 **Output** (example, shortened). In a console window the progress is one line that updates itself; when the output is redirected, only the phases are printed.
 
 ```text
-Zutritt 0.1.0 – Scan von \\FS01
+Zutritt 1.1.0 – Scan von \\FS01
 Ziele …
 Ordner …
 Konten …
@@ -95,13 +97,13 @@ Bericht geschrieben: D:\Berichte\Zutritt.pdf
   Dauer            4:37 min
   Ordner geprüft   18.734, davon 42 mit eigenen Rechten
   Nicht lesbar     2
-  Befunde          Hoch 5 · Mittel 15 · Niedrig 7 · Info 9
+  Befunde          Hoch 5 · Mittel 16 · Niedrig 7 · Info 9
 
 Wichtigste Befunde:
   Hoch    ZT01  \\FS01\Labor\Austausch
   Hoch    ZT05  \\FS01\Labor\QC
   …
-  … und 5 weitere (alle im Bericht)
+  … und 6 weitere (alle im Bericht)
 
 Seit dem Lauf vom 05.10.2026, 06:00: 4 neue, 3 behobene Befunde, 80 Zugriffsänderungen, …
 
@@ -121,8 +123,8 @@ Zutritt.exe liste --db D:\Zutritt\zutritt.db
 Gespeicherte Läufe in C:\Users\admin\AppData\Local\Zutritt\zutritt.db:
 
     Id  Datum                Ordner  Befunde   Hoch  Ziele
-    12  12.10.2026, 06:00    18.734       36      5  \\FS01
-    11  05.10.2026, 06:00    18.702       35      4  \\FS01
+    12  12.10.2026, 06:00    18.734       37      5  \\FS01
+    11  05.10.2026, 06:00    18.690       36      5  \\FS01
 ```
 
 *Ordner* is the number of folders checked, *Hoch* the number of high findings. Without a database, `liste` says so and ends with exit code 0; if it cannot get at the file, for example in the profile of another account, that is an error (ZUT-0201, exit code 3).
@@ -187,6 +189,7 @@ schtasks /create /tn "Zutritt Wochenbericht" /sc weekly /d MO /st 06:00 /tr ^
 
 Things to decide when you create the task:
 
+- **The program.** For a task with highest privileges, use the installed Zutritt (MSI) as above, not the single `Zutritt.exe`: that one unpacks libraries into `%TEMP%` and does not check them at the next start ([Installation › Single exe and ZIP](installation.md#single-exe-and-zip)).
 - **The account.** The task needs the [rights for scanning](installation.md#rights-for-scanning) – typically an account that is local administrator on the file servers. Add `/ru <account> /rp *` to `schtasks`, or set it in the Task Scheduler UI, and use *Run with highest privileges* (`/rl highest`) when local folders are scanned.
 - **The database.** Without `--db`, runs go to `%LocalAppData%\Zutritt\zutritt.db` **of the task's account** – if that is not your own account, they do not show up in your window, and `--vergleich` compares only with that account's history. To see the task's runs in the window, open its database there: `Zutritt.exe --db <pfad>` or *Info* › *Andere Datenbank öffnen …* ([Opening another database](#opening-another-database)); `liste`, `bericht` and `loeschen` take `--db` as well. Easiest is to give the task a database in a folder of its own, e.g. `--db D:\Zutritt\zutritt.db`, that only the task's account and the people who may see the runs can access. See [Data & privacy](data-and-privacy.md#where-it-is-stored) before choosing a location.
 - **The report file.** A fixed name such as `Zutritt.pdf` is overwritten every week. Run a small `.cmd` file that builds a dated name if you want to keep every report – the database keeps every run unless you delete it, and `bericht <id>` can recreate the report of any stored run later.

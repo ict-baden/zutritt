@@ -31,7 +31,7 @@ All pages show the **loaded run**. A run is one completed scan; it is saved and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-dark.png">
-  <img alt="Übersicht: result banner for \\FS01 with buttons “Befunde ansehen” and “Änderungen ansehen”, eight tiles with counts, and the form “Neuer Scan” with targets, options and “Scan starten”." src="assets/screenshots/overview-light.png" width="900">
+  <img alt="Übersicht: result banner for \\FS01 with buttons “Befunde ansehen” and “Änderungen ansehen”, eight tiles with counts, and the form “Neuer Scan” with targets, options and “Scan starten”; above the form the button “Einstellungen des geladenen Laufs übernehmen”." src="assets/screenshots/overview-light.png" width="900">
 </picture>
 
 ### Start a scan – *Neuer Scan*
@@ -84,7 +84,7 @@ Below the form, the list of saved runs shows *Datum*, *Ziele*, *Ordner*, *Befund
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/findings-dark.png">
-  <img alt="Befunde: severity chips Hoch 5, Mittel 15, Niedrig 7, Info 9, a rule filter and a search box; the list grouped by severity; on the right the detail of a ZT01 finding with path, account, “Warum ist das wichtig?”, “Empfehlung” and “Ordner anzeigen”." src="assets/screenshots/findings-light.png" width="900">
+  <img alt="Befunde: chips for the severities Hoch, Mittel, Niedrig and Info with their counts, a rule filter and a search box; the list grouped by severity; on the right the detail of a ZT01 finding with path, account, “Warum ist das wichtig?”, “Empfehlung” and “Ordner anzeigen”." src="assets/screenshots/findings-light.png" width="900">
 </picture>
 
 - **Filter:** the chips *Hoch*, *Mittel*, *Niedrig*, *Info* switch severities on and off; *Alle Regeln* filters by rule; the search box (*Pfad, Konto oder Text*) searches path, account and message.
@@ -129,7 +129,7 @@ What each rule means: [Rules reference](rules.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/people-dark.png">
-  <img alt="Personen: list of role accounts such as “Labor Mitarbeitende 01” and “Produktionsleitung” with folder counts and a “deaktiviert” tag; on the right the account QC-Leitung (MUSTER\qc.leitung) with account type, SID, seven group memberships and the table of 26 folders with right and group chain." src="assets/screenshots/people-light.png" width="900">
+  <img alt="Personen: list of role accounts such as “Labor Mitarbeitende 01” and “Produktionsleitung” with folder counts and a “deaktiviert” tag; on the right the account QC-Leitung (MUSTER\qc.leitung) with account type, SID, group memberships and the table of folders with right and group chain." src="assets/screenshots/people-light.png" width="900">
 </picture>
 
 - **The list** contains every user account that appears in the run – in an ACL or as a member of a resolved group – with the number of folders it can access and a *deaktiviert* (disabled) tag. Search with *Name oder Konto suchen*. The caption counts people and disabled accounts; a line below it says for how many groups the members could not be read – people in them are missing here.
@@ -141,7 +141,7 @@ A double-click on a row, or <kbd>Enter</kbd>, opens the folder on the *Ordner* p
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/comparison-dark.png">
-  <img alt="Vergleich: “Verglichen mit 05.10.2026, 06:00 · \\FS01 · 36 Befunde”, seven days earlier; five tiles for new findings, resolved findings, access changes, ACL changes and memberships; the list of the four new findings." src="assets/screenshots/comparison-light.png" width="900">
+  <img alt="Vergleich: “Verglichen mit” the run of seven days earlier; five tiles for new findings, resolved findings, access changes, ACL and folder changes and memberships; the list of the new findings." src="assets/screenshots/comparison-light.png" width="900">
 </picture>
 
 *Verglichen mit* (compared with) preselects the previous run with the same targets; you can choose any earlier run instead. If that run had different targets, a warning says that differences may come from that. A warning also names how many findings and folders of the older run the newer one could not check – they do not count as resolved ([details](how-it-works.md#comparison)); the reports list them as *Nicht geprüft*. The tiles select the list below:
@@ -175,7 +175,7 @@ The file name is suggested as `Zutritt-Bericht-<target>-<date>`. After saving, *
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/about-dark.png">
-  <img alt="Info: Zutritt with version, build and .NET version, © 2026 ICT Baden GmbH · MIT-Lizenz; the database path with “Ordner öffnen”; the card “Nur lesend, Daten bleiben hier” with the sentence that the software sends no data to ICT Baden; under Lizenz the cards “MIT-Lizenz” with “Lizenztext anzeigen” and “Drittanbieter-Lizenzen”; under Hilfe und Links “Hilfe &amp; Support” and “Diagnosepaket erstellen” with the switch “Ohne Namen und Adressen”." src="assets/screenshots/about-light.png" width="900">
+  <img alt="Info: Zutritt with version, build and .NET version, © 2026 ICT Baden GmbH · MIT-Lizenz; the database path with “Andere Datenbank öffnen …” and “Ordner öffnen”; the card “Nur lesend, Daten bleiben hier” with the sentence that the software sends no data to ICT Baden; the card “Sprache” with “Wie Windows (Deutsch)”; under Lizenz the cards “MIT-Lizenz” with “Lizenztext anzeigen” and “Drittanbieter-Lizenzen”; under Hilfe und Links “Hilfe &amp; Support”." src="assets/screenshots/about-light.png" width="900">
 </picture>
 
 From top to bottom:
@@ -185,7 +185,7 @@ From top to bottom:
 | *Zutritt* | Version, build (commit) and .NET version, e.g. *Version 0.1.0 · Build abc1234*; *© 2026 ICT Baden GmbH · MIT-Lizenz*. |
 | *Datenbank* | Where the run history is (`%LocalAppData%\Zutritt\zutritt.db`, in the demo a temporary file); *Ordner öffnen* opens the folder. *Andere Datenbank öffnen …* (open another database) shows the runs of another file in a second window, for example those of a scheduled task; its title bar carries the file name ([Command line › Opening another database](command-line.md#opening-another-database)). |
 | *Nur lesend, Daten bleiben hier* | Zutritt changes nothing – and *Diese Software sendet keine Daten an ICT-Baden* (sends no data to ICT Baden). |
-| *Sprache* | The language of window, command line and reports: *Wie Windows* (*Vorgabe für diesen Rechner* if an administrator preset a language for all users) or one of the five languages; takes effect at the next start ([Languages](#languages)). Not in the screenshot above yet. |
+| *Sprache* | The language of window, command line and reports: *Wie Windows* (*Vorgabe für diesen Rechner* if an administrator preset a language for all users) or one of the five languages; takes effect at the next start ([Languages](#languages)). |
 | *MIT-Lizenz* › *Lizenztext anzeigen* | The licence text of Zutritt in a window. |
 | *Drittanbieter-Lizenzen* › *Anzeigen* | `THIRD-PARTY-NOTICES.txt`: every library Zutritt contains, with version, source, copyright and licence text. Built into the program, so it works for the single `Zutritt.exe` as well. |
 | *Hilfe & Support* | Opens [SUPPORT.md](../SUPPORT.md): free help on GitHub, guaranteed help with a support contract. |

@@ -70,7 +70,7 @@ The sections:
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/report-cover.png" alt="Cover page: ZUTRITT, Berechtigungsbericht, the run details for \\FS01, findings 5 Hoch · 15 Mittel · 7 Niedrig · 9 Info, compared with the run of 05.10.2026, and the table of contents." width="420"><br><sub><b>Cover</b> with run details and table of contents</sub></td>
+    <td width="50%" valign="top"><img src="assets/report-cover.png" alt="Cover page: ZUTRITT, Berechtigungsbericht, the run details for \\FS01, the findings per severity, the run compared with, and the table of contents." width="420"><br><sub><b>Cover</b> with run details and table of contents</sub></td>
     <td width="50%" valign="top"><img src="assets/report-summary.png" alt="Zusammenfassung: key numbers, four coloured tiles for the severities, notes with two warnings, the comparison in figures, and the start of the findings with ZT01." width="420"><br><sub><b>Summary</b> with severity tiles, notes and comparison</sub></td>
   </tr>
   <tr>

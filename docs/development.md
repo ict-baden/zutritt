@@ -50,8 +50,8 @@ The xUnit project `tests/Zutritt.Tests` targets two frameworks:
 
 | Target | Runs on | Contains |
 |---|---|---|
-| `net10.0-windows` | Windows | everything – about 1,260 tests |
-| `net10.0` | any system | the platform-neutral tests – about 950: rules, effective access, comparison, identity resolution against fakes, storage, Excel and PDF, logging, time limits, the scanner against a fake platform |
+| `net10.0-windows` | Windows | everything – over 1,600 tests |
+| `net10.0` | any system | the platform-neutral tests – over 1,100: rules, effective access, comparison, identity resolution against fakes, storage, Excel and PDF, logging, time limits, the scanner against a fake platform |
 
 Everything under `tests/Zutritt.Tests/Windows/` is compiled for the Windows target only: ACL reading, shares, local accounts, the app (*Info* data, command line, demo data, third-party notices). Many of these are **integration tests against the real Windows**: they create temporary folders with real ACLs, real SMB shares and real local users and groups, scan them and clean up afterwards. They are marked `[AdminFact]` and are **skipped without administrator rights** – run the suite elevated before you trust a green result. The CI runner runs as administrator. Other markers:
 
@@ -69,7 +69,10 @@ Notable test groups:
 | `Analysis/*` | Rules on synthetic runs and on system folders (`FindingRulesSystemTests`), effective access, people access, comparison – including equivalence with the straightforward calculation and a time budget for large comparisons. |
 | `Identity/*` | SID resolution against a fake directory, SID text conversion, time limits, well-known SIDs. Active Directory can only be tested for the case “no domain controller reachable” and for the parts that need no domain (taking the member attribute apart, counting failures) – there is no domain on the development machine. |
 | `Storage/*`, `Reports/*` | Round trips through SQLite, large runs, Excel and PDF content and layout. |
-| `Windows/App/*` | `--version`, `--info` and `--lizenzen` (run as a real process), the *Info* data, demo data without person names, that every table column says what <kbd>Ctrl</kbd>+<kbd>C</kbd> copies (`PageXamlTests` reads the XAML files), and that every package in `Zutritt.deps.json` is listed in `THIRD-PARTY-NOTICES.txt`. |
+| `Windows/App/*` | `--version`, `--info` and `--lizenzen` (run as a real process), the *Info* data, demo data without person names, that every table column says what <kbd>Ctrl</kbd>+<kbd>C</kbd> copies (`PageXamlTests` reads the XAML files), and that every package in `Zutritt.deps.json` is listed in `THIRD-PARTY-NOTICES.txt`. Around the window, but without opening one: which database a start opens (`StartOptionsTests`), the loaded run with saving, comparison and another database (`AppStateTests`), and the form for a new scan (`ScanFormTests`). |
+| `CommandLineScanTests`, `CommandLineTextTests` | The commands as they are typed, through `CommandLine.Execute` – without a console and without writing to the log in your profile, which `CommandLine.Run` and `App.OnStartup` do. |
+| `Windows/DllSearchPathTests` | Zutritt's own calls load Windows libraries only from the system folder. |
+| `ChangelogTests`, `DocumentationTests`, `SourceHeaderTests` | The changelog has a release text for every version, the README names no file of a particular version, every source file starts with the licence line. |
 
 ## Architecture
 
@@ -153,7 +156,7 @@ The jobs:
 
 1. **`linux`** (ubuntu-latest): checks the **syntax of every PowerShell step** of the workflows and of every `.ps1` script ([`ps-syntax.py`](../.github/scripts/ps-syntax.py), [`ps-syntax.ps1`](../.github/scripts/ps-syntax.ps1)) – including the steps that only run for tags or on `main`, and treating typographic quotes that delimit a string as an error. [`check-workflows.py`](../.github/scripts/check-workflows.py) checks the workflows themselves: every action pinned to a commit with its version as a comment, no token left behind by `actions/checkout`, a time limit for every job. It writes the release notes of the csproj version once if the changelog already has its section. Then it installs DejaVu and Liberation fonts, builds and runs `tests/Zutritt.Tests -f net10.0` – the platform-neutral part. Last, `dotnet list package --vulnerable` adds a warning to the run if a package has a known vulnerability; it does not fail the build.
 2. **`windows`** (windows-latest), once `linux` is green:
-   1. **Version:** a tag `v1.2.3` gives `1.2.3`; otherwise the csproj version plus the run number, e.g. `0.1.0-ci.12`. The MSI gets `0.1.0.12` (numbers only; for a tag `1.2.3`). The **file version** of the exe and the DLLs always ends in the run number, for a tag too (`1.2.3.57`): with `x.y.z.0` the release was older than a CI build of the same version, and Windows Installer did not copy `Zutritt.exe` when updating from `latest`. The step prints whether signing is active. For a tag, the **release notes** are written right away with [`.github/scripts/release-notes.ps1`](../.github/scripts/release-notes.ps1) – the part *English* of the version's section in `CHANGELOG.md` plus the list of files – so that a missing section stops the run before the build.
+   1. **Version:** a tag `v1.2.3` gives `1.2.3`; otherwise the csproj version plus the run number, e.g. `0.1.0-ci.12`. The MSI gets `0.1.0.12` (numbers only; for a tag `1.2.3`). The **file version** of the exe and the DLLs always ends in the run number, for a tag too (`1.2.3.57`): with `x.y.z.0` the release was older than a CI build of the same version, and Windows Installer did not copy `Zutritt.exe` when updating from `latest`. The step prints whether signing is active. For a tag, the **release notes** are written right away with [`.github/scripts/release-notes.ps1`](../.github/scripts/release-notes.ps1) – the part *English* of the version's section in `CHANGELOG.md` plus the list of files and how to check them – so that a missing section stops the run before the build.
    2. **Restore, build, test** (Release, both test targets one after the other, as administrator).
    3. **Publish** the three variants and **check the output**: neither the Windows SDK projection nor the unused PDFsharp extras (`PdfSharp.WPFonts`, `.Snippets`, `.Quality`) may appear, and the language files must be exactly `de`, `es`, `fr`, `zh-Hans` (English is built in).
    4. **Sign** the three `Zutritt.exe` – only when the organisation variable `SIGNING_ACCOUNT` is set, and never for pull requests. Signing uses Azure Artifact Signing with OIDC: secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, variables `SIGNING_ENDPOINT`, `SIGNING_ACCOUNT`, `SIGNING_PROFILE`. Without them the steps are skipped and the build stays green, unsigned.
@@ -167,13 +170,13 @@ Runs on the same branch are queued, so `latest` updates do not overtake each oth
 
 ### .NET updates
 
-`Zutritt-x64.msi` and `Zutritt.exe` contain the .NET runtime, so a security update of .NET reaches their users only with a new build. The nightly run therefore compares the runtime in the SBOM of `latest` with Microsoft's release list ([`runtime-update.py`](../.github/scripts/runtime-update.py)) and builds `latest` anew when a newer 10.0 patch is out, even if `main` has not changed. If the list or the SBOM cannot be read, it decides by the commits alone. A **tagged release** is never rebuilt: a .NET security update that can affect Zutritt is a reason for a patch release.
+`Zutritt-x64.msi` and `Zutritt.exe` contain the .NET runtime, so a security update of .NET reaches their users only with a new build. The nightly run therefore compares the runtime in the SBOM of `latest` with Microsoft's release list ([`runtime-update.py`](../.github/scripts/runtime-update.py)) and builds `latest` anew when a newer 10.0 patch is out, even if `main` has not changed. If the list or the SBOM cannot be read, it decides by the commits alone. In a public repository, GitHub switches off workflows with a schedule after 60 days without activity; `gh workflow list` shows whether *Build* is still active, `gh workflow enable build.yml` turns it on again. A **tagged release** is never rebuilt: a .NET security update that can affect Zutritt is a reason for a patch release.
 
 ## Releasing a version
 
 1. In [`CHANGELOG.md`](../CHANGELOG.md), rename *Unveröffentlicht* to `## [X.Y.Z] – YYYY-MM-DD` and start a new empty *Unveröffentlicht* above it. End the section with `### English` – the release notes in English (the changelog itself is German). The test `ChangelogTests` fails without it.
 2. Raise `<Version>` in `src/Zutritt/Zutritt.csproj` to `X.Y.Z` and merge to `main`.
-3. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. Check with `gh workflow list` that *Build* is active: a workflow that GitHub has switched off ([.NET updates](#net-updates)) does not build a tag either. Then tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`. The tagged commit must not contain `[skip ci]` in its message, or nothing is built.
 4. The CI builds, signs (when configured), writes the SBOM and the checksums and creates the release.
 5. Raise `<Version>` on `main` to the next patch version (`X.Y.Z+1`), so that builds of `main` are never named older than the release. `ChangelogTests` checks that the csproj is never behind the newest version in the changelog.
 6. Install the MSI on a clean machine, start the app and the demo, and check *Info* (version, build, licence).

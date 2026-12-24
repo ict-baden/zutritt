@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/ict-baden/zutritt/releases/latest"><img alt="Download: latest release" src="https://img.shields.io/github/v/release/ict-baden/zutritt?label=Download&logo=github&logoColor=white&color=2ea44f"></a>
-  <img alt="Windows 10 and 11, x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
+  <img alt="Windows 10, 11 and Server 2019 or later, x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20%7C%20Server%202019%2B%20x64-0078D4">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
   <img alt="Data stays local" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
   <img alt="Read-only" src="https://img.shields.io/badge/Access-read--only-2E7D32">
@@ -49,7 +49,7 @@
     <td width="33%" valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/overview-dark.png">
-        <img alt="Übersicht page: result tiles for 18,734 folders checked, 41 with their own permissions, 20 people, 2 unreadable, and findings by severity; below it the form for a new scan." src="docs/assets/screenshots/overview-light.png" width="290">
+        <img alt="Übersicht page: result tiles for the folders checked, those with their own permissions, people, unreadable folders and findings by severity; below them the form for a new scan." src="docs/assets/screenshots/overview-light.png" width="290">
       </picture>
       <br><b>Scan shares, servers and folders</b><br>
       <code>\\server\share</code>, a whole server, local folders or all shares of this PC. Junctions and mounted volumes are named but not followed.
@@ -75,7 +75,7 @@
     <td valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/people-dark.png">
-        <img alt="Personen page: the role account QC-Leitung with its group memberships and all 26 folders it can access, with right and group chain." src="docs/assets/screenshots/people-light.png" width="290">
+        <img alt="Personen page: the role account QC-Leitung with its group memberships and all folders it can access, with right and group chain." src="docs/assets/screenshots/people-light.png" width="290">
       </picture>
       <br><b>Where can this person go?</b><br>
       Every folder a person can reach, the effective right and the groups behind it – including nested groups and disabled accounts.
@@ -83,7 +83,7 @@
     <td valign="top">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/comparison-dark.png">
-        <img alt="Vergleich page: compared with the run of seven days earlier – 4 new findings, 3 resolved, 79 access changes, 6 ACL changes, 1 membership change." src="docs/assets/screenshots/comparison-light.png" width="290">
+        <img alt="Vergleich page: compared with the run of seven days earlier – tiles for new and resolved findings, access changes, ACL and folder changes and memberships, and the list of new findings." src="docs/assets/screenshots/comparison-light.png" width="290">
       </picture>
       <br><b>What changed since the last run?</b><br>
       New and resolved findings, changed ACL entries and group memberships, and who can now access more or less.
@@ -104,7 +104,7 @@
 <table>
   <tr>
     <td width="50%" valign="top"><b>Effective access, computed like Windows</b><br>Stored ACE order (non-canonical lists included), deny entries, inheritance, <i>OWNER RIGHTS</i>, share ∩ NTFS – checked against the Windows access check in the test suite</td>
-    <td width="50%" valign="top"><b>Groups down to people</b><br>Local accounts and groups of the scanned server and, on domain-joined PCs, Active Directory – nested, with cycle protection. Active Directory is so far tested against a simulated directory only (<a href="#limits-honestly">Limits</a>)</td>
+    <td width="50%" valign="top"><b>Groups down to people</b><br>Local accounts and groups of the scanned server and, on domain-joined PCs, Active Directory – nested, with cycle protection. Checked by hand against one real test domain; several domains and trusts are not tested (<a href="#limits-honestly">Limits</a>)</td>
   </tr>
   <tr>
     <td valign="top"><b>Orphaned is really orphaned</b><br>A SID is only reported as orphaned when the responsible account database was reachable and does not know the SID – an unreachable domain gives <i>Unbekannt</i> (unknown), not a deletion hint</td>
@@ -126,14 +126,16 @@
   </tr>
 </table>
 
-**① Download** – from the **[current release](https://github.com/ict-baden/zutritt/releases/latest)** (file names carry the version, e.g. `Zutritt-1.0.0-x64.msi`; `Zutritt.exe` keeps its name, so that scheduled tasks and scripts that call it keep working after an update, and so does `SHA256SUMS.txt`):
+**① Download** – from the **[current release](https://github.com/ict-baden/zutritt/releases/latest)** (file names carry the version, such as `Zutritt-<version>-x64.msi`; `Zutritt.exe` keeps its name, so that scheduled tasks and scripts that call it keep working after an update, and so does `SHA256SUMS.txt`):
 
 | File | What it is |
 |---|---|
-| **Zutritt-*version*-x64.msi** | Installer for all users: `C:\Program Files\Zutritt`, Start menu entry, no service, no autostart. No .NET runtime needed. Silent: `msiexec /i Zutritt-0.1.1-x64.msi /qn` – for Intune or GPO. |
+| **Zutritt-*version*-x64.msi** | Installer for all users: `C:\Program Files\Zutritt`, Start menu entry, no service, no autostart. No .NET runtime needed. Silent: `msiexec /i Zutritt-<version>-x64.msi /qn` – for Intune or GPO. |
 | **[Zutritt.exe](https://github.com/ict-baden/zutritt/releases/latest/download/Zutritt.exe)** | A single file that runs without installation and without a .NET runtime. |
 | Zutritt-*version*-win-x64-framework.zip | Small variant; needs the .NET 10 Desktop Runtime. |
 | [SHA256SUMS.txt](https://github.com/ict-baden/zutritt/releases/latest/download/SHA256SUMS.txt) | Checksums of all files – the builds are not code-signed yet, so check them ([how](docs/installation.md#verifying-the-download)). |
+
+Zutritt runs on 64-bit Windows 10 (1809 or later), Windows 11 and Windows Server 2019 or later ([requirements](docs/installation.md#requirements)).
 
 The newest build of `main` is the pre-release [**latest**](https://github.com/ict-baden/zutritt/releases/tag/latest), with fixed file names (`Zutritt-x64.msi`, `Zutritt.exe` …) – for trying changes before the next version, not for production.
 
