@@ -22,7 +22,7 @@ dotnet run --project src/Zutritt -- --demo
 - `installer/` – MSI (WiX 5)
 - `docs/` – Doku (Englisch), Bilder in `docs/assets/`
 - `tools/screenshots/` – erzeugt Screenshots, Berichtsseiten und Banner (`make-assets.ps1`)
-- `.github/` – CI (`workflows/build.yml`), Release „latest“ (`scripts/release-latest.ps1`), Stückliste auf das Ausgelieferte zuschneiden (`scripts/sbom-shipped.ps1`), Prüfungen der Workflows (`scripts/check-workflows.py`, `scripts/ps-syntax.*`), Issue-Formulare, Dependabot
+- `.github/` – CI (`workflows/build.yml`), Release „latest“ (`scripts/release-latest.ps1`), Stückliste auf das Ausgelieferte zuschneiden (`scripts/sbom-shipped.ps1`), Prüfungen der Workflows (`scripts/check-workflows.py`, `scripts/ps-syntax.*`), neue .NET-Laufzeit im Nachtlauf erkennen (`scripts/runtime-update.py`), Issue-Formulare, Dependabot
 
 ## Besonderheiten
 

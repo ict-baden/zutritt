@@ -5,7 +5,7 @@
 # (SBOM, interne Richtlinie 06), öffentliche Repos einen Herkunftsnachweis (interne Richtlinie 05).
 #
 # Wann wie viel gebaut wird (interne Richtlinie 04, beschrieben in docs/development.md): Pushs und PRs bauen nur den Job
-# „linux“, den Job „windows“ (mit Release) gibt es nachts (nur wenn main neu ist), bei Tags, von Hand, mit [voll] in
+# „linux“, den Job „windows“ (mit Release) gibt es nachts (nur wenn main oder .NET neu ist), bei Tags, von Hand, mit [voll] in
 # der Commit-Nachricht und bei PRs mit Label voll-bauen oder Windows-Pfaden (FULL_PATHS). Reine Doku startet nichts.
 #
 # Actions stehen mit Commit und Versionskommentar da, nicht mit einem Tag: Tags lassen sich verschieben, und der Job „windows“
@@ -42,7 +42,7 @@ env:
   SIGN: ${{ vars.SIGNING_ACCOUNT != '' && github.event_name != 'pull_request' }}
 
 jobs:
-  # Entscheidet, wie viel dieser Lauf baut. run=false: nichts zu tun (Nachtlauf ohne neue Commits).
+  # Entscheidet, wie viel dieser Lauf baut. run=false: nichts zu tun (Nachtlauf ohne neue Commits und ohne neue .NET-Laufzeit).
   # full=true: Windows, Pakete, Signieren, Releases. Sonst nur der Linux-Teil (bei Apps mit plattformneutralem Kern).
   gate:
     runs-on: ubuntu-latest
@@ -54,6 +54,14 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       full: ${{ steps.gate.outputs.full }}
     steps:
+      - name: Skripte (nur Nachtlauf)
+        if: github.event_name == 'schedule'
+        continue-on-error: true # ohne Skript entscheiden allein die Commits
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
       - name: Umfang bestimmen
         id: gate
         env:
@@ -69,6 +77,13 @@ jobs:
           DOC_PATHS: '(\.md$|^docs/|^LICENSE$|^\.github/ISSUE_TEMPLATE/)'
         run: |
           set -euo pipefail
+          # Gibt es seit dem letzten vollen Build eine neue .NET-Laufzeit? Die Pakete bringen sie mit. Jeder Fehler zählt als nein.
+          new_runtime() {
+            local dir; dir=$(mktemp -d)
+            gh release download latest -R "$GITHUB_REPOSITORY" -p "$APP-sbom.cdx.json" -D "$dir" >&2 || true
+            curl -fsSL --max-time 30 --retry 2 -o "$dir/releases-index.json" https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json || true
+            python3 .github/scripts/runtime-update.py "$dir/$APP-sbom.cdx.json" "$dir/releases-index.json" || echo false
+          }
           run=true; full=false
           case "$EVENT" in
             workflow_dispatch) full=true ;;
@@ -87,7 +102,8 @@ jobs:
                 # Scheitert der Vergleich (kein 'latest', Verlauf umgeschrieben), wird voll gebaut
                 changed=$(gh api "repos/$GITHUB_REPOSITORY/compare/$built...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null || echo '?')
                 if [ -n "$built" ] && ! grep -qvE "$DOC_PATHS" <<< "$changed"; then run=false; else full=true; fi # sonst nur Doku
-              fi ;;
+              fi
+              if [ "$run" = false ] && [ "$(new_runtime)" = true ]; then run=true; full=true; fi ;;
           esac
           echo "Ereignis: $EVENT  run=$run  full=$full"
           { echo "run=$run"; echo "full=$full"; } >> "$GITHUB_OUTPUT"
@@ -115,8 +131,10 @@ jobs:
           pwsh -NoProfile -File .github/scripts/ps-syntax.ps1 -Blocks "$RUNNER_TEMP/ps-blocks.json"
 
       - name: Workflow-Regeln (Actions auf Commits, Zeitgrenzen)
-        # Braucht wie ps-syntax.py python3-yaml
-        run: python3 .github/scripts/check-workflows.py
+        # Braucht wie ps-syntax.py python3-yaml. Dazu der Selbsttest des Skripts, das sonst nur im Nachtlauf läuft.
+        run: |
+          python3 .github/scripts/check-workflows.py
+          python3 .github/scripts/runtime-update.py --selftest
 
       - name: Release-Text der csproj-Version
         # Das Skript des Tag-Laufs einmal richtig ausführen. Hat der CHANGELOG schon den Abschnitt der csproj-Version

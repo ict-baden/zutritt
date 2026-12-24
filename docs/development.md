@@ -147,7 +147,7 @@ dotnet build installer/Zutritt.Installer.wixproj -c Release -p:ProductVersion=0.
 `.github/workflows/build.yml` runs for pushes to `main`, tags `v*`, pull requests, nightly and manual starts; changes to documentation only (`**.md`, `docs/**`, `LICENSE`, issue templates) start nothing. A first job **`gate`** decides how much a run builds (internal guideline 04, *Wann die CI baut*), because Windows minutes cost twice as much:
 
 - **Push to `main`, push to a pull request:** only `linux`.
-- **Full build** (`linux`, then `windows`): nightly when `main` has changed more than documentation since the last full build (the tag `latest`), tags `v*`, manual starts (`gh workflow run build.yml --ref main`), a push whose last commit message contains `[voll]`, and pull requests with the label `voll-bauen` or with changes that Linux does not build or test (`FULL_PATHS` in the workflow: `.github/`, `installer/`, the WPF app, `Zutritt.Platform.Windows`, the Windows tests, build settings, tools). On `main` a full build updates `latest`.
+- **Full build** (`linux`, then `windows`): nightly when `main` has changed more than documentation since the last full build (the tag `latest`) or when a newer .NET runtime than the one in `latest` is out ([below](#net-updates)), tags `v*`, manual starts (`gh workflow run build.yml --ref main`), a push whose last commit message contains `[voll]`, and pull requests with the label `voll-bauen` or with changes that Linux does not build or test (`FULL_PATHS` in the workflow: `.github/`, `installer/`, the WPF app, `Zutritt.Platform.Windows`, the Windows tests, build settings, tools). On `main` a full build updates `latest`.
 
 The jobs:
 
@@ -164,6 +164,10 @@ The jobs:
    9. **Release:** a tag `v*` creates the release *Zutritt v…* with these notes and versioned file names (except `Zutritt.exe`, which keeps its name for scheduled tasks and scripts, and `SHA256SUMS.txt`); for a pre-release without its own section the notes are a short pre-release note; a tag with a hyphen (`v1.2.0-rc1`) becomes a pre-release. A full build of `main` (see above) updates the release **`latest`** in place with [`.github/scripts/release-latest.ps1`](../.github/scripts/release-latest.ps1): new files are uploaded under temporary names first, then replace the old ones under the fixed names `Zutritt-x64.msi`, `Zutritt.exe`, `Zutritt-win-x64-framework.zip`, `Zutritt-sbom.cdx.json` and `SHA256SUMS.txt`, so the download links never break. `latest` is marked *Latest* as long as there is no tagged release; after the first tag it becomes a pre-release.
 
 Runs on the same branch are queued, so `latest` updates do not overtake each other; in a pull request a new push cancels the previous run. Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) proposes NuGet, GitHub Actions and npm updates, except the ones that would change a licence (see below) and new major versions of packages that belong to .NET itself. The workflows name actions by commit, not by tag, because a tag can be moved and the `windows` job may write releases; Dependabot raises the commit and the version comment together.
+
+### .NET updates
+
+`Zutritt-x64.msi` and `Zutritt.exe` contain the .NET runtime, so a security update of .NET reaches their users only with a new build. The nightly run therefore compares the runtime in the SBOM of `latest` with Microsoft's release list ([`runtime-update.py`](../.github/scripts/runtime-update.py)) and builds `latest` anew when a newer 10.0 patch is out, even if `main` has not changed. If the list or the SBOM cannot be read, it decides by the commits alone. A **tagged release** is never rebuilt: a .NET security update that can affect Zutritt is a reason for a patch release.
 
 ## Releasing a version
 

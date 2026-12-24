@@ -18,6 +18,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - Tests: Vornamen aus der Testliste entfernt (`DemoDataTests`).
 - Pakete aktualisiert: Microsoft.Data.Sqlite, System.DirectoryServices.AccountManagement und System.Security.Cryptography.Pkcs 10.0.16 (bisher 10.0.13), damit SQLitePCLRaw 2.1.14 mit SQLite 3.54.0 (bisher 3.53.3); für Tests und Stückliste Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 und CycloneDX 6.3.2. Ein Test vergleicht jetzt auch die SQLite-Version in `THIRD-PARTY-NOTICES.txt` mit der ausgelieferten Engine.
 - Die Stückliste (`Zutritt-…-sbom.cdx.json`) nennt jetzt auch die SQLite-Engine, die in `e_sqlite3.dll` steckt; bisher fand ein Schwachstellen-Scan der Stückliste nichts zu ihr.
+- Der Nachtlauf baut `latest` auch dann neu, wenn es eine neuere .NET-Laufzeit gibt und sich an Zutritt nichts geändert hat. Bisher blieb `latest` nach einem Sicherheitsupdate von .NET auf der alten Laufzeit stehen.
 - CI: Alle Actions sind auf einen Commit festgelegt statt auf ein Tag, `actions/checkout` hinterlässt kein Token im Arbeitsordner, jeder Job hat eine Zeitgrenze; ein Prüfschritt achtet darauf. Pakete mit bekannten Schwachstellen erscheinen als Warnung am Lauf. Dependabot schlägt alle Updates der Actions in einem PR vor und lässt 11.x der .NET-Pakete aus, solange Zutritt auf .NET 10 steht.
 
 ### Sicherheit
