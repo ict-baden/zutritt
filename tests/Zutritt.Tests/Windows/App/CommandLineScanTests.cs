@@ -131,6 +131,36 @@ public sealed class CommandLineScanTests : IDisposable
     }
 
     [Fact]
+    public void Vergleich_nennt_neue_Eintraege_und_Freigabe_Rechte()
+    {
+        // Bisher standen hier lauter Nullen: Der Ordner erbte vorher nur, und die Gruppe hat keine lesbaren Mitglieder
+        using var db = new TestDb();
+        using var store = db.Open();
+        const string fremd = "S-1-5-21-9-9-9-1500";
+        static ScanResult Run(DateTimeOffset started, bool changed)
+        {
+            var scan = SampleScan.Create(started);
+            scan.Principals[fremd] = new Principal { Sid = fremd, Name = @"X\Fremd", Kind = PrincipalKind.Gruppe, MembersUnknown = true };
+            if (changed)
+            {
+                var folder = new FolderNode { Path = @"\\FS01\Labor\Neu", Depth = 1, ShareUnc = @"\\FS01\Labor", OwnerSid = SampleScan.Administrators };
+                folder.Aces.Add(new AceEntry { Sid = fremd, Rights = SampleScan.Modify });
+                folder.Aces.AddRange(scan.Folders[0].Aces.Select(a => a with { IsInherited = true }));
+                scan.Folders.Add(folder);
+                scan.Shares[0] = scan.Shares[0] with { Permissions = [.. scan.Shares[0].Permissions, new ShareAce(fremd, ShareAccess.Aendern, false)] };
+            }
+            scan.Findings.AddRange(FindingRules.Evaluate(scan));
+            return scan;
+        }
+        store.Save(Run(DateTimeOffset.Now.AddDays(-1), changed: false));
+
+        CommandLine.FinishScan(store, Run(DateTimeOffset.Now, changed: true), compare: true, []);
+
+        Assert.Contains("0 neue, 0 behobene Befunde, 0 Zugriffsänderungen, 1 ACL-Änderungen, 0 Mitgliedschaftsänderungen, "
+            + "1 Ordner mit neuen oder entfallenen eigenen Rechten, 1 Änderungen an Freigabe-Rechten.", _stdout.ToString());
+    }
+
+    [Fact]
     public void Datenbank_unter_einer_Datei_bricht_vor_dem_Scan_ab()
     {
         using var temp = new TempFolder();

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
 using Zutritt.Core.Reports;
+using Zutritt.Tests.Analysis;
 using static Zutritt.Tests.Reports.ReportSamples;
 using static Zutritt.Tests.TestSupport.SampleScan;
 
@@ -438,6 +440,58 @@ public sealed class ReportDataBuilderTests
         Assert.Equal(["Aufgenommen", "Behoben", "Entfernt", "Geändert", "Hinzugefügt", "Keine eigenen Rechte mehr", "Mehr Zugriff", "Neu",
             "Neu mit eigenen Rechten", "Weniger Zugriff"], c.Rows.Select(r => r.Change).Distinct().Order(StringComparer.Ordinal));
         Assert.All(c.Rows, r => Assert.True(char.IsUpper(r.Change[0]), r.Change));
+    }
+
+    [Fact]
+    public void Vergleich_nennt_geaenderte_Freigabe_Rechte_als_Ursache()
+    {
+        // Bisher stand im Bericht nur die Folge („Zugriff … Lesen → Ändern“), nicht warum
+        const string qc = "S-1-5-21-1-2-3-2000", max = "S-1-5-21-1-2-3-1107";
+        static ScanResult Run(ShareAccess access)
+        {
+            var b = new ScanBuilder().User(max, @"T\max").Group(qc, @"T\Team", max).WithShare(new ShareAce(qc, access, false));
+            b.Folder("", 0, ScanBuilder.Allow(qc, Modify));
+            return b.Scan;
+        }
+        var c = ScanComparer.Compare(Run(ShareAccess.Lesen), Run(ShareAccess.Aendern));
+        var data = ReportDataBuilder.Build(c.Newer, c).Comparison!;
+        Assert.Equal(1, data.ShareChanges);
+        Assert.Equal([new ChangeRow(ChangeArea.Share, "Geändert", ScanBuilder.Share, @"T\Team", "Lesen", "Ändern"),
+            new ChangeRow(ChangeArea.Access, "Mehr Zugriff", ScanBuilder.Share, @"T\max", "Lesen", "Ändern")], data.Rows);
+
+        // Neue Freigabe mit Verweigern-Eintrag, entfallene ohne lesbare Rechte
+        c.ShareChanges.Clear();
+        c.ShareChanges.Add(new ShareChange(@"\\SRV\Neu", ChangeKind.Hinzugefuegt, qc, null, new ShareAce(qc, ShareAccess.Lesen, true), WholeShare: true));
+        c.ShareChanges.Add(new ShareChange(@"\\SRV\Alt", ChangeKind.Entfernt, "", null, null, WholeShare: true));
+        Assert.Equal([new ChangeRow(ChangeArea.Share, "Freigabe entfallen", @"\\SRV\Alt", "", "", ""),
+            new ChangeRow(ChangeArea.Share, "Neue Freigabe", @"\\SRV\Neu", @"T\Team", "", "Verweigert: alles (ab Lesen)")],
+            ReportDataBuilder.Build(c.Newer, c).Comparison!.Rows.Where(r => r.Area == ChangeArea.Share));
+        var pdf = PdfDom.Text(PdfReport.CreateDocument(ReportDataBuilder.Build(c.Newer, c)));
+        Assert.Contains("Freigabe-Rechte (2)", pdf);
+        Assert.Contains("Geänderte Freigabe-Rechte\n\t2", pdf);
+    }
+
+    [Fact]
+    public void Vergleich_nennt_geloeschte_Konten_beim_frueheren_Namen()
+    {
+        // Das Konto steht noch in der Liste, der neuere Lauf kennt es aber nur noch als verwaiste SID
+        const string team = "S-1-5-21-1-2-3-2000", max = "S-1-5-21-1-2-3-1107", weg = "S-1-5-21-1-2-3-1108";
+        static ScanResult Run(bool deleted)
+        {
+            var b = new ScanBuilder().Group(team, @"T\Team", deleted ? [] : [max, weg]);
+            if (deleted) b.Orphan(max);
+            else b.User(max, @"T\max").User(weg, @"T\weg");
+            b.Folder("", 0, ScanBuilder.Allow(max, Read), ScanBuilder.Allow(team, Read));
+            return b.Scan;
+        }
+        var c = ScanComparer.Compare(Run(false), Run(true));
+        var rows = ReportDataBuilder.Build(c.Newer, c).Comparison!.Rows.Where(r => r.Area == ChangeArea.Membership).ToList();
+        // „weg“ kommt im neueren Lauf gar nicht mehr vor – ob es das Konto noch gibt, sagt er nicht
+        Assert.Equal([@"T\max (gelöscht)", @"T\weg"], rows.Select(r => r.Account));
+        c.Older.Principals[max].DisplayName = "Max Muster";
+        Assert.Equal("Max Muster (gelöscht)", AccountNames.Person(c.Newer, c.Older, max));
+        Assert.Equal(max, AccountNames.Account(c.Newer, null, max));
+        Assert.Equal("BESITZERRECHTE", AccountNames.Account(c.Newer, c.Older, SidCatalog.OwnerRights));
     }
 
     [Fact]

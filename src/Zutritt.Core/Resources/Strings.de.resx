@@ -42,6 +42,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account_Deleted" xml:space="preserve">
+    <value>{0} (gelöscht)</value>
+  </data>
   <data name="Ace_Allow" xml:space="preserve">
     <value>Erlauben</value>
   </data>
@@ -156,6 +159,9 @@
   <data name="Area_Permission" xml:space="preserve">
     <value>Berechtigung</value>
   </data>
+  <data name="Area_Share" xml:space="preserve">
+    <value>Freigabe</value>
+  </data>
   <data name="Change_Added" xml:space="preserve">
     <value>Hinzugefügt</value>
   </data>
@@ -188,6 +194,12 @@
   </data>
   <data name="Change_Resolved" xml:space="preserve">
     <value>Behoben</value>
+  </data>
+  <data name="Change_ShareAdded" xml:space="preserve">
+    <value>Neue Freigabe</value>
+  </data>
+  <data name="Change_ShareRemoved" xml:space="preserve">
+    <value>Freigabe entfallen</value>
   </data>
   <data name="Cli_AndMore" xml:space="preserve">
     <value>  … und {0} weitere (alle im Bericht)</value>
@@ -410,7 +422,7 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
     <value>Zutritt {0} – Scan von {1}</value>
   </data>
   <data name="Cli_SinceRun" xml:space="preserve">
-    <value>Seit dem Lauf vom {0}: {1} neue, {2} behobene Befunde, {3} Zugriffsänderungen, {4} ACL-Änderungen, {5} Mitgliedschaftsänderungen.</value>
+    <value>Seit dem Lauf vom {0}: {1} neue, {2} behobene Befunde, {3} Zugriffsänderungen, {4} ACL-Änderungen, {5} Mitgliedschaftsänderungen, {6} Ordner mit neuen oder entfallenen eigenen Rechten, {7} Änderungen an Freigabe-Rechten.</value>
   </data>
   <data name="Cli_SumDuration" xml:space="preserve">
     <value>Dauer</value>
@@ -456,6 +468,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Cmp_ChangedMembershipsShort" xml:space="preserve">
     <value>Geänderte Mitgliedschaften</value>
+  </data>
+  <data name="Cmp_ChangedShares" xml:space="preserve">
+    <value>Geänderte Freigabe-Rechte</value>
   </data>
   <data name="Cmp_DaysBefore" xml:space="preserve">
     <value>{0:0} Tage vorher</value>
@@ -555,6 +570,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>am selben Tag</value>
+  </data>
+  <data name="Cmp_ShareRight" xml:space="preserve">
+    <value>Freigabe: {0}</value>
   </data>
   <data name="Cmp_Unchecked" xml:space="preserve">
     <value>Nicht vergleichbar: {0} aus dem älteren Lauf. Der neuere Lauf konnte dort nichts prüfen (Ziel, Ordner, Freigabe oder Konto nicht lesbar oder nicht unter seinen Zielen). Das heißt nicht, dass sie behoben oder entfallen sind.</value>
@@ -1643,7 +1661,7 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
     <value>Achtung: </value>
   </data>
   <data name="Pdf_ChangesIntro" xml:space="preserve">
-    <value>Vergleich mit dem Lauf vom {0}. Zuerst die Befunde, dann die Ursachen (Berechtigungseinträge, Gruppenmitgliedschaften, Ordner), zuletzt die Folgen für einzelne Personen.</value>
+    <value>Vergleich mit dem Lauf vom {0}. Zuerst die Befunde, dann die Ursachen (Berechtigungseinträge, Freigabe-Rechte, Gruppenmitgliedschaften, Ordner), zuletzt die Folgen für einzelne Personen.</value>
   </data>
   <data name="Pdf_ComparedWith" xml:space="preserve">
     <value>Verglichen mit</value>
@@ -1909,6 +1927,9 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
   </data>
   <data name="Pdf_Subtitle" xml:space="preserve">
     <value>Freigaben und Ordnerrechte – wer darf worauf zugreifen und über welche Gruppe</value>
+  </data>
+  <data name="Pdf_ShareChangesIntro" xml:space="preserve">
+    <value>Einträge der Freigabe-Rechte, die hinzugekommen, entfallen oder geändert sind. Sie begrenzen den Zugriff über das Netz zusätzlich zu den Rechten der Ordner.</value>
   </data>
   <data name="Pdf_SummaryChecked" xml:space="preserve">
     <value>Geprüft wurden {0} Ordner unter {1}. {2} davon haben eigene Rechte oder sind Wurzeln und sind in diesem Bericht aufgeführt.</value>

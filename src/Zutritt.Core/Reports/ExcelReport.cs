@@ -151,6 +151,7 @@ public static class ExcelReport
             Number(Strings.Cmp_ResolvedFindings, c.ResolvedFindings);
             if (c.UncheckedFindings > 0) Number(Strings.Cmp_UncheckedFindings, c.UncheckedFindings, warn: true);
             Number(Strings.Cmp_ChangedAces, c.AceChanges);
+            Number(Strings.Cmp_ChangedShares, c.ShareChanges);
             Number(Strings.Cmp_ChangedMemberships, c.MembershipChanges);
             Number(Strings.Excel_FoldersAdded, c.FoldersAdded);
             Number(Strings.Excel_FoldersRemoved, c.FoldersRemoved);

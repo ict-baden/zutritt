@@ -36,6 +36,10 @@ public static class Labels
         _ => Strings.Change_Changed,
     };
 
+    /// <summary>Art einer Änderung an Freigabe-Rechten; eine ganze neue oder entfallene Freigabe heißt auch so.</summary>
+    public static string Of(ShareChange change) => !change.WholeShare ? Of(change.Kind)
+        : change.Kind == ChangeKind.Hinzugefuegt ? Strings.Change_ShareAdded : Strings.Change_ShareRemoved;
+
     public static string Of(AccessLevel level) => Rights.Label(level);
 
     public static string Of(ShareAccess access) => Rights.Label(access);

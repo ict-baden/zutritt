@@ -42,6 +42,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account_Deleted" xml:space="preserve">
+    <value>{0}（已删除）</value>
+  </data>
   <data name="Ace_Allow" xml:space="preserve">
     <value>允许</value>
   </data>
@@ -156,6 +159,9 @@
   <data name="Area_Permission" xml:space="preserve">
     <value>权限</value>
   </data>
+  <data name="Area_Share" xml:space="preserve">
+    <value>共享</value>
+  </data>
   <data name="Change_Added" xml:space="preserve">
     <value>已添加</value>
   </data>
@@ -188,6 +194,12 @@
   </data>
   <data name="Change_Resolved" xml:space="preserve">
     <value>已解决</value>
+  </data>
+  <data name="Change_ShareAdded" xml:space="preserve">
+    <value>新共享</value>
+  </data>
+  <data name="Change_ShareRemoved" xml:space="preserve">
+    <value>共享已取消</value>
   </data>
   <data name="Cli_AndMore" xml:space="preserve">
     <value>  …另有 {0} 个（全部见报告）</value>
@@ -405,7 +417,7 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>Zutritt {0} – 扫描 {1}</value>
   </data>
   <data name="Cli_SinceRun" xml:space="preserve">
-    <value>自 {0} 的扫描以来：{1} 个新发现项，{2} 个已解决，{3} 处访问更改，{4} 处 ACL 更改，{5} 处成员身份更改。</value>
+    <value>自 {0} 的扫描以来：{1} 个新发现项，{2} 个已解决，{3} 处访问更改，{4} 处 ACL 更改，{5} 处成员身份更改，{6} 个文件夹新增或不再有自身权限，{7} 处共享权限更改。</value>
   </data>
   <data name="Cli_SumDuration" xml:space="preserve">
     <value>用时</value>
@@ -451,6 +463,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Cmp_ChangedMembershipsShort" xml:space="preserve">
     <value>已更改的成员身份</value>
+  </data>
+  <data name="Cmp_ChangedShares" xml:space="preserve">
+    <value>已更改的共享权限</value>
   </data>
   <data name="Cmp_DaysBefore" xml:space="preserve">
     <value>{0:0} 天前</value>
@@ -550,6 +565,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>同一天</value>
+  </data>
+  <data name="Cmp_ShareRight" xml:space="preserve">
+    <value>共享：{0}</value>
   </data>
   <data name="Cmp_Unchecked" xml:space="preserve">
     <value>无法比较：较早扫描中的{0}。较新的扫描无法在那里进行检查（目标、文件夹、共享或账户不可读，或不在其目标之内）。这并不表示它们已解决或已消失。</value>
@@ -1638,7 +1656,7 @@ Zutritt 只读取——不会更改任何权限或文件。
     <value>注意：</value>
   </data>
   <data name="Pdf_ChangesIntro" xml:space="preserve">
-    <value>与 {0} 的扫描进行比较。先列出发现项，再列出原因（权限条目、组成员身份、文件夹），最后列出对个人的影响。</value>
+    <value>与 {0} 的扫描进行比较。先列出发现项，再列出原因（权限条目、共享权限、组成员身份、文件夹），最后列出对个人的影响。</value>
   </data>
   <data name="Pdf_ComparedWith" xml:space="preserve">
     <value>比较对象</value>
@@ -1904,6 +1922,9 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Pdf_Subtitle" xml:space="preserve">
     <value>共享和文件夹权限——谁可以访问什么，以及通过哪个组</value>
+  </data>
+  <data name="Pdf_ShareChangesIntro" xml:space="preserve">
+    <value>新增、删除或更改的共享权限条目。它们在文件夹权限之外进一步限制通过网络的访问。</value>
   </data>
   <data name="Pdf_SummaryChecked" xml:space="preserve">
     <value>在 {1} 下检查了 {0} 个文件夹。其中 {2} 个具有自身权限或为根，已列入本报告。</value>

@@ -13,7 +13,10 @@ public static class ScanComparer
     /// <list type="bullet">
     /// <item>Ordner werden über den Pfad zugeordnet (Groß/Klein egal). Einträge über (SID, Verweigern, geerbt,
     /// Vererbung, Weitergabe); gleicher Schlüssel mit anderen Rechten = geändert. Ordner ohne gelesene Rechte werden
-    /// nicht verglichen (das zeigen die Befunde ZT09).</item>
+    /// nicht verglichen (das zeigen die Befunde ZT09). Hat nur ein Lauf den Ordner gespeichert, zählen seine eigenen Einträge
+    /// gegenüber dem, was er im anderen Lauf vom nächsthöheren gespeicherten Ordner geerbt hat.</item>
+    /// <item>Freigabe-Rechte über (SID, Verweigern), wo beide Läufe sie lesen konnten; neue und entfallene Freigaben nur, wenn der
+    /// andere Lauf alle Freigaben des Servers aufgelistet hat (<see cref="ScanReach.ShareMissing"/>).</item>
     /// <item>Befunde über <see cref="Finding.Key"/> – verglichen werden die in den Läufen gespeicherten Befunde.</item>
     /// <item>„Behoben“ und „entfallen“ nur, wo der neuere Lauf nachsehen konnte (<see cref="ScanReach"/>). Alles andere steht in
     /// <see cref="ComparisonResult.UncheckedFindings"/> und <see cref="ComparisonResult.UncheckedFolders"/>. Neue Befunde bleiben
@@ -46,7 +49,8 @@ public static class ScanComparer
         var oldReach = new ScanReach(older, oldFolders, newer, newFolders);
         var newReach = new ScanReach(newer, newFolders, older, oldFolders);
 
-        CompareFolders(oldFolders, newFolders, newReach, result);
+        CompareFolders(older, newer, oldFolders, newFolders, newReach, result);
+        CompareShares(older, newer, oldReach, newReach, result);
         CompareFindings(older, newer, oldReach, newReach, result);
         CompareAccess(older, newer, oldFolders, newFolders, result);
         CompareMemberships(older, newer, result);
@@ -62,18 +66,47 @@ public static class ScanComparer
 
     // ---------- Ordner und Einträge ----------
 
-    private static void CompareFolders(Dictionary<string, FolderNode> older, Dictionary<string, FolderNode> newer, ScanReach newReach, ComparisonResult result)
+    private static void CompareFolders(ScanResult olderScan, ScanResult newerScan, Dictionary<string, FolderNode> older,
+        Dictionary<string, FolderNode> newer, ScanReach newReach, ComparisonResult result)
     {
+        // Nur um nicht gespeicherte Ordner nachzubilden – dafür zählen keine Mitgliedschaften
+        var oldCtx = new AccessContext(olderScan, useMembership: false);
+        var newCtx = new AccessContext(newerScan, useMembership: false);
         foreach (var (path, node) in older.OrderBy(kv => kv.Key, PathOrder.Instance))
         {
             if (!node.PermissionsRead) continue;
             if (!newReach.Covers(path)) result.UncheckedFolders.Add(node.Path);
             else if (newer.TryGetValue(path, out var other)) CompareAces(node, other, result.AceChanges);
-            else result.FoldersRemoved.Add(node.Path);
+            else
+            {
+                result.FoldersRemoved.Add(node.Path);
+                // Dass er jetzt wieder erbt, steht nicht dabei: Vielleicht gibt es den Ordner gar nicht mehr
+                if (newCtx.NodeAt(path, node.IsFile) is not null)
+                    foreach (var ace in GroupAces(OwnEntries(node)).Values)
+                        result.AceChanges.Add(new AceChange(node.Path, ChangeKind.Entfernt, ace.Sid, ace, null));
+            }
         }
         foreach (var (path, node) in newer.OrderBy(kv => kv.Key, PathOrder.Instance))
-            if (!older.ContainsKey(path) && node.PermissionsRead) result.FoldersAdded.Add(node.Path);
+        {
+            if (older.ContainsKey(path) || !node.PermissionsRead) continue;
+            result.FoldersAdded.Add(node.Path);
+            // Ohne verlässlichen Stand im älteren Lauf bleibt es beim Pfad
+            if (oldCtx.NodeAt(path, node.IsFile) is not { } before) continue;
+            // Unterbrochene Vererbung: Was der Ordner bisher erbte, gilt nicht mehr
+            if (node.InheritanceBroken)
+                foreach (var ace in GroupAces(before.Aces).Values)
+                    result.AceChanges.Add(new AceChange(node.Path, ChangeKind.Entfernt, ace.Sid, ace, null));
+            foreach (var ace in GroupAces(OwnEntries(node)).Values)
+                result.AceChanges.Add(new AceChange(node.Path, ChangeKind.Hinzugefuegt, ace.Sid, null, ace));
+        }
     }
+
+    /// <summary>
+    /// Explizite Einträge ohne ERSTELLER-Platzhalter: Was der Ordner davon geerbt hat, bildet <see cref="AccessContext.Inherit"/>
+    /// nicht nach – sie sähen bei jeder unterbrochenen Vererbung neu aus, und Zugriff geben sie niemandem.
+    /// </summary>
+    private static IEnumerable<AceEntry> OwnEntries(FolderNode node) =>
+        node.Aces.Where(a => !a.IsInherited && !SidCatalog.IsCreatorPlaceholder(a.Sid));
 
     private readonly record struct AceKey(string Sid, bool IsDeny, bool IsInherited, AceInheritance Inheritance, AcePropagation Propagation);
 
@@ -88,10 +121,10 @@ public static class ScanComparer
     }
 
     /// <summary>Einträge je Schlüssel; mehrere Einträge mit gleichem Schlüssel wirken wie einer mit allen Rechten.</summary>
-    private static Dictionary<AceKey, AceEntry> GroupAces(FolderNode node)
+    private static Dictionary<AceKey, AceEntry> GroupAces(IEnumerable<AceEntry> aces)
     {
         var map = new Dictionary<AceKey, AceEntry>(AceKeyComparer.Instance);
-        foreach (var ace in node.Aces)
+        foreach (var ace in aces)
         {
             var key = new AceKey(ace.Sid, ace.IsDeny, ace.IsInherited, ace.Inheritance, ace.Propagation);
             map[key] = map.TryGetValue(key, out var existing) ? existing with { Rights = existing.Rights | ace.Rights } : ace;
@@ -101,8 +134,8 @@ public static class ScanComparer
 
     private static void CompareAces(FolderNode older, FolderNode newer, List<AceChange> changes)
     {
-        var before = GroupAces(older);
-        var after = GroupAces(newer);
+        var before = GroupAces(older.Aces);
+        var after = GroupAces(newer.Aces);
         foreach (var (key, ace) in before)
         {
             if (!after.TryGetValue(key, out var now))
@@ -113,6 +146,62 @@ public static class ScanComparer
         foreach (var (key, ace) in after)
             if (!before.ContainsKey(key))
                 changes.Add(new AceChange(newer.Path, ChangeKind.Hinzugefuegt, ace.Sid, null, ace));
+    }
+
+    // ---------- Freigaben ----------
+
+    private static void CompareShares(ScanResult older, ScanResult newer, ScanReach oldReach, ScanReach newReach, ComparisonResult result)
+    {
+        var before = ScanReach.IndexShares(older);
+        var after = ScanReach.IndexShares(newer);
+        foreach (var (unc, share) in before.OrderBy(kv => kv.Key, PathOrder.Instance))
+        {
+            if (after.TryGetValue(unc, out var now)) CompareShareEntries(share, now, result.ShareChanges);
+            else if (newReach.ShareMissing(unc)) AddWholeShare(share, ChangeKind.Entfernt, result.ShareChanges);
+        }
+        foreach (var (unc, share) in after.OrderBy(kv => kv.Key, PathOrder.Instance))
+            if (!before.ContainsKey(unc) && oldReach.ShareMissing(unc)) AddWholeShare(share, ChangeKind.Hinzugefuegt, result.ShareChanges);
+    }
+
+    private static void CompareShareEntries(ShareInfo older, ShareInfo newer, List<ShareChange> changes)
+    {
+        // War eine Seite nicht lesbar, ist nichts über Änderungen bekannt (das zeigt der Befund ZT13)
+        if (!older.PermissionsReadable || !newer.PermissionsReadable) return;
+        var before = GroupShareAces(older);
+        var after = GroupShareAces(newer);
+        foreach (var (key, ace) in before)
+        {
+            if (!after.TryGetValue(key, out var now))
+                changes.Add(new ShareChange(newer.UncPath, ChangeKind.Entfernt, ace.Sid, ace, null));
+            else if (now.Access != ace.Access)
+                changes.Add(new ShareChange(newer.UncPath, ChangeKind.Geaendert, ace.Sid, ace, now));
+        }
+        foreach (var (key, ace) in after)
+            if (!before.ContainsKey(key))
+                changes.Add(new ShareChange(newer.UncPath, ChangeKind.Hinzugefuegt, ace.Sid, null, ace));
+    }
+
+    /// <summary>
+    /// Einträge je Konto und Art. Stehen mehrere da, zählt der wirksame: beim Erlauben die höchste Stufe, beim Verweigern die
+    /// niedrigste, ab der gesperrt ist (siehe <see cref="ShareAce"/>).
+    /// </summary>
+    private static Dictionary<(string Sid, bool IsDeny), ShareAce> GroupShareAces(ShareInfo share)
+    {
+        var map = new Dictionary<(string Sid, bool IsDeny), ShareAce>();
+        foreach (var ace in share.Permissions)
+        {
+            var key = (ace.Sid.ToUpperInvariant(), ace.IsDeny);
+            if (!map.TryGetValue(key, out var known) || (ace.IsDeny ? ace.Access < known.Access : ace.Access > known.Access)) map[key] = ace;
+        }
+        return map;
+    }
+
+    private static void AddWholeShare(ShareInfo share, ChangeKind kind, List<ShareChange> changes)
+    {
+        bool added = kind == ChangeKind.Hinzugefuegt;
+        foreach (var ace in GroupShareAces(share).Values)
+            changes.Add(new ShareChange(share.UncPath, kind, ace.Sid, added ? null : ace, added ? ace : null, WholeShare: true));
+        if (share.Permissions.Count == 0) changes.Add(new ShareChange(share.UncPath, kind, "", null, null, WholeShare: true));
     }
 
     // ---------- Befunde ----------

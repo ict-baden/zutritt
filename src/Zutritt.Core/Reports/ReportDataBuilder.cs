@@ -441,6 +441,10 @@ internal static class ReportDataBuilder
                 a.After is null ? "" : ReportText.Ace(a.After, file, mask)));
         }
 
+        foreach (var s in c.ShareChanges.OrderBy(s => s.Share, PathOrder.Instance).ThenBy(s => Account(s.Sid), ReportText.NameOrder))
+            rows.Add(new ChangeRow(ChangeArea.Share, ChangeText.Share(s), s.Share, Account(s.Sid),
+                s.Before is null ? "" : Rights.Label(s.Before), s.After is null ? "" : Rights.Label(s.After)));
+
         foreach (var m in c.MembershipChanges.OrderBy(m => names.Name(m.GroupSid), ReportText.NameOrder).ThenBy(m => names.Name(m.MemberSid), ReportText.NameOrder))
             rows.Add(new ChangeRow(ChangeArea.Membership, ChangeText.Membership(m.Kind),
                 names.Name(m.GroupSid), names.Name(m.MemberSid),
@@ -470,6 +474,7 @@ internal static class ReportDataBuilder
             MoreAccess = c.AccessChanges.Count(a => a.After > a.Before),
             LessAccess = c.AccessChanges.Count(a => a.After < a.Before),
             AceChanges = c.AceChanges.Count,
+            ShareChanges = c.ShareChanges.Count,
             FoldersAdded = c.FoldersAdded.Count,
             FoldersRemoved = c.FoldersRemoved.Count,
             MembershipChanges = c.MembershipChanges.Count,
@@ -483,18 +488,12 @@ internal static class ReportDataBuilder
     private static string Count(int n, string one, string many) => Texts.Format(Texts.Plural(n, one, many), ReportText.Number(n));
 
     /// <summary>
-    /// Namen zu SIDs: zuerst aus dem aktuellen Lauf, dann aus dem älteren (gelöschte Konten kennt nur
-    /// noch der), dann der deutsche Name bekannter Prinzipale (BESITZERRECHTE u. a. stehen nicht immer im
-    /// Lauf), sonst die SID selbst – nie leer, damit im Bericht immer etwas Nachprüfbares steht.
+    /// Namen zu SIDs, mit Vergleich auch aus dem älteren Lauf (gelöschte Konten kennt nur noch der) – nie leer, damit im
+    /// Bericht immer etwas Nachprüfbares steht (<see cref="AccountNames"/>).
     /// </summary>
     private sealed class NameLookup(ScanResult primary, ScanResult? secondary)
     {
-        public string Name(string sid)
-        {
-            if (primary.Principals.TryGetValue(sid, out var p)) return p.Label;
-            if (secondary is not null && secondary.Principals.TryGetValue(sid, out var o)) return o.Label;
-            return SidCatalog.FallbackName(sid) ?? sid;
-        }
+        public string Name(string sid) => AccountNames.Account(primary, secondary, sid);
 
         public PrincipalKind Kind(string sid) =>
             primary.Principals.TryGetValue(sid, out var p) ? p.Kind

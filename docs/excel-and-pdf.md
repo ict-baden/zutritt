@@ -21,7 +21,7 @@ Each file always describes **one stored run**. The findings are taken from the r
 - **The run:** targets, period, PC, who scanned (*Gescannt von*), the Zutritt version of the scan and of the export.
 - **The scope** (*Umfang*), in one line – e.g. *nur Ordner (Dateien nicht einzeln) · alle Ebenen · Gruppen bis zur Person aufgelöst · administrative Freigaben übersprungen*. An auditor sees what was and was not checked.
 - **Notes** (*Hinweise*), warnings first (*Achtung*): unreadable folders, read errors, shares whose permissions were not readable, a depth limit, a run without group resolution, groups whose members could not be read, and any truncation of this file. Then reading aids: which folders are listed, what *effektiv* means, and that over the network the stricter of share and NTFS permission applies.
-- **Names** for every SID, taken from the run – for deleted accounts from the older run of a comparison, for well-known SIDs the fixed name in the language of the interface, otherwise the SID itself. A cell is never empty where an account is meant.
+- **Names** for every SID, taken from the run – for deleted accounts from the older run of a comparison, marked *(gelöscht)* if the newer run found them deleted, for well-known SIDs the fixed name in the language of the interface, otherwise the SID itself. A cell is never empty where an account is meant.
 
 ## Excel workbook
 
@@ -45,7 +45,7 @@ Details that help when filtering:
 - *Gilt für* uses the wording of the Windows dialog *Erweiterte Sicherheitseinstellungen* – *Nur diesen Ordner*, *Diesen Ordner, Unterordner und Dateien*, *Nur Dateien* …, with *(nur eine Ebene)* for “this level only”. *Rechte-Maske* gives the raw mask, e.g. `0x001301BF`.
 - *Über Gruppen* shows the chain from the person to the entry, e.g. *QC-Team → Labor-Alle*, or *direkt*. *Über Freigabe* is *–* when the folder is not reached through a share or the share permissions could not be read.
 - On *Gruppen*, *Mitglieder gesamt (Personen)* counts people through nested groups; *Vollständig = Nein* and the *Hinweis* say when members could not be read, or when the group contains *Jeder* or *Authentifizierte Benutzer* and thus practically all users.
-- On *Änderungen*, the areas (*Bereich*) are *Befund*, *Berechtigung* (ACL entry), *Mitgliedschaft*, *Ordner* and *Zugriff* (access of a person: *Mehr Zugriff* / *Weniger Zugriff*). If an entry changed only in detail, *Vorher* and *Nachher* show the mask as well. *Nicht geprüft* in *Änderung* marks findings and folders of the older run that the newer one could not check – they are neither resolved nor gone ([details](how-it-works.md#comparison)).
+- On *Änderungen*, the areas (*Bereich*) are *Befund*, *Berechtigung* (ACL entry), *Freigabe* (share permissions), *Mitgliedschaft*, *Ordner* and *Zugriff* (access of a person: *Mehr Zugriff* / *Weniger Zugriff*). If an entry changed only in detail, *Vorher* and *Nachher* show the mask as well. *Nicht geprüft* in *Änderung* marks findings and folders of the older run that the newer one could not check – they are neither resolved nor gone ([details](how-it-works.md#comparison)).
 
 ## PDF
 
@@ -64,7 +64,7 @@ The sections:
 | *Freigaben* | Each share with path, remark and share permissions; deny entries in red |
 | *Ordner mit eigenen Rechten* | Each listed folder with depth, inheritance state, owner and share; a table of its explicit entries (*Konto*, *Art*, *Recht*, *Typ*, *Gilt für*) and one line with the inherited ones |
 | *Personen-Übersicht* | People with access: number of folders, highest right, groups, and hints such as *deaktiviert* or *direkt berechtigt* |
-| *Änderungen seit dem letzten Lauf* | Only with a comparison: findings, then the causes (ACL entries, group memberships, folders), then the consequences for people – grouped per folder, *Mehr Zugriff* first |
+| *Änderungen seit dem letzten Lauf* | Only with a comparison: findings, then the causes (ACL entries, share permissions, group memberships, folders), then the consequences for people – grouped per folder, *Mehr Zugriff* first |
 | *Nicht geprüfte Bereiche* | Paths that could not be read – the document makes no statement about them |
 | *Prüfung und Freigabe* | The sign-off block |
 

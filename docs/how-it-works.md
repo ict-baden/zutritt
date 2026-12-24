@@ -157,7 +157,8 @@ A comparison takes an older and a newer run. By default the older one is the **n
 | Compared | How |
 |---|---|
 | Findings | by key (rule, path, account): *Neu* (new), *Behoben* (resolved) and, if the newer run could not check, *Nicht geprüft* (not checked) |
-| ACL entries | per folder path; entries matched by account, allow/deny, inherited/explicit and inheritance flags; same key with other rights = *Geändert* (changed) |
+| ACL entries | per folder path; entries matched by account, allow/deny, inherited/explicit and inheritance flags; same key with other rights = *Geändert* (changed). For a folder stored in only one of the runs, its own entries are compared with what it inherited in the other one: they appear as *Hinzugefügt* (added) or *Entfernt* (removed); if inheritance is newly broken, so do the inherited entries that no longer apply |
+| Share permissions | per share and account, where both runs could read them; *Neue Freigabe* / *Freigabe entfallen* (new share, share removed) only if the run without the share had listed all shares of the server (target `\\server` or `.`) |
 | Folders | newly stored or no longer stored – *Eigene Rechte neu* / *Eigene Rechte entfallen* in the app, *Neu mit eigenen Rechten* / *Keine eigenen Rechte mehr* in the reports; *Nicht geprüft* if the newer run could not check |
 | Group memberships | members added (*Hinzugekommen* in the app, *Aufgenommen* in the reports) or removed (*Entfernt*), only for groups whose members are known in both runs |
 | Access of people | for every user account of both runs on every stored, readable path of either run: the effective right before and after – *mehr Rechte* / *weniger Rechte* in the app, *Mehr Zugriff* / *Weniger Zugriff* in the reports |
@@ -172,7 +173,7 @@ If a folder is stored in only one of the runs – say its inheritance was broken
 - the entry or the owner is still there, but the account behind it could not be resolved any more, or the members of the group could not be read (ZT03, ZT04, ZT10, ZT11, ZT12),
 - the parent folder was unreadable, so nothing can be said about inheritance (ZT14).
 
-The *Vergleich* page and the command line give the number; the reports list each finding and folder. The other way round, new findings stay *Neu* even where the older run could not check – better one too many –, with a note on how many may have existed before. A share or folder that is really gone, with nothing unreadable in the way, is resolved as usual.
+The *Vergleich* page and the command line give the number; the reports list each finding and folder. The other way round, new findings stay *Neu* even where the older run could not check – better one too many –, with a note on how many may have existed before. An account that was deleted in the meantime keeps its name from the older run, marked *(gelöscht)*. A share or folder that is really gone, with nothing unreadable in the way, is resolved as usual.
 
 The calculation groups people whose tokens contain the same relevant SIDs and evaluates each group once, which keeps comparisons of large runs fast.
 

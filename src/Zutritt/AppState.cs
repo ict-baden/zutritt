@@ -266,10 +266,6 @@ public sealed class AppState : IDisposable
         return p.DisplayName.Length > 0 ? p.DisplayName : Labels.WithoutDomain(p.Label);
     }
 
-    /// <summary>Name in einem Vergleich: zuerst im neueren, dann im älteren Lauf (gelöschte Konten).</summary>
-    public static string NameIn(ComparisonResult c, string sid) =>
-        c.Newer.Principals.TryGetValue(sid, out var p) || c.Older.Principals.TryGetValue(sid, out p) ? p.Label : sid;
-
     public Principal? PrincipalOf(string? sid) =>
         sid is not null && Scan is not null && Scan.Principals.TryGetValue(sid, out var p) ? p : null;
 

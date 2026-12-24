@@ -205,7 +205,7 @@ public partial class ComparisonPage : UserControl, IPage
     /// <summary>Zeilen für alle Listen eines Vergleichs – rein rechnend, läuft im Hintergrund.</summary>
     private static ComparisonRows BuildRows(ComparisonResult c)
     {
-        string Name(string? sid) => sid is null ? "" : AppState.NameIn(c, sid);
+        string Name(string? sid) => string.IsNullOrEmpty(sid) ? "" : AccountNames.Account(c.Newer, c.Older, sid);
 
         var newFindings = c.NewFindings.OrderByDescending(f => f.Severity).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase)
             .Select(f => new FindingRow(f.Severity, f.RuleId, f.Path, Name(f.Sid), f.Message)).ToList();
@@ -213,11 +213,12 @@ public partial class ComparisonPage : UserControl, IPage
             .Select(f => new FindingRow(f.Severity, f.RuleId, f.Path, Name(f.Sid), f.Message)).ToList();
         // Namen je SID nur einmal nachschlagen und sortieren – es können Hunderttausende Zeilen sein
         var people = c.AccessChanges.Select(a => a.Sid).Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(sid => sid, sid => (Name: Name(sid), Person: PersonName(c, sid)), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(sid => sid, sid => (Name: Name(sid), Person: AccountNames.Person(c.Newer, c.Older, sid)), StringComparer.OrdinalIgnoreCase);
         var access = c.AccessChanges.OrderBy(a => people[a.Sid].Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(a => a.Path, StringComparer.OrdinalIgnoreCase)
             .Select(a => new AccessRow(people[a.Sid].Person, people[a.Sid].Name, a.Path, Labels.Of(a.Before), a.Before, Labels.Of(a.After), a.After, a.After > a.Before)).ToList();
         var aces = c.AceChanges.OrderBy(a => a.Path, StringComparer.OrdinalIgnoreCase)
             .Select(a => new AceRow(Labels.Of(a.Kind), a.Path, Name(a.Sid), AceText(a.Before), AceText(a.After)))
+            .Concat(c.ShareChanges.Select(s => new AceRow(Labels.Of(s), s.Share, Name(s.Sid), ShareText(s.Before), ShareText(s.After))))
             .Concat(c.FoldersAdded.Select(p => new AceRow(Strings.Cmp_OwnRightsNew, p, "", "", "")))
             .Concat(c.FoldersRemoved.Select(p => new AceRow(Strings.Cmp_OwnRightsGone, p, "", "", "")))
             .ToList();
@@ -244,14 +245,11 @@ public partial class ComparisonPage : UserControl, IPage
         CountMembers.Text = Labels.Number(rows.Members.Count);
     }
 
-    private static string PersonName(ComparisonResult c, string sid)
-    {
-        var p = c.Newer.Principals.GetValueOrDefault(sid) ?? c.Older.Principals.GetValueOrDefault(sid);
-        return p is null ? sid : p.DisplayName.Length > 0 ? p.DisplayName : p.Label;
-    }
-
     private static string AceText(AceEntry? ace) => ace is null ? ""
         : $"{(ace.IsDeny ? Strings.Ace_Deny : Strings.Ace_Allow)}: {Labels.RightsText(ace)}{(ace.IsInherited ? Strings.Cmp_InheritedSuffix : "")}";
+
+    /// <summary>„Freigabe: Ändern“ – in derselben Liste stehen auch die Einträge der Ordner, bei einer Wurzel mit demselben Pfad.</summary>
+    private static string ShareText(ShareAce? ace) => ace is null ? "" : Texts.Format(Strings.Cmp_ShareRight, Rights.Label(ace));
 
     private void Tile_Checked(object sender, RoutedEventArgs e)
     {

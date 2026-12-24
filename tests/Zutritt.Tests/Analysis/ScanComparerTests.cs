@@ -110,7 +110,7 @@ public sealed class ScanComparerTests
 
         var result = ScanComparer.Compare(Evaluated(), newer);
         Assert.Equal([Root + @"\Neu"], result.FoldersAdded);
-        Assert.Empty(result.AceChanges);
+        Assert.Equal([(Root + @"\Neu", ChangeKind.Hinzugefuegt, S.Erika)], result.AceChanges.Select(c => (c.Path, c.Kind, c.Sid)));
         Assert.Empty(result.AccessChanges);
         Assert.Equal([("ZT03", S.Erika)], result.NewFindings.Select(f => (f.RuleId, f.Sid!)));
     }
@@ -118,8 +118,14 @@ public sealed class ScanComparerTests
     [Fact]
     public void Neu_unterbrochene_Vererbung_nimmt_Zugriff_weg()
     {
-        var newer = Newer(s => AddFolder(s, @"\Geheim", 1, true, Allow(S.Administrators, S.Full), Allow(S.QcTeam, S.Read)));
+        var newer = Newer(s => AddFolder(s, @"\Geheim", 1, true, Allow(S.Administrators, S.Full), Allow(S.QcTeam, S.Read), Allow(S.CreatorOwner, S.Full)));
         var result = ScanComparer.Compare(Evaluated(), newer);
+        // Was der Ordner bisher von der Wurzel erbte, fällt weg; der Platzhalter ERSTELLER-BESITZER sagt nichts über Zugriff
+        Assert.Equal(
+            [(ChangeKind.Entfernt, S.System, true), (ChangeKind.Entfernt, S.Administrators, true), (ChangeKind.Entfernt, S.LaborAlle, true),
+             (ChangeKind.Hinzugefuegt, S.Administrators, false), (ChangeKind.Hinzugefuegt, S.QcTeam, false)],
+            result.AceChanges.Select(c => (c.Kind, c.Sid, (c.Before ?? c.After)!.IsInherited)));
+        Assert.All(result.AceChanges, c => Assert.Equal(Root + @"\Geheim", c.Path));
         Assert.Equal(
             [new AccessChange(Root + @"\Geheim", S.Erika, AccessLevel.Aendern, AccessLevel.Lesen),
              new AccessChange(Root + @"\Geheim", S.Max, AccessLevel.Aendern, AccessLevel.Keine)],
@@ -133,6 +139,10 @@ public sealed class ScanComparerTests
         var result = ScanComparer.Compare(Evaluated(), newer);
         var rohdaten = Root + @"\Projekte\2019\Alt\Rohdaten";
         Assert.Equal([rohdaten], result.FoldersRemoved);
+        // Die eigenen Einträge sind weg; dass der Ordner wieder erbt, behauptet der Vergleich nicht – er könnte gelöscht sein
+        Assert.NotEmpty(result.AceChanges);
+        Assert.All(result.AceChanges, c => Assert.True(c is { Kind: ChangeKind.Entfernt, After: null, Before.IsInherited: false } && c.Path == rohdaten, c.ToString()));
+        Assert.Equal(Node(result.Older, @"\Projekte\2019\Alt\Rohdaten").Aces.Where(a => !a.IsInherited).Select(a => a.Sid), result.AceChanges.Select(c => c.Sid));
         Assert.Equal(
             [new AccessChange(rohdaten, S.Erika, AccessLevel.Keine, AccessLevel.Aendern),
              new AccessChange(rohdaten, S.Klaus, AccessLevel.Lesen, AccessLevel.Keine),
@@ -371,6 +381,7 @@ public sealed class ScanComparerTests
         var newer = Newer(s => AddFolder(s, @"\Personal\Akten", 2, true, Allow(S.Erika, S.Modify)));
         var result = ScanComparer.Compare(Evaluated(), newer);
         Assert.Equal([Root + @"\Personal\Akten"], result.FoldersAdded);
+        Assert.Empty(result.AceChanges); // was dort vorher galt, weiß niemand
         Assert.Empty(result.AccessChanges);
     }
 
@@ -387,6 +398,66 @@ public sealed class ScanComparerTests
         Assert.Contains(new AccessChange(Root, S.Erika, AccessLevel.Aendern, AccessLevel.Lesen), result.AccessChanges);
         Assert.DoesNotContain(result.AccessChanges, c => c.Sid == S.Klaus && c.Path.EndsWith("Rohdaten")); // Lesen bleibt Lesen
         Assert.Contains(result.ResolvedFindings, f => f.RuleId == "ZT08");
+        // Die Ursache steht dabei
+        Assert.Equal([new ShareChange(Root, ChangeKind.Geaendert, S.Everyone,
+            new ShareAce(S.Everyone, ShareAccess.Vollzugriff, false), new ShareAce(S.Everyone, ShareAccess.Lesen, false))], result.ShareChanges);
+    }
+
+    [Fact]
+    public void Freigabe_Rechte_neu_entfernt_und_mit_doppelten_Eintraegen()
+    {
+        ShareInfo share = null!;
+        ScanResult Run(params ShareAce[] permissions) => Evaluated(s => s.Shares[0] = share = s.Shares[0] with { Permissions = [.. permissions] });
+        var older = Run(new(S.LaborAlle, ShareAccess.Aendern, false), new(S.Everyone, ShareAccess.Lesen, false));
+        var newer = Run(new(S.Max, ShareAccess.Aendern, true), new(S.Everyone, ShareAccess.Lesen, false), new(S.Everyone.ToLowerInvariant(), ShareAccess.Lesen, false));
+        var result = ScanComparer.Compare(older, newer);
+        Assert.Equal([(ChangeKind.Entfernt, S.LaborAlle), (ChangeKind.Hinzugefuegt, S.Max)], result.ShareChanges.Select(c => (c.Kind, c.Sid)));
+        Assert.All(result.ShareChanges, c => Assert.Equal((share.UncPath, false), (c.Share, c.WholeShare)));
+        Assert.True(new ComparisonResult { Older = older, Newer = newer, ShareChanges = { result.ShareChanges[0] } }.HasChanges);
+        Assert.Empty(ScanComparer.Compare(older, older).ShareChanges);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Nicht_lesbare_Freigabe_Rechte_sind_keine_Aenderung(bool before, bool after)
+    {
+        static ScanResult Run(bool readable) => Evaluated(s =>
+        {
+            if (!readable) s.Shares[0] = s.Shares[0] with { PermissionsReadable = false, Permissions = [] };
+        });
+        Assert.Empty(ScanComparer.Compare(Run(before), Run(after)).ShareChanges);
+    }
+
+    [Theory]
+    [InlineData(@"\\FS01", true)]         // alle Freigaben aufgelistet: \\FS01\Neu gab es vorher nicht
+    [InlineData(@"\\FS01\Labor", false)]  // nur diese Freigabe geprüft: über andere sagt der Lauf nichts
+    public void Neue_und_entfallene_Freigabe_nur_mit_vollstaendiger_Freigabeliste(string target, bool known)
+    {
+        ScanResult Run(bool extra) => Evaluated(s =>
+        {
+            s.Request = s.Request with { Targets = [target] };
+            if (!extra) return;
+            s.Shares.Add(new ShareInfo { Server = "FS01", Name = "Neu", Permissions = [new(S.Everyone, ShareAccess.Aendern, false), new(S.Administrators, ShareAccess.Vollzugriff, false)] });
+            s.Shares.Add(new ShareInfo { Server = "FS01", Name = "Geheim", PermissionsReadable = false });
+        });
+        var added = ScanComparer.Compare(Run(false), Run(true)).ShareChanges;
+        var removed = ScanComparer.Compare(Run(true), Run(false)).ShareChanges;
+        if (!known)
+        {
+            Assert.Empty(added);
+            Assert.Empty(removed);
+            return;
+        }
+        Assert.Equal([(@"\\FS01\Geheim", ""), (@"\\FS01\Neu", S.Everyone), (@"\\FS01\Neu", S.Administrators)], added.Select(c => (c.Share, c.Sid)));
+        Assert.All(added, c => Assert.True(c is { Kind: ChangeKind.Hinzugefuegt, WholeShare: true, Before: null }));
+        Assert.Equal(added.Select(c => (c.Share, c.Sid, c.After)), removed.Select(c => (c.Share, c.Sid, c.Before)));
+        Assert.All(removed, c => Assert.True(c is { Kind: ChangeKind.Entfernt, WholeShare: true, After: null }));
+
+        // Freigabeliste im neueren Lauf nicht lesbar: dann ist nichts entfallen
+        var off = new ScanResult { Request = new ScanRequest { Targets = [target] }, StartedAt = DateTimeOffset.Now };
+        off.Errors.Add(new ScanError(target, "Freigaben nicht lesbar"));
+        Assert.Empty(ScanComparer.Compare(Run(true), off).ShareChanges);
     }
 
     [Fact]

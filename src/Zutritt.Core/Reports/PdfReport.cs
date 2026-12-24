@@ -373,6 +373,7 @@ public static class PdfReport
                 KeyValue(table, Strings.Cmp_ResolvedFindings, ReportText.Number(c.ResolvedFindings));
                 if (c.UncheckedFindings > 0) KeyValue(table, Strings.Cmp_UncheckedFindings, ReportText.Number(c.UncheckedFindings), warn: true);
                 KeyValue(table, Strings.Cmp_ChangedAces, ReportText.Number(c.AceChanges));
+                KeyValue(table, Strings.Cmp_ChangedShares, ReportText.Number(c.ShareChanges));
                 KeyValue(table, Strings.Cmp_ChangedMemberships, ReportText.Number(c.MembershipChanges));
                 KeyValue(table, Strings.Pdf_FoldersAddedRemoved,
                     $"{ReportText.Number(c.FoldersAdded)} / {ReportText.Number(c.FoldersRemoved)}");
@@ -718,6 +719,17 @@ public static class PdfReport
                             rows, [2.3, 4.1, 2.8, 3.9, 3.9], [Strings.Col_Change, Strings.Col_Path, Strings.Col_Account, Strings.Col_Before, Strings.Col_After], (t, row, r) =>
                             {
                                 CellText(t, row, 0, r.Change, bold: r.Change == ReportText.Change(ChangeKind.Hinzugefuegt));
+                                CellText(t, row, 1, r.Subject);
+                                CellText(t, row, 2, OrDash(r.Account));
+                                CellText(t, row, 3, OrDash(r.Before));
+                                CellText(t, row, 4, OrDash(r.After));
+                            });
+                        break;
+                    case ChangeArea.Share:
+                        ChangeTable(Strings.Col_SharePermissions, Strings.Pdf_ShareChangesIntro,
+                            rows, [2.6, 4.6, 3.8, 3.0, 3.0], [Strings.Col_Change, Strings.Col_Share, Strings.Col_Account, Strings.Col_Before, Strings.Col_After], (t, row, r) =>
+                            {
+                                CellText(t, row, 0, r.Change, bold: r.Before.Length == 0);
                                 CellText(t, row, 1, r.Subject);
                                 CellText(t, row, 2, OrDash(r.Account));
                                 CellText(t, row, 3, OrDash(r.Before));

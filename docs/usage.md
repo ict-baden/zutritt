@@ -150,7 +150,7 @@ The table lists stored folders; subfolders without permissions of their own inhe
 | *Neue Befunde* | findings that are new in the loaded run |
 | *Behobene Befunde* | findings that are gone |
 | *Zugriffsänderungen* | people who can now access a folder with more or fewer rights (*Richtung*, *Vorher*, *Nachher* – direction, before, after) |
-| *ACL-Änderungen* | ACL entries added, removed or changed, and folders that gained or lost permissions of their own (*Eigene Rechte neu* / *Eigene Rechte entfallen*) |
+| *ACL- und Ordneränderungen* | ACL entries added, removed or changed, share permissions (*Freigabe: …* in *Vorher* and *Nachher*), new and removed shares, and folders that gained or lost permissions of their own (*Eigene Rechte neu* / *Eigene Rechte entfallen*) |
 | *Mitgliedschaften* | group memberships added or removed |
 
 How the comparison works: [How it works › Comparison](how-it-works.md#comparison).

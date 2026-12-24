@@ -42,6 +42,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account_Deleted" xml:space="preserve">
+    <value>{0} (cuenta eliminada)</value>
+  </data>
   <data name="Ace_Allow" xml:space="preserve">
     <value>Permitir</value>
   </data>
@@ -156,6 +159,9 @@
   <data name="Area_Permission" xml:space="preserve">
     <value>Permiso</value>
   </data>
+  <data name="Area_Share" xml:space="preserve">
+    <value>Recurso compartido</value>
+  </data>
   <data name="Change_Added" xml:space="preserve">
     <value>Añadido</value>
   </data>
@@ -188,6 +194,12 @@
   </data>
   <data name="Change_Resolved" xml:space="preserve">
     <value>Resuelto</value>
+  </data>
+  <data name="Change_ShareAdded" xml:space="preserve">
+    <value>Nuevo recurso compartido</value>
+  </data>
+  <data name="Change_ShareRemoved" xml:space="preserve">
+    <value>Recurso compartido eliminado</value>
   </data>
   <data name="Cli_AndMore" xml:space="preserve">
     <value>  … y {0} más (todos en el informe)</value>
@@ -410,7 +422,7 @@ Zutritt solo lee: no cambia permisos ni archivos.
     <value>Zutritt {0} – análisis de {1}</value>
   </data>
   <data name="Cli_SinceRun" xml:space="preserve">
-    <value>Desde el análisis del {0}: {1} hallazgos nuevos, {2} resueltos, {3} cambios de acceso, {4} cambios de ACL, {5} cambios de pertenencia.</value>
+    <value>Desde el análisis del {0}: {1} hallazgos nuevos, {2} resueltos, {3} cambios de acceso, {4} cambios de ACL, {5} cambios de pertenencia, {6} carpetas con permisos propios nuevos o eliminados, {7} cambios en permisos de recursos compartidos.</value>
   </data>
   <data name="Cli_SumDuration" xml:space="preserve">
     <value>Duración</value>
@@ -456,6 +468,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   </data>
   <data name="Cmp_ChangedMembershipsShort" xml:space="preserve">
     <value>Pertenencias modificadas</value>
+  </data>
+  <data name="Cmp_ChangedShares" xml:space="preserve">
+    <value>Permisos de recursos compartidos modificados</value>
   </data>
   <data name="Cmp_DaysBefore" xml:space="preserve">
     <value>{0:0} días antes</value>
@@ -555,6 +570,9 @@ Zutritt solo lee: no cambia permisos ni archivos.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>el mismo día</value>
+  </data>
+  <data name="Cmp_ShareRight" xml:space="preserve">
+    <value>Recurso compartido: {0}</value>
   </data>
   <data name="Cmp_Unchecked" xml:space="preserve">
     <value>No comparable: {0} del análisis anterior. El análisis más reciente no pudo comprobar nada allí (destino, carpeta, recurso compartido o cuenta no legible, o fuera de sus destinos). Eso no significa que estén resueltos o hayan desaparecido.</value>
@@ -1643,7 +1661,7 @@ Los informes ya guardados se conservan.</value>
     <value>Atención: </value>
   </data>
   <data name="Pdf_ChangesIntro" xml:space="preserve">
-    <value>Comparación con el análisis del {0}. Primero los hallazgos, después las causas (entradas de permisos, pertenencias a grupos, carpetas) y por último las consecuencias para cada persona.</value>
+    <value>Comparación con el análisis del {0}. Primero los hallazgos, después las causas (entradas de permisos, permisos de recursos compartidos, pertenencias a grupos, carpetas) y por último las consecuencias para cada persona.</value>
   </data>
   <data name="Pdf_ComparedWith" xml:space="preserve">
     <value>Comparado con</value>
@@ -1909,6 +1927,9 @@ Los informes ya guardados se conservan.</value>
   </data>
   <data name="Pdf_Subtitle" xml:space="preserve">
     <value>Recursos compartidos y permisos de carpetas: quién puede acceder a qué y a través de qué grupo</value>
+  </data>
+  <data name="Pdf_ShareChangesIntro" xml:space="preserve">
+    <value>Entradas de los permisos de recurso compartido que se han añadido, eliminado o modificado. Limitan el acceso a través de la red, además de los permisos de las carpetas.</value>
   </data>
   <data name="Pdf_SummaryChecked" xml:space="preserve">
     <value>Se comprobaron {0} carpetas en {1}. {2} de ellas tienen permisos propios o son raíces y figuran en este informe.</value>

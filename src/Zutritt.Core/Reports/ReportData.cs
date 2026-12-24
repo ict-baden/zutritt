@@ -167,6 +167,7 @@ internal sealed record ComparisonData
     public int MoreAccess { get; init; }
     public int LessAccess { get; init; }
     public int AceChanges { get; init; }
+    public int ShareChanges { get; init; }
     public int FoldersAdded { get; init; }
     public int FoldersRemoved { get; init; }
     public int MembershipChanges { get; init; }
@@ -179,24 +180,26 @@ internal sealed record ChangeRow(string Area, string Change, string Subject, str
 
 /// <summary>
 /// Bereiche der Änderungen (Kennungen, angezeigt über <see cref="Label"/>) in der Reihenfolge, in der die Berichte sie zeigen: erst die Befunde, dann die
-/// Ursachen (Einträge, Mitgliedschaften, Ordner), zuletzt die Folgen für einzelne Personen – die sind oft
+/// Ursachen (Einträge, Freigabe-Rechte, Mitgliedschaften, Ordner), zuletzt die Folgen für einzelne Personen – die sind oft
 /// hundertfach und würden sonst das Wesentliche verdrängen.
 /// </summary>
 internal static class ChangeArea
 {
     public const string Finding = "Befund";
     public const string Ace = "Berechtigung";
+    public const string Share = "Freigabe";
     public const string Membership = "Mitgliedschaft";
     public const string Folder = "Ordner";
     public const string Access = "Zugriff";
 
-    public static IReadOnlyList<string> Order { get; } = [Finding, Ace, Membership, Folder, Access];
+    public static IReadOnlyList<string> Order { get; } = [Finding, Ace, Share, Membership, Folder, Access];
 
     /// <summary>Anzeige des Bereichs in der Sprache der Oberfläche (die Konstanten oben sind nur Kennungen).</summary>
     public static string Label(string area) => area switch
     {
         Finding => Strings.Area_Finding,
         Ace => Strings.Area_Permission,
+        Share => Strings.Area_Share,
         Membership => Strings.Area_Membership,
         Folder => Strings.Area_Folder,
         Access => Strings.Area_Access,
@@ -219,6 +222,11 @@ internal static class ChangeText
     public static string FolderRemoved => Strings.Change_FolderRemoved;
     public static string MoreAccess => Strings.Change_MoreAccess;
     public static string LessAccess => Strings.Change_LessAccess;
+
+    /// <summary>Freigabe-Rechte: Eine ganze neue oder entfallene Freigabe ist mehr als ein geänderter Eintrag.</summary>
+    public static string Share(ShareChange change) =>
+        !change.WholeShare ? ReportText.Change(change.Kind)
+        : change.Kind == ChangeKind.Hinzugefuegt ? Strings.Change_ShareAdded : Strings.Change_ShareRemoved;
 
     /// <summary>Mitgliedschaft: wer in eine Gruppe kommt, wird „aufgenommen“ – sonst wie Einträge.</summary>
     public static string Membership(ChangeKind kind) => kind == ChangeKind.Hinzugefuegt ? Joined : ReportText.Change(kind);

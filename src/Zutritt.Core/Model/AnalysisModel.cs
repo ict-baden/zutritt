@@ -39,7 +39,13 @@ public sealed class ComparisonResult
     /// <summary>Die Läufe hatten einen anderen Umfang – Oberfläche und Berichte weisen darauf hin.</summary>
     public bool ScopeDiffers => ScopeDifferences.Count > 0;
 
+    /// <summary>
+    /// Geänderte Einträge. Bei Ordnern, die nur ein Lauf gespeichert hat, die eigenen Einträge gegenüber dem, was der Ordner im
+    /// anderen Lauf geerbt hat – sofern sich das sagen lässt.
+    /// </summary>
     public List<AceChange> AceChanges { get; } = [];
+    /// <summary>Geänderte Freigabe-Rechte sowie neue und entfallene Freigaben.</summary>
+    public List<ShareChange> ShareChanges { get; } = [];
     /// <summary>Ordner, die neu eigene Rechte haben bzw. keine mehr haben.</summary>
     public List<string> FoldersAdded { get; } = [];
     public List<string> FoldersRemoved { get; } = [];
@@ -66,12 +72,17 @@ public sealed class ComparisonResult
 
     /// <summary>Hat sich etwas geändert? Was nicht verglichen werden konnte, zählt nicht (siehe <see cref="Analysis.ComparisonNotes"/>).</summary>
     public bool HasChanges => AceChanges.Count + FoldersAdded.Count + FoldersRemoved.Count + NewFindings.Count
-        + ResolvedFindings.Count + AccessChanges.Count + MembershipChanges.Count > 0;
+        + ResolvedFindings.Count + AccessChanges.Count + MembershipChanges.Count + ShareChanges.Count > 0;
 }
 
 public enum ChangeKind { Hinzugefuegt, Entfernt, Geaendert }
 
 public sealed record AceChange(string Path, ChangeKind Kind, string Sid, AceEntry? Before, AceEntry? After);
+
+/// <param name="Share">UNC-Pfad der Freigabe.</param>
+/// <param name="Sid">Konto des Eintrags, leer bei einer neuen oder entfallenen Freigabe ohne (lesbare) Einträge.</param>
+/// <param name="WholeShare">Die ganze Freigabe ist neu bzw. weg – je Eintrag eine Änderung.</param>
+public sealed record ShareChange(string Share, ChangeKind Kind, string Sid, ShareAce? Before, ShareAce? After, bool WholeShare = false);
 
 public sealed record AccessChange(string Path, string Sid, AccessLevel Before, AccessLevel After);
 

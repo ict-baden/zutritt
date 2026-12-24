@@ -42,6 +42,10 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Account_Deleted" xml:space="preserve">
+    <value>{0} (deleted)</value>
+    <comment>{0} = name of the account in the older run; the newer run found that it no longer exists</comment>
+  </data>
   <data name="Ace_Allow" xml:space="preserve">
     <value>Allow</value>
   </data>
@@ -170,6 +174,9 @@
   <data name="Area_Permission" xml:space="preserve">
     <value>Permission</value>
   </data>
+  <data name="Area_Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
   <data name="Change_Added" xml:space="preserve">
     <value>Added</value>
   </data>
@@ -202,6 +209,12 @@
   </data>
   <data name="Change_Resolved" xml:space="preserve">
     <value>Resolved</value>
+  </data>
+  <data name="Change_ShareAdded" xml:space="preserve">
+    <value>New share</value>
+  </data>
+  <data name="Change_ShareRemoved" xml:space="preserve">
+    <value>Share removed</value>
   </data>
   <data name="Cli_AndMore" xml:space="preserve">
     <value>  … and {0} more (all in the report)</value>
@@ -429,7 +442,7 @@ Zutritt only reads – it changes no permissions and no files.
     <value>Zutritt {0} – scan of {1}</value>
   </data>
   <data name="Cli_SinceRun" xml:space="preserve">
-    <value>Since the run of {0}: {1} new, {2} resolved findings, {3} access changes, {4} ACL changes, {5} membership changes.</value>
+    <value>Since the run of {0}: {1} new, {2} resolved findings, {3} access changes, {4} ACL changes, {5} membership changes, {6} folders with own permissions added or removed, {7} share permission changes.</value>
   </data>
   <data name="Cli_SumDuration" xml:space="preserve">
     <value>Duration</value>
@@ -476,6 +489,9 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cmp_ChangedMembershipsShort" xml:space="preserve">
     <value>Changed memberships</value>
+  </data>
+  <data name="Cmp_ChangedShares" xml:space="preserve">
+    <value>Changed share permissions</value>
   </data>
   <data name="Cmp_DaysBefore" xml:space="preserve">
     <value>{0:0} days before</value>
@@ -582,6 +598,10 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>on the same day</value>
+  </data>
+  <data name="Cmp_ShareRight" xml:space="preserve">
+    <value>Share: {0}</value>
+    <comment>{0} = right of a share entry (Read, Change, Full Control or “Denied: …”); before/after of a change</comment>
   </data>
   <data name="Cmp_Unchecked" xml:space="preserve">
     <value>Not comparable: {0} from the older run. The newer run could not check there (target, folder, share or account not readable, or not among its targets). That does not mean they are resolved or gone.</value>
@@ -1752,7 +1772,7 @@ Reports that have already been saved are kept.</value>
     <value>Attention: </value>
   </data>
   <data name="Pdf_ChangesIntro" xml:space="preserve">
-    <value>Comparison with the run of {0}. First the findings, then the causes (permission entries, group memberships, folders), finally the consequences for individual people.</value>
+    <value>Comparison with the run of {0}. First the findings, then the causes (permission entries, share permissions, group memberships, folders), finally the consequences for individual people.</value>
     <comment>{0} = ReportText.DateTime(comparison.OlderStartedAt)</comment>
   </data>
   <data name="Pdf_ComparedWith" xml:space="preserve">
@@ -2041,6 +2061,9 @@ Reports that have already been saved are kept.</value>
   </data>
   <data name="Pdf_Subtitle" xml:space="preserve">
     <value>Shares and folder permissions – who can access what, and through which group</value>
+  </data>
+  <data name="Pdf_ShareChangesIntro" xml:space="preserve">
+    <value>Entries of the share permissions that were added, removed or changed. They limit access over the network, in addition to the folder permissions.</value>
   </data>
   <data name="Pdf_SummaryChecked" xml:space="preserve">
     <value>{0} folders were checked under {1}. {2} of them have their own permissions or are roots and are listed in this report.</value>

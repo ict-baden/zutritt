@@ -94,12 +94,12 @@ Wichtigste Befunde:
   …
   … und 5 weitere (alle im Bericht)
 
-Seit dem Lauf vom 05.10.2026, 06:00: 4 neue, 3 behobene Befunde, 79 Zugriffsänderungen, …
+Seit dem Lauf vom 05.10.2026, 06:00: 4 neue, 3 behobene Befunde, 80 Zugriffsänderungen, …
 
 Exitcode 2: mindestens ein Befund „Hoch“
 ```
 
-The summary lists at most 15 findings of severity *Mittel* or *Hoch*; all findings are in the database and the reports. Numbers and dates use the regional format of Windows (German: `18.734` = 18,734).
+The summary lists at most 15 findings of severity *Mittel* or *Hoch*; all findings are in the database and the reports. The last line of a comparison goes on with the number of ACL changes, membership changes, folders whose own permissions are new or gone, and changed share permissions. Numbers and dates use the regional format of Windows (German: `18.734` = 18,734).
 
 ## liste
 

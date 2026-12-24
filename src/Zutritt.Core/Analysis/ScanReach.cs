@@ -42,7 +42,8 @@ internal sealed class ScanReach
         _targets = scan.Request.Targets.Select(TargetSet.Normalize).Where(t => t.Length > 0).ToList();
     }
 
-    private static Dictionary<string, ShareInfo> IndexShares(ScanResult scan)
+    /// <summary>Freigaben eines Laufs nach UNC-Pfad (<see cref="PathOrder.Normalize"/>).</summary>
+    internal static Dictionary<string, ShareInfo> IndexShares(ScanResult scan)
     {
         var index = new Dictionary<string, ShareInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (var share in scan.Shares) index.TryAdd(PathOrder.Normalize(share.UncPath), share);
@@ -82,10 +83,14 @@ internal sealed class ScanReach
     private bool InsideTargets(string path) => _targets.Count == 0 || _targets.Exists(t =>
     {
         if (t == ".") return !WindowsPath.IsUnc(path) || IsScanningMachine(path);
-        if (WindowsPath.IsUnc(t) && WindowsPath.Segments(t).Length == 1)
-            return WindowsPath.IsUnc(path) && string.Equals(MachineNames.ServerOfPath(t), MachineNames.ServerOfPath(path), StringComparison.OrdinalIgnoreCase);
+        if (IsWholeServer(t)) return WindowsPath.IsUnc(path) && SameServer(t, path);
         return WindowsPath.IsSameOrBelow(path, t);
     });
+
+    private static bool IsWholeServer(string target) => WindowsPath.IsUnc(target) && WindowsPath.Segments(target).Length == 1;
+
+    private static bool SameServer(string a, string b) =>
+        string.Equals(MachineNames.ServerOfPath(a), MachineNames.ServerOfPath(b), StringComparison.OrdinalIgnoreCase);
 
     private bool IsScanningMachine(string unc) =>
         MachineNames.ServerOfPath(unc) is not { } server || server.Equals(_scan.Machine, StringComparison.OrdinalIgnoreCase);
@@ -126,6 +131,13 @@ internal sealed class ScanReach
         if (!share.PermissionsReadable) return false;
         return finding.RuleId != FindingRules.Orphaned || !Names(share, finding.Sid) || !Unverified(finding.Sid);
     }
+
+    /// <summary>
+    /// Die Freigabe fehlt im Lauf: Gibt es sie wirklich nicht? Sicher nur, wenn er alle Freigaben ihres Servers aufgelistet hat
+    /// (\\server oder „.“). Bei einem Ordner als Ziel kennt er nur die, die dorthin führen, Läufe vor 1.1.0 sogar nur eine davon.
+    /// </summary>
+    public bool ShareMissing(string unc) =>
+        _targets.Exists(t => t == "." ? IsScanningMachine(unc) : IsWholeServer(t) && SameServer(t, unc)) && ShareLookedUp(unc);
 
     /// <summary>
     /// Die Freigabe fehlt im Lauf: wirklich weg? Nicht, wenn die Freigabeliste nicht lesbar war oder der Lauf keinen der Ordner
