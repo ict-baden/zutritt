@@ -18,6 +18,7 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - **Wer darf hier rein** verschwieg Gruppen, deren Mitglieder nicht gelesen werden konnten: Durfte nur eine solche Gruppe hinein, stand dort „Keine einzelne Person hat hier Zugriff“. Ein Hinweis nennt jetzt jede berechtigte Gruppe ohne lesbare Mitglieder und jedes nicht zuzuordnende Konto mit seinem Recht, auch bei Läufen ohne Gruppenauflösung. Die Seite *Personen* und die Befehlszeile sagen, bei wie vielen Gruppen die Mitglieder fehlen.
 - **Wer darf hier rein** führte *Domänen-Benutzer* und *VORDEFINIERT\Benutzer* als Personen auf; der Hinweis, dass praktisch jede angemeldete Person hineindarf, fehlte. Beide zählen jetzt wie *Jeder* als breite Gruppe.
 - Seiten *Ordner* und *Personen*: Stand statt der Liste nur ein Satz („Keine einzelne Person hat hier Zugriff“), lag er auf den Spaltenköpfen der Tabelle.
+- Seite *Ordner*: Die farbigen Punkte im Baum (Befund Hoch, Mittel, Niedrig) fehlten, wenn die Oberfläche nicht auf Deutsch lief.
 
 ### Geändert
 - Ein Lauf wartet beim Speichern bis zu zwei Minuten (bisher 30 s), wenn ein anderes Zutritt die Datenbank gerade beschreibt, etwa weil dort ein Lauf gelöscht wird.

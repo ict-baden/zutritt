@@ -84,7 +84,8 @@ public sealed class FolderTree
     private FolderTreeNode CreateNode(string key, FolderTreeNode? parent, string displayName)
     {
         _stored.TryGetValue(key, out var folder);
-        string tone = _worst.TryGetValue(key, out var s) ? Labels.Of(s) : "";
+        // Kennung für die Farbe (siehe FoldersPage.xaml), nicht die Beschriftung – die heißt in jeder Sprache anders
+        string tone = _worst.TryGetValue(key, out var s) ? s.ToString() : "";
         return new FolderTreeNode(this, key, folder?.Path ?? key, displayName, parent, folder, tone, _children.ContainsKey(key));
     }
 
