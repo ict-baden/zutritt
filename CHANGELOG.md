@@ -6,6 +6,20 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+## [1.1.1] – 2026-12-24
+
+Ein stilles Update startet den Rechner nicht mehr von selbst neu. Sonst entspricht diese Version 1.1.0.
+
+### Behoben
+- **MSI: Eine stille Installation startet den Rechner nie von selbst neu.** Hielt bei `msiexec … /qn` etwas eine Datei von Zutritt offen, startete Windows Installer den Rechner sofort und ungefragt neu. Das Paket unterdrückt das jetzt und meldet den Exitcode 3010 (erfolgreich, Neustart nötig). Bis 1.1.0 braucht es dafür `/norestart`, auch beim Deinstallieren.
+
+### English
+
+A silent update no longer restarts the computer by itself. Otherwise this version is the same as 1.1.0.
+
+#### Fixed
+- **MSI: a silent installation never restarts the computer by itself.** When something kept a file of Zutritt open during `msiexec … /qn`, Windows Installer restarted the computer at once, without asking. The package now suppresses that and returns exit code 3010 (successful, restart required). Versions up to 1.1.0 need `/norestart` for the same effect, also when uninstalling.
+
 ## [1.1.0] – 2026-12-24
 
 Läufe löschen und begrenzen, die Datenbank einer geplanten Aufgabe im Fenster öffnen, Einstellungen früherer Läufe übernehmen – dazu Korrekturen an Bewertung und Vergleich. **Der erste Lauf nach dem Update kann andere Befunde und einen höheren Exitcode ergeben, ohne dass sich auf den Servern etwas geändert hat**; die Einträge unter „Behoben“ sagen, wo. Datenbankformat, Befehle, Optionen und geplante Aufgaben bleiben verträglich.

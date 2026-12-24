@@ -91,7 +91,7 @@ msiexec /i Zutritt-<version>-x64.msi /qn /l*v msi.log  # silent with a log file
 msiexec /x Zutritt-<version>-x64.msi /qn               # uninstall
 ```
 
-The installer closes a running Zutritt before it replaces the files. *Apps & features* links to [SUPPORT.md](../SUPPORT.md) for help.
+The installer closes a running Zutritt before it replaces the files. It never restarts the computer by itself (since 1.1.1; older versions: add `/norestart`); exit code 3010 means successful, restart required. *Apps & features* links to [SUPPORT.md](../SUPPORT.md) for help.
 
 ## Deploying with Intune or Group Policy
 
