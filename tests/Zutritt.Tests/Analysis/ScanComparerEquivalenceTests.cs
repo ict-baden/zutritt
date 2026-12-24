@@ -101,13 +101,22 @@ public sealed class ScanComparerEquivalenceTests
             b.Group(g, $@"T\g{g[^4..]}", members);
         }
         b.WithShare(RandomSharePermissions(random));
+        // Lokale Ordner in jedem zweiten Lauf unter zwei Freigaben, eine davon erst ab D:\Lokal\X
+        bool localShares = random.Next(2) == 0;
+        if (localShares)
+        {
+            b.Scan.Shares.Add(new ShareInfo { Server = "SRV", Name = "Lokal", LocalPath = @"D:\Lokal", Permissions = [.. RandomSharePermissions(random)] });
+            b.Scan.Shares.Add(new ShareInfo { Server = "SRV", Name = "X", LocalPath = @"D:\Lokal\X", Permissions = [.. RandomSharePermissions(random)] });
+        }
 
         foreach (var path in Paths)
         {
             // Wurzeln immer, sonst etwa die Hälfte gespeichert; gelegentlich nicht lesbar
             bool root = path.Equals(Share, StringComparison.OrdinalIgnoreCase) || path.Equals(@"D:\Lokal", StringComparison.OrdinalIgnoreCase);
             if (!root && random.Next(2) == 0) continue;
-            b.Scan.Folders.Add(RandomNode(random, path, root));
+            var node = RandomNode(random, path, root);
+            if (localShares) node.ShareUnc ??= @"\\SRV\Lokal";
+            b.Scan.Folders.Add(node);
         }
         return b.Scan;
     }

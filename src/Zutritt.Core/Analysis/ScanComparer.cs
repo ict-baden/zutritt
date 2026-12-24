@@ -279,16 +279,21 @@ public static class ScanComparer
                 return false;
         }
 
-        var shareBefore = oldCtx.ShareOf(before);
-        var shareAfter = newCtx.ShareOf(after);
-        if (shareBefore is null || shareAfter is null) return shareBefore is null && shareAfter is null;
-        if (shareBefore.PermissionsReadable != shareAfter.PermissionsReadable) return false;
-        if (!shareBefore.PermissionsReadable) return true;
-        return shareBefore.Permissions.Count == shareAfter.Permissions.Count
-            && shareBefore.Permissions.Zip(shareAfter.Permissions).All(p =>
-                p.First.Access == p.Second.Access && p.First.IsDeny == p.Second.IsDeny
-                && string.Equals(p.First.Sid, p.Second.Sid, StringComparison.OrdinalIgnoreCase));
+        var sharesBefore = oldCtx.SharesOf(before);
+        var sharesAfter = newCtx.SharesOf(after);
+        bool readable = AccessContext.Readable(sharesBefore);
+        if (readable != AccessContext.Readable(sharesAfter)) return false;
+        // Ohne (lesbare) Freigabe zählt auf beiden Seiten NTFS allein
+        if (!readable) return true;
+        return sharesBefore.Count == sharesAfter.Count && sharesBefore.Zip(sharesAfter).All(s => SamePermissions(s.First, s.Second));
     }
+
+    private static bool SamePermissions(ShareInfo before, ShareInfo after) =>
+        ReferenceEquals(before, after)
+        || (before.Permissions.Count == after.Permissions.Count
+            && before.Permissions.Zip(after.Permissions).All(p =>
+                p.First.Access == p.Second.Access && p.First.IsDeny == p.Second.IsDeny
+                && string.Equals(p.First.Sid, p.Second.Sid, StringComparison.OrdinalIgnoreCase)));
 
     // ---------- Mitgliedschaften ----------
 

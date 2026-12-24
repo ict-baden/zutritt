@@ -76,6 +76,7 @@ internal sealed record FolderRow
     /// <summary>Name des Besitzers, leer wenn unbekannt.</summary>
     public string Owner { get; init; } = "";
     public string OwnerSid { get; init; } = "";
+    /// <summary>Freigabe(n), über die der Ordner erreichbar ist, null ohne Freigabe.</summary>
     public string? ShareUnc { get; init; }
     public string? Error { get; init; }
     /// <summary>In ACL-Reihenfolge (so wertet Windows sie aus).</summary>

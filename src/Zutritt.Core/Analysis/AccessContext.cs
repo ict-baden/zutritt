@@ -64,7 +64,10 @@ internal sealed class Membership
 internal sealed class AccessContext
 {
     private readonly Dictionary<string, List<string>> _directGroups = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, ShareInfo> _shares = new(StringComparer.OrdinalIgnoreCase);
+    // Je UNC-Pfad die Freigabe als einelementige Liste – so bekommt ein Ordner mit UNC-Pfad seine ohne neue Liste
+    private readonly Dictionary<string, ShareInfo[]> _shares = new(StringComparer.OrdinalIgnoreCase);
+    // Je Knoten mit lokalem Pfad alle Freigaben, über die er erreichbar ist
+    private readonly Dictionary<FolderNode, ShareInfo[]> _covering = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<(string Sid, LogonKind Logon), Membership> _tokens = new(TokenKeyComparer.Instance);
     private readonly Dictionary<string, Membership> _groups = new(StringComparer.OrdinalIgnoreCase);
     // Je Knoten einmal sortiert und abgebildet – der Vergleich prüft jeden Knoten für jede Person
@@ -92,7 +95,7 @@ internal sealed class AccessContext
                 }
             }
         }
-        foreach (var share in scan.Shares) _shares.TryAdd(PathOrder.Normalize(share.UncPath), share);
+        foreach (var share in scan.Shares) _shares.TryAdd(PathOrder.Normalize(share.UncPath), [share]);
     }
 
     public ScanResult Scan { get; }
@@ -263,7 +266,7 @@ internal sealed class AccessContext
     }
 
     /// <summary>
-    /// Schlüssel, der für jedes Token dasselbe Ergebnis garantiert: Zugriffsweg, Freigabe, wirksame Einträge in
+    /// Schlüssel, der für jedes Token dasselbe Ergebnis garantiert: Zugriffsweg, Freigaben, wirksame Einträge in
     /// Auswertungsreihenfolge und – nur wenn BESITZERRECHTE eingetragen sind – der Besitzer. Mehr fragen
     /// <see cref="Walk"/>, <see cref="Via"/> und <see cref="ShareLevels"/> vom Knoten nicht ab; der Pfad zählt nicht.
     /// </summary>
@@ -272,7 +275,8 @@ internal sealed class AccessContext
         var prepared = Prepared(node);
         var key = new System.Text.StringBuilder(32 + prepared.Length * 56);
         key.Append(LogonFor(node) == LogonKind.Network ? 'N' : 'L').Append('|');
-        key.Append(ShareOf(node) is { } share ? PathOrder.Normalize(share.UncPath).ToUpperInvariant() : "-").Append('|');
+        foreach (var share in SharesOf(node)) key.Append(PathOrder.Normalize(share.UncPath).ToUpperInvariant()).Append('|');
+        key.Append('|');
         bool ownerRights = false;
         foreach (var ace in prepared)
         {
@@ -351,8 +355,28 @@ internal sealed class AccessContext
 
     // ---------- Freigaben ----------
 
-    public ShareInfo? ShareOf(FolderNode node) =>
-        node.ShareUnc is { } unc && _shares.TryGetValue(PathOrder.Normalize(unc), out var share) ? share : null;
+    /// <summary>
+    /// Freigaben, über die der Knoten erreichbar ist, die angezeigte (<see cref="FolderNode.ShareUnc"/>) zuerst. Bei einem
+    /// UNC-Pfad ist das genau die Freigabe, über die gescannt wurde. Ein Ordner mit lokalem Pfad kann über mehrere Freigaben
+    /// desselben Rechners erreichbar sein (gleicher Ordner oder ein Ordner darüber): Jede ist ein eigener Weg hinein.
+    /// C$ und ADMIN$ zählen nur, wenn es keine andere gibt. Leer, wenn keine Freigabe bekannt ist.
+    /// </summary>
+    public IReadOnlyList<ShareInfo> SharesOf(FolderNode node)
+    {
+        if (node.ShareUnc is not { } unc || !_shares.TryGetValue(PathOrder.Normalize(unc), out var own)) return [];
+        if (WindowsPath.IsUnc(node.Path)) return own;
+        if (_covering.TryGetValue(node, out var covering)) return covering;
+
+        var list = new List<ShareInfo> { own[0] };
+        foreach (var share in Scan.Shares)
+        {
+            if (ReferenceEquals(share, own[0]) || share.LocalPath.Length == 0) continue;
+            // Derselbe lokale Pfad auf einem anderen Server (Lauf mit mehreren Zielen) ist ein anderer Ordner
+            if (!share.Server.Equals(own[0].Server, StringComparison.OrdinalIgnoreCase)) continue;
+            if (WindowsPath.IsSameOrBelow(node.Path, WindowsPath.TrimEnd(share.LocalPath))) list.Add(share);
+        }
+        return _covering[node] = [.. Scanning.LocalShareMap.WithoutBuiltIn(list, s => s)];
+    }
 
     /// <summary>
     /// Freigabe-Recht für das Token, null wenn der Knoten unter keiner (bekannten, lesbaren) Freigabe liegt.
@@ -360,6 +384,8 @@ internal sealed class AccessContext
     /// Einträge ergeben also nie mehr als den höchsten). Verweigern: Ein Eintrag sperrt laut <see cref="ShareAce"/> seine
     /// Stufe und alle höheren – übrig bleibt höchstens die Stufe darunter. Verweigern „Ändern“ lässt Lesen also zu,
     /// Verweigern „Vollzugriff“ der Windows-Oberfläche (gespeichert als „ab Lesen“) sperrt alles.
+    /// Führen mehrere Freigaben zum Ordner, gilt die höchste Stufe – wer über eine davon schreiben darf, darf schreiben.
+    /// Sind die Rechte einer davon nicht lesbar, ist die Obergrenze unbekannt (null, dann zählt NTFS allein).
     /// </summary>
     public ShareAccess? ShareAccessFor(FolderNode node, Membership token) => ShareLevels(node, token)?.Effective;
 
@@ -369,8 +395,28 @@ internal sealed class AccessContext
     /// </summary>
     public (ShareAccess Allowed, ShareAccess Effective)? ShareLevels(FolderNode node, Membership token)
     {
-        var share = ShareOf(node);
-        if (share is null || !share.PermissionsReadable) return null;
+        var shares = SharesOf(node);
+        if (!Readable(shares)) return null;
+        var best = LevelsOf(shares[0], token);
+        for (int i = 1; i < shares.Count; i++)
+        {
+            var (allowed, effective) = LevelsOf(shares[i], token);
+            if (allowed > best.Allowed) best.Allowed = allowed;
+            if (effective > best.Effective) best.Effective = effective;
+        }
+        return best;
+    }
+
+    /// <summary>Lässt sich über die Freigaben etwas sagen – mindestens eine bekannt und die Rechte aller lesbar?</summary>
+    internal static bool Readable(IReadOnlyList<ShareInfo> shares)
+    {
+        foreach (var share in shares)
+            if (!share.PermissionsReadable) return false;
+        return shares.Count > 0;
+    }
+
+    private static (ShareAccess Allowed, ShareAccess Effective) LevelsOf(ShareInfo share, Membership token)
+    {
         var allowed = ShareAccess.Keine;
         var effective = ShareAccess.Keine;
         // Höher als jede echte Stufe = nichts verweigert

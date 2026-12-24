@@ -390,6 +390,23 @@ public sealed class ScanComparerTests
     }
 
     [Fact]
+    public void Geaenderte_zweite_Freigabe_wirkt_auf_lokale_Ordner()
+    {
+        // Zugeordnet ist „A“; geändert wird „B“ auf demselben Ordner – auch darüber kommt die Person hinein
+        static ScanResult Run(ShareAccess viaB)
+        {
+            var b = new ScanBuilder().User(Sid(2001), @"T\u");
+            b.Scan.Shares.Add(new ShareInfo { Server = "PC", Name = "A", LocalPath = @"D:\Daten", Permissions = [new(S.Everyone, ShareAccess.Lesen, false)] });
+            b.Scan.Shares.Add(new ShareInfo { Server = "PC", Name = "B", LocalPath = @"D:\Daten", Permissions = [new(S.Everyone, viaB, false)] });
+            b.LocalFolder(@"D:\Daten", 0, Allow(Sid(2001), S.Modify)).ShareUnc = @"\\PC\A";
+            return b.Scan;
+        }
+        var result = ScanComparer.Compare(Run(ShareAccess.Lesen), Run(ShareAccess.Aendern));
+        Assert.Equal([new AccessChange(@"D:\Daten", Sid(2001), AccessLevel.Lesen, AccessLevel.Aendern)], result.AccessChanges);
+        Assert.Empty(ScanComparer.Compare(Run(ShareAccess.Lesen), Run(ShareAccess.Lesen)).AccessChanges);
+    }
+
+    [Fact]
     public void Grosser_Vergleich_im_Zeitbudget()
     {
         static ScanResult Big(int variant)

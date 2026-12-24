@@ -142,6 +142,17 @@ public static class EffectiveAccess
         return new HashSet<string>(new AccessContext(scan).GroupsOf(sid).Sids, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Freigaben, über die der Ordner erreichbar ist und deren Rechte in die effektiven Rechte eingehen – die in
+    /// <see cref="FolderNode.ShareUnc"/> zuerst. Mehrere gibt es nur bei Ordnern mit lokalem Pfad.
+    /// </summary>
+    public static IReadOnlyList<ShareInfo> SharesOf(ScanResult scan, FolderNode folder)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        ArgumentNullException.ThrowIfNull(folder);
+        return new AccessContext(scan, useMembership: false).SharesOf(folder);
+    }
+
     // ---------- intern, auch für den Vergleich ----------
 
     internal static IReadOnlyList<AccessGrant> ForPerson(AccessContext ctx, string personSid)

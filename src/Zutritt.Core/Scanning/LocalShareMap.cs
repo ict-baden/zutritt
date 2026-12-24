@@ -4,12 +4,15 @@ using Zutritt.Core.Model;
 namespace Zutritt.Core.Scanning;
 
 /// <summary>
-/// Ordnet lokale Pfade der Freigabe zu, über die sie erreichbar sind: Das längste passende Präfix gewinnt
-/// (D:\Daten\Labor gehört zu „Labor“ auf D:\Daten\Labor, nicht zu „Daten“ auf D:\Daten).
+/// Ordnet lokale Pfade den Freigaben zu, über die sie erreichbar sind. Das können mehrere sein: zwei Freigaben auf
+/// demselben Ordner oder eine auf einem Ordner darüber (D:\Daten und D:\Daten\Labor). Für die Auswertung zählen alle
+/// (<see cref="Covering"/>, siehe <see cref="Analysis.AccessContext.SharesOf"/>); angezeigt wird die mit dem längsten
+/// Pfad, bei gleichem Pfad die mit dem weitesten Zugriff.
 /// </summary>
 internal sealed class LocalShareMap
 {
-    private readonly Dictionary<string, ShareRead> _byPath = new(StringComparer.OrdinalIgnoreCase);
+    // Je Pfad alle Freigaben darauf, die anzuzeigende vorn
+    private readonly Dictionary<string, List<ShareRead>> _byPath = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="shares">Freigaben dieses Rechners; ohne lokalen Pfad werden sie übergangen.</param>
     /// <param name="includeAdminShares">Administrative Freigaben (C$ …) mitzählen – sonst gehörte jeder Pfad zu C$.</param>
@@ -22,43 +25,52 @@ internal sealed class LocalShareMap
             if (share.LocalPath.Length == 0 || (share.IsAdminShare && !includeAdminShares)) continue;
             if (fullPath(share.LocalPath) is not { } full) continue;
             var path = WindowsPath.TrimEnd(full);
-
-            if (!_byPath.TryGetValue(path, out var existing) || Prefer(read, existing)) _byPath[path] = read;
+            if (!_byPath.TryGetValue(path, out var here)) _byPath[path] = here = [];
+            here.Add(read);
         }
+        foreach (var here in _byPath.Values) here.Sort(ByPreference);
     }
 
     public bool IsEmpty => _byPath.Count == 0;
 
-    /// <summary>Freigabe, deren Pfad genau <paramref name="path"/> ist.</summary>
-    public ShareRead? At(string path) => _byPath.TryGetValue(path, out var read) ? read : null;
+    /// <summary>Freigabe, deren Pfad genau <paramref name="path"/> ist (bei mehreren die anzuzeigende).</summary>
+    public ShareRead? At(string path) => _byPath.TryGetValue(path, out var here) ? here[0] : null;
 
-    /// <summary>Freigabe mit dem längsten Pfad, der <paramref name="path"/> enthält.</summary>
-    public ShareRead? Longest(string path)
+    /// <summary>
+    /// Alle Freigaben, über die <paramref name="path"/> erreichbar ist, die anzuzeigende zuerst (längster Pfad).
+    /// Ohne C$ und ADMIN$, wenn es andere gibt (<see cref="WithoutBuiltIn"/>).
+    /// </summary>
+    public IReadOnlyList<ShareRead> Covering(string path)
     {
-        ShareRead? best = null;
-        int bestLength = -1;
-        foreach (var (sharePath, read) in _byPath)
-        {
-            if (sharePath.Length > bestLength && WindowsPath.IsSameOrBelow(path, sharePath))
-            {
-                best = read;
-                bestLength = sharePath.Length;
-            }
-        }
-        return best;
+        var found = _byPath.Where(kv => WindowsPath.IsSameOrBelow(path, kv.Key))
+            .OrderByDescending(kv => kv.Key.Length)
+            .SelectMany(kv => kv.Value)
+            .ToList();
+        return WithoutBuiltIn(found, r => r.Share);
     }
 
     /// <summary>
-    /// Mehrere Freigaben auf demselben Ordner: normale vor administrativen, dann die mit dem weitesten Zugriff
-    /// (nicht lesbare Rechte zählen als weitester – die Auswertung rechnet dann nur mit NTFS), dann nach Name.
-    /// So zeigt der Bericht im Zweifel eher zu viel Zugriff als zu wenig.
+    /// Administrative Freigaben mit nicht lesbaren Rechten weglassen, wenn eine gewöhnliche zum selben Ordner führt. Das sind
+    /// C$, ADMIN$ und ihresgleichen: Hinein kommen nur Administratoren, und ihre unlesbaren Rechte machten sonst den Zugriff
+    /// über alle anderen Freigaben unbestimmt. Selbst angelegte versteckte Freigaben („Daten$“) haben lesbare Rechte und zählen.
     /// </summary>
-    private static bool Prefer(ShareRead candidate, ShareRead current)
+    internal static List<T> WithoutBuiltIn<T>(List<T> covering, Func<T, ShareInfo> share)
     {
-        if (candidate.Share.IsAdminShare != current.Share.IsAdminShare) return !candidate.Share.IsAdminShare;
-        int a = Breadth(candidate.Share), b = Breadth(current.Share);
-        if (a != b) return a > b;
-        return string.Compare(candidate.Share.Name, current.Share.Name, StringComparison.OrdinalIgnoreCase) < 0;
+        if (covering.Exists(s => !share(s).IsAdminShare))
+            covering.RemoveAll(s => share(s) is { IsAdminShare: true, PermissionsReadable: false });
+        return covering;
+    }
+
+    /// <summary>
+    /// Mehrere Freigaben auf demselben Ordner: gewöhnliche vor administrativen, dann die mit dem weitesten Zugriff
+    /// (nicht lesbare Rechte zählen als weitester – die Auswertung rechnet dann nur mit NTFS), dann nach Name.
+    /// </summary>
+    private static int ByPreference(ShareRead a, ShareRead b)
+    {
+        int c = a.Share.IsAdminShare.CompareTo(b.Share.IsAdminShare);
+        if (c != 0) return c;
+        c = Breadth(b.Share).CompareTo(Breadth(a.Share));
+        return c != 0 ? c : string.Compare(a.Share.Name, b.Share.Name, StringComparison.OrdinalIgnoreCase);
     }
 
     private static int Breadth(ShareInfo share)

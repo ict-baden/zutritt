@@ -144,8 +144,10 @@ internal static class ReportDataBuilder
         return rows.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private static List<FolderRow> BuildFolders(ScanResult scan, NameLookup names) =>
-        scan.Folders
+    private static List<FolderRow> BuildFolders(ScanResult scan, NameLookup names)
+    {
+        var ctx = new AccessContext(scan, useMembership: false);
+        return scan.Folders
             .OrderBy(f => f.Path, PathOrder.Instance)
             .Select(f => new FolderRow
             {
@@ -156,12 +158,20 @@ internal static class ReportDataBuilder
                 InheritanceDiffers = f.InheritanceDiffers,
                 Owner = string.IsNullOrEmpty(f.OwnerSid) ? "" : names.Name(f.OwnerSid),
                 OwnerSid = f.OwnerSid,
-                ShareUnc = f.ShareUnc,
+                ShareUnc = ShareText(ctx, f),
                 Error = f.Error,
                 Aces = f.Aces.Select(a => new AceRow(names.Name(a.Sid), a.Sid, names.Kind(a.Sid), a.Level, a.Rights, a.IsDeny,
                     a.IsInherited, ReportText.AppliesTo(a.Inheritance, a.Propagation, f.IsFile))).ToList(),
             })
             .ToList();
+    }
+
+    /// <summary>Freigabe des Ordners; führen mehrere hinein, alle – sie gehen alle in die effektiven Rechte ein.</summary>
+    private static string? ShareText(AccessContext ctx, FolderNode folder)
+    {
+        var shares = ctx.SharesOf(folder);
+        return shares.Count > 1 ? string.Join(", ", shares.Select(s => s.UncPath)) : folder.ShareUnc;
+    }
 
     private static List<PersonRow> BuildPeople(ScanResult scan, IPersonAccess access, int maxGrants, List<FolderRow> folders)
     {

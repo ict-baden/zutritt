@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Security.AccessControl;
 using Zutritt.Platform.Windows;
+using Zutritt.Core.Analysis;
 using Zutritt.Core.Model;
 using Zutritt.Core.Scanning;
 using Zutritt.Tests.TestSupport;
@@ -138,6 +139,27 @@ public sealed class ScannerShareTests
             Assert.Single(result.Shares, s => s.UncPath.Equals(narrow.Unc, StringComparison.OrdinalIgnoreCase)).Permissions);
         Assert.Equal([new ShareAce("S-1-1-0", ShareAccess.Vollzugriff, false)],
             Assert.Single(result.Shares, s => s.UncPath.Equals(wide.Unc, StringComparison.OrdinalIgnoreCase)).Permissions);
+    }
+
+    [AdminFact]
+    public async Task Zwei_Freigaben_auf_einem_lokalen_Ordner_zaehlen_beide()
+    {
+        // „eng“ lässt nur SYSTEM hinein, gilt aber als die mit dem weitesten Zugriff und wird deshalb angezeigt. Bisher zählte nur sie:
+        // Der Ordner sah aus, als käme über das Netz niemand hinein.
+        using var tmp = new TempFolder();
+        using var eng = new TestShare(tmp.Path, "D:(A;;FA;;;SY)");
+        using var weit = new TestShare(tmp.Path, "D:(A;;0x1301bf;;;WD)");
+        Grant(tmp.Path, CurrentUserSid, FileSystemRights.FullControl);
+
+        var scan = await WindowsPlatform.CreateScanner().RunAsync(new ScanRequest { Targets = [tmp.Path] });
+
+        var root = Assert.Single(scan.Folders, f => f.IsRoot);
+        Assert.Equal(eng.Unc, root.ShareUnc, ignoreCase: true);
+        Assert.Contains(scan.Shares, s => s.UncPath.Equals(eng.Unc, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(scan.Shares, s => s.UncPath.Equals(weit.Unc, StringComparison.OrdinalIgnoreCase));
+        // Mindestens „Ändern“: Auf diesem Rechner kann noch eine weitere Freigabe über dem Ordner liegen
+        var me = Assert.Single(EffectiveAccess.PeopleForFolder(scan, root), g => g.Sid == CurrentUserSid);
+        Assert.True(me.Effective >= AccessLevel.Aendern, $"{me.Effective}");
     }
 
     [AdminFact]

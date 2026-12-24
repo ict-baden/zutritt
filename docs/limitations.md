@@ -44,7 +44,7 @@ These decisions are deliberate:
 - **Unreadable share permissions** mean NTFS alone, an upper bound.
 - **Non-canonical order inherited from outside the scan.** Effective access always follows the stored order, as in Windows. [ZT15](rules.md#zt15--entries-not-in-canonical-order) points at the folder where the order is wrong; if that folder lies above the scanned target, the rights below are computed correctly, but no finding explains them.
 - **Reordered entries in the comparison.** If only the order of the entries changes, the comparison shows the changed access, but no changed ACL entry.
-- **Several shares on the same folder:** the one with the widest access is used.
+- **Several shares over the same local folder** (on the folder itself or on one above it): the highest level a person has on any of them counts. If the permissions of one are unreadable, NTFS alone counts.
 - **Orphaned vs. unknown:** a SID is only called orphaned when the responsible authority said so; otherwise it stays *Unbekannt* – Zutritt prefers no hint over a wrong deletion hint.
 
 ## The access model
@@ -52,6 +52,7 @@ These decisions are deliberate:
 - **The owner's implicit rights** (reading and changing permissions) are not part of the effective right. Personal owners are reported by [ZT10](rules.md#zt10--owner-is-a-user-account) instead.
 - **Privileges** that let administrators bypass ACLs – backup, restore, take ownership – are not part of the calculation; it is based on ACLs and group memberships.
 - **Local folders under a share** are evaluated as access over that share (with *NETZWERK* in the token and the share permissions applied). Access at the console or over Remote Desktop, without the share, is not shown separately.
+- **One share per UNC path.** A folder scanned as `\\server\share\…` is rated for access over exactly that share. If other shares lead to the same folder, scan them too (`\\server` covers all shares of a server) or scan the local folder on the server, where all its shares count together. Hidden shares (names ending in `$`) are left out unless you include administrative shares (`--mit-admin-freigaben`).
 - **CREATOR OWNER on derived folders.** Where Zutritt derives a folder's rights from its nearest stored ancestor – for a comparison, when the folder was stored in only one of the runs – *ERSTELLER-BESITZER* entries are not turned into rights for the creator, because the creator is unknown. Folders where CREATOR OWNER actually produced an entry are stored during the scan and are not affected.
 - **ZT14 tolerance.** One account with exactly the CREATOR OWNER rights is accepted as the original creator. A moved folder whose only foreign entry happens to have exactly those rights is therefore not detected.
 

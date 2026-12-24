@@ -449,6 +449,69 @@ public sealed class EffectiveAccessTests
         Assert.Equal(AccessLevel.Lesen, EffectiveAccessInternals.Grant(b.Scan, f, u).ViaShare);
     }
 
+    // ---------- Mehrere Freigaben über demselben Ordner ----------
+
+    private static ShareInfo LocalShare(string name, string path, params ShareAce[] aces) =>
+        new() { Server = "SRV", Name = name, LocalPath = path, Permissions = [.. aces] };
+
+    /// <summary>D:\Daten\Labor: „u“ darf laut NTFS ändern; „Daten“ lässt Jeder ändern, die zweite Freigabe nur Administratoren.</summary>
+    private static (ScanBuilder Builder, FolderNode Folder) TwoShares(string secondPath, params ShareAce[] second)
+    {
+        var b = new ScanBuilder().User(Sid(2001), @"T\u");
+        b.Scan.Shares.Add(LocalShare("Daten", @"D:\Daten", new ShareAce(S.Everyone, ShareAccess.Aendern, false)));
+        b.Scan.Shares.Add(LocalShare("DatenAdmin", secondPath, second));
+        var f = b.LocalFolder(@"D:\Daten\Labor", 1, Allow(Sid(2001), Modify));
+        f.ShareUnc = @"\\SRV\DatenAdmin"; // die Freigabe mit dem längsten Pfad bzw. weitesten Zugriff
+        return (b, f);
+    }
+
+    [Theory]
+    [InlineData(@"D:\Daten")]
+    [InlineData(@"D:\Daten\Labor")]
+    public void Mehrere_Freigaben_der_weiteste_Zugriff_zaehlt_je_Person(string secondPath)
+    {
+        // Bisher zählte nur die zugeordnete Freigabe „DatenAdmin“: Der Ordner sah aus, als käme niemand hinein
+        var (b, f) = TwoShares(secondPath, new ShareAce(S.Administrators, ShareAccess.Vollzugriff, false));
+
+        var grant = Assert.Single(EffectiveAccess.PeopleForFolder(b.Scan, f));
+        Assert.Equal((Sid(2001), AccessLevel.Aendern), (grant.Sid, grant.Effective));
+        Assert.False(grant.ReducedByDeny);
+        Assert.Equal([@"\\SRV\DatenAdmin", @"\\SRV\Daten"], EffectiveAccess.SharesOf(b.Scan, f).Select(s => s.UncPath));
+        // Die Rechnung für alle Personen auf einmal kommt zum selben Ergebnis
+        var all = Assert.Single(PeopleAccess.Compute(new AccessContext(b.Scan), [Sid(2001)]).Grants(Sid(2001)));
+        Assert.Equal(AccessLevel.Aendern, all.Effective);
+        Assert.Equal(AccessLevel.Aendern, Assert.Single(EffectiveAccess.ForPerson(b.Scan, Sid(2001))).Effective);
+    }
+
+    [Fact]
+    public void Mehrere_Freigaben_eine_nicht_lesbar_dann_zaehlt_NTFS_allein()
+    {
+        var (b, f) = TwoShares(@"D:\Daten");
+        b.Scan.Shares[0] = b.Scan.Shares[0] with { Permissions = [new ShareAce(S.Everyone, ShareAccess.Lesen, false)] };
+        b.Scan.Shares[1] = b.Scan.Shares[1] with { PermissionsReadable = false };
+        var grant = Assert.Single(EffectiveAccess.PeopleForFolder(b.Scan, f));
+        Assert.Null(grant.ViaShare);
+        Assert.Equal(AccessLevel.Aendern, grant.Effective);
+    }
+
+    [Fact]
+    public void Mehrere_Freigaben_nur_auf_demselben_Server_und_ueber_demselben_Pfad()
+    {
+        var (b, f) = TwoShares(@"D:\Daten\Labor", new ShareAce(S.Administrators, ShareAccess.Vollzugriff, false));
+        // Gleicher lokaler Pfad auf einem anderen Server, Nachbarordner mit gleichem Anfang
+        b.Scan.Shares[0] = b.Scan.Shares[0] with { Server = "FS02" };
+        b.Scan.Shares.Add(LocalShare("Lab", @"D:\Daten\Lab", new ShareAce(S.Everyone, ShareAccess.Vollzugriff, false)));
+        Assert.Equal([@"\\SRV\DatenAdmin"], EffectiveAccess.SharesOf(b.Scan, f).Select(s => s.UncPath));
+        Assert.Empty(EffectiveAccess.PeopleForFolder(b.Scan, f));
+
+        // Über UNC gescannt zählt genau die genannte Freigabe
+        b.Scan.Shares[0] = b.Scan.Shares[0] with { Server = "SRV" };
+        var unc = new FolderNode { Path = @"\\SRV\DatenAdmin\QC", Depth = 1, ShareUnc = @"\\SRV\DatenAdmin" };
+        unc.Aces.Add(Allow(Sid(2001), Modify));
+        b.Scan.Folders.Add(unc);
+        Assert.Empty(EffectiveAccess.PeopleForFolder(b.Scan, unc));
+    }
+
     // ---------- ForFolder ----------
 
     [Fact]

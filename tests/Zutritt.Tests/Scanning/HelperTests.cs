@@ -172,11 +172,11 @@ public sealed class LocalShareMapTests
     public void Laengstes_Praefix_gewinnt()
     {
         var map = new LocalShareMap([Share("Daten", @"D:\Daten"), Share("Labor", @"D:\Daten\Labor\"), Share("c", @"C:\")], includeAdminShares: false, AsIs);
-        Assert.Equal("Labor", map.Longest(@"D:\Daten\Labor\QC")!.Share.Name);
-        Assert.Equal("Labor", map.Longest(@"d:\daten\labor")!.Share.Name);
-        Assert.Equal("Daten", map.Longest(@"D:\Daten\Labor2")!.Share.Name);
-        Assert.Equal("c", map.Longest(@"C:\Windows")!.Share.Name);
-        Assert.Null(map.Longest(@"E:\x"));
+        Assert.Equal(["Labor", "Daten"], Names(map.Covering(@"D:\Daten\Labor\QC")));
+        Assert.Equal(["Labor", "Daten"], Names(map.Covering(@"d:\daten\labor")));
+        Assert.Equal(["Daten"], Names(map.Covering(@"D:\Daten\Labor2")));
+        Assert.Equal(["c"], Names(map.Covering(@"C:\Windows")));
+        Assert.Empty(map.Covering(@"E:\x"));
         Assert.Equal("Labor", map.At(@"D:\Daten\Labor")!.Share.Name);
         Assert.Null(map.At(@"D:\Daten\Labor\QC"));
     }
@@ -185,9 +185,21 @@ public sealed class LocalShareMapTests
     public void Admin_Freigaben_nur_auf_Wunsch()
     {
         var shares = new[] { Share("C$", @"C:\", admin: true) };
-        Assert.Null(new LocalShareMap(shares, includeAdminShares: false, AsIs).Longest(@"C:\Daten"));
-        Assert.Equal("C$", new LocalShareMap(shares, includeAdminShares: true, AsIs).Longest(@"C:\Daten")!.Share.Name);
+        Assert.Empty(new LocalShareMap(shares, includeAdminShares: false, AsIs).Covering(@"C:\Daten"));
+        Assert.Equal(["C$"], Names(new LocalShareMap(shares, includeAdminShares: true, AsIs).Covering(@"C:\Daten")));
     }
+
+    [Fact]
+    public void Eingebaute_Admin_Freigaben_nur_ohne_andere_versteckte_eigene_immer()
+    {
+        // C$ und ADMIN$ haben keine lesbaren Rechte – mitgezählt machten sie jeden Zugriff unbestimmt. „Daten$“ ist ein echter Weg.
+        var map = new LocalShareMap([Share("C$", @"C:\", admin: true, readable: false), Share("ADMIN$", @"C:\Windows", admin: true, readable: false),
+            Share("c", @"C:\"), Share("Daten$", @"C:\Daten", admin: true)], includeAdminShares: true, AsIs);
+        Assert.Equal(["c"], Names(map.Covering(@"C:\Windows\Temp")));
+        Assert.Equal(["Daten$", "c"], Names(map.Covering(@"C:\Daten")));
+    }
+
+    private static IEnumerable<string> Names(IReadOnlyList<ShareRead> shares) => shares.Select(s => s.Share.Name);
 
     [Fact]
     public void Ohne_lokalen_Pfad_keine_Zuordnung()

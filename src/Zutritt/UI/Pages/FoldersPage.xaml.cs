@@ -331,14 +331,15 @@ public partial class FoldersPage : UserControl, IPage, ISearchPage
         InheritedPanel.Visibility = Visibility.Collapsed;
         var scan = _shown!;
 
-        if (folder.ShareUnc is { } unc)
+        // Meist eine Freigabe; ein lokaler Ordner kann über mehrere erreichbar sein – dann zählen alle für „Wer darf hier rein“
+        var shares = EffectiveAccess.SharesOf(scan, folder);
+        if (shares.Count == 0 && folder.ShareUnc is { } unc) AddFact("\uE8CE", Texts.Format(Strings.Fo_ShareFact, unc));
+        foreach (var share in shares)
         {
-            var share = scan.Shares.FirstOrDefault(s => s.UncPath.Equals(unc, StringComparison.OrdinalIgnoreCase));
-            var tip = share is null ? null
-                : !share.PermissionsReadable ? Strings.Scan_SharePermissionsUnreadable
+            var tip = !share.PermissionsReadable ? Strings.Scan_SharePermissionsUnreadable
                 : Texts.Format(Strings.Fo_SharePermissionsTip, string.Join("\n", share.Permissions.Select(p =>
                     $"{_state.NameOf(p.Sid)}: {Rights.Label(p)}")));
-            AddFact("\uE8CE", Texts.Format(Strings.Fo_ShareFact, unc), tip);
+            AddFact("\uE8CE", Texts.Format(Strings.Fo_ShareFact, share.UncPath), tip);
         }
         AddFact("\uE77B", folder.OwnerSid.Length > 0 ? Texts.Format(Strings.Pdf_Owner, _state.NameOf(folder.OwnerSid)) : Strings.Fo_OwnerUnknown);
         if (folder.InheritanceBroken) AddFact("\uE72E", Strings.Pdf_InheritanceBroken, Strings.Fo_BrokenTip);

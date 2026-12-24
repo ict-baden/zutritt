@@ -339,10 +339,18 @@ internal sealed class ScanRun
         // Schreibweise der gelesenen Freigabe übernehmen, damit Ordner und Freigabeliste genau zusammenpassen.
         if (!root.IsLocal)
             return root.Lookup?.Read?.Share.UncPath ?? (root.Dfs is { } dfs ? WindowsPath.Unc(dfs.Server, dfs.Share) : root.Unc?.ShareUnc);
-        var read = _localMap?.Longest(root.Path);
-        if (read is null) return null;
-        AddShare(read);
-        return read.Share.UncPath;
+        return _localMap is null ? null : AddCovering(root.Path);
+    }
+
+    /// <summary>
+    /// Alle Freigaben aufnehmen, über die der lokale Pfad erreichbar ist – für die Auswertung zählt jede
+    /// (<see cref="Analysis.AccessContext.SharesOf"/>). Ergebnis ist die anzuzeigende, null ohne Freigabe.
+    /// </summary>
+    private string? AddCovering(string path)
+    {
+        var covering = _localMap!.Covering(path);
+        foreach (var read in covering) AddShare(read);
+        return covering.Count == 0 ? null : covering[0].Share.UncPath;
     }
 
     private void VisitDirectory(Pending item, Stack<Pending> stack)
@@ -464,10 +472,7 @@ internal sealed class ScanRun
     private string? ChildShareUnc(string child, string? parentShareUnc)
     {
         if (!_walkingLocal || _localMap is null || _localMap.IsEmpty) return parentShareUnc;
-        var read = _localMap.At(child);
-        if (read is null) return parentShareUnc;
-        AddShare(read);
-        return read.Share.UncPath;
+        return _localMap.At(child) is null ? parentShareUnc : AddCovering(child);
     }
 
     private static string Join(string? first, string second) => first is null ? second : first + "; " + second;
