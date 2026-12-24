@@ -33,8 +33,14 @@ internal sealed class ReportData
     /// <summary>Ordner, die nicht oder nur teilweise gelesen werden konnten (siehe <see cref="FolderNode.PermissionsRead"/>).</summary>
     public int UnreadableFolders => Folders.Count(f => f.Error is not null);
 
-    /// <summary>Aufgeführte Ordner ohne gelesene Rechte – zusammen mit <see cref="ReportHeader.FoldersWithOwnRights"/> alle Ordner des Berichts.</summary>
+    /// <summary>Aufgeführte Ordner ohne gelesene Rechte.</summary>
     public int FoldersWithoutRights => Folders.Count(f => !f.IsFile && !f.PermissionsRead);
+
+    /// <summary>
+    /// Aufgeführte Ordner, die nur erben und bloß wegen eines Lesefehlers im Ergebnis stehen – zusammen mit
+    /// <see cref="ReportHeader.FoldersWithOwnRights"/> und <see cref="FoldersWithoutRights"/> alle Ordner des Berichts.
+    /// </summary>
+    public int FoldersInheritingOnly => Folders.Count(f => !f.IsFile && f.PermissionsRead) - Header.FoldersWithOwnRights;
 
     public int PeopleWithAccess => People.Count(p => p.FolderCount > 0);
 

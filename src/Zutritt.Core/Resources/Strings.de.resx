@@ -2001,6 +2001,12 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
     <value>Geprüft wurden {0} Ordner und {3} Dateien unter {1}. {2} der Ordner haben eigene Rechte oder sind Wurzeln und sind in diesem Bericht aufgeführt.</value>
   </data>
+  <data name="Pdf_SummaryInheritingMany" xml:space="preserve">
+    <value>{0} weitere Ordner erben nur und sind wegen eines Lesefehlers aufgeführt.</value>
+  </data>
+  <data name="Pdf_SummaryInheritingOne" xml:space="preserve">
+    <value>{0} weiterer Ordner erbt nur und ist wegen eines Lesefehlers aufgeführt.</value>
+  </data>
   <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
     <value>Dazu sind {0} Ordner aufgeführt, deren Rechte nicht lesbar waren.</value>
   </data>

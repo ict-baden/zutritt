@@ -328,10 +328,13 @@ public static class PdfReport
             Paragraph(Texts.Format(h.Request.IncludeFiles ? Strings.Pdf_SummaryCheckedFiles : Strings.Pdf_SummaryChecked,
                     ReportText.Number(h.FoldersVisited), targets, ReportText.Number(h.FoldersWithOwnRights), ReportText.Number(h.FilesVisited)))
                 .Format.KeepWithNext = true;
-            // Aufgeführt sind auch Ordner ohne lesbare Rechte – mit eigener Zahl, sonst passte die Summe nicht zur Liste
+            // Aufgeführt sind auch Ordner, die nur wegen eines Fehlers dastehen – mit eigener Zahl, sonst passte die Summe nicht zur Liste
             if (data.FoldersWithoutRights > 0)
                 Paragraph(Texts.Format(Texts.Plural(data.FoldersWithoutRights, Strings.Pdf_SummaryUnreadableOne, Strings.Pdf_SummaryUnreadableMany),
                     ReportText.Number(data.FoldersWithoutRights))).Format.KeepWithNext = true;
+            if (data.FoldersInheritingOnly > 0)
+                Paragraph(Texts.Format(Texts.Plural(data.FoldersInheritingOnly, Strings.Pdf_SummaryInheritingOne, Strings.Pdf_SummaryInheritingMany),
+                    ReportText.Number(data.FoldersInheritingOnly))).Format.KeepWithNext = true;
 
             var numbers = NewTable(framed: false, 9.0, 4.0);
             numbers.Borders.Visible = false;

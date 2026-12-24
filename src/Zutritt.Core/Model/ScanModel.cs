@@ -54,12 +54,30 @@ public sealed class ScanResult
     public long FilesVisited { get; set; }
 
     /// <summary>
-    /// „Ordner mit eigenen Rechten“, wie App, Befehlszeile und Berichte sie zählen: die gespeicherten Ordner (auch Wurzeln), deren
-    /// Rechte gelesen sind. Dateien und nicht lesbare Ordner zählen nicht mit, sie haben eigene Zahlen.
+    /// „Ordner mit eigenen Rechten“, wie App, Befehlszeile und Berichte sie zählen (<see cref="WithOwnRights"/>). Dateien und nicht
+    /// lesbare Ordner zählen nicht mit, sie haben eigene Zahlen.
     /// </summary>
-    public int FoldersWithOwnRights => Folders.Count(f => !f.IsFile && f.PermissionsRead);
+    public int FoldersWithOwnRights => WithOwnRights().Count(f => !f.IsFile);
     /// <summary>„Dateien mit eigenen Rechten“, gezählt wie <see cref="FoldersWithOwnRights"/>.</summary>
-    public int FilesWithOwnRights => Folders.Count(f => f.IsFile && f.PermissionsRead);
+    public int FilesWithOwnRights => WithOwnRights().Count(f => f.IsFile);
+
+    /// <summary>
+    /// Die gespeicherten Ordner und Dateien mit gelesenen, eigenen Rechten (auch Wurzeln). Meist heißt gespeichert schon: weicht vom
+    /// Elternordner ab. Nach einem Fehler speichert der Scanner aber auch, was nur erbt – einen Ordner, dessen Inhalt sich nicht
+    /// auflisten ließ, und die Unterordner eines Ordners mit Fehler. Die gehören nur mit eigenen Einträgen, unterbrochener oder
+    /// abweichender Vererbung dazu.
+    /// </summary>
+    internal IEnumerable<FolderNode> WithOwnRights()
+    {
+        var failed = Folders.Where(f => !f.IsFile && f.Error is not null).Select(f => WindowsPath.TrimEndKeepShort(f.Path))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return Folders.Where(f => f.PermissionsRead
+            && (f.IsRoot || f.InheritanceBroken || f.InheritanceDiffers || f.HasExplicitAces || !(f.Error is not null || BelowFailed(f))));
+
+        // Dateien misst der Scanner auch dann am Ordner, wenn der nur teilweise auflistbar war
+        bool BelowFailed(FolderNode f) => failed.Count > 0 && !f.IsFile
+            && WindowsPath.Parent(WindowsPath.TrimEndKeepShort(f.Path)) is { } parent && failed.Contains(parent);
+    }
 
     /// <summary>
     /// Ziele und Freigaben, die gar nicht erst geprüft werden konnten, weil sie keine Wurzel ergaben: ungültiges Ziel,

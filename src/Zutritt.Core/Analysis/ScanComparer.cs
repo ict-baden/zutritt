@@ -75,12 +75,19 @@ public static class ScanComparer
         // Nur um nicht gespeicherte Ordner nachzubilden – dafür zählen keine Mitgliedschaften
         var oldCtx = new AccessContext(olderScan, useMembership: false);
         var newCtx = new AccessContext(newerScan, useMembership: false);
+        // Was nur wegen eines Fehlers gespeichert ist und bloß erbt, ist im anderen Lauf aus gutem Grund nicht dabei
+        var ownBefore = olderScan.WithOwnRights().ToHashSet();
+        var ownAfter = newerScan.WithOwnRights().ToHashSet();
         foreach (var (path, node) in older.OrderBy(kv => kv.Key, PathOrder.Instance))
         {
             if (!node.PermissionsRead) continue;
-            if (!newReach.Covers(path)) result.UncheckedFolders.Add(node.Path);
+            bool own = ownBefore.Contains(node);
+            if (!newReach.Covers(path))
+            {
+                if (own) result.UncheckedFolders.Add(node.Path);
+            }
             else if (newer.TryGetValue(path, out var other)) CompareAces(node, other, result.AceChanges);
-            else
+            else if (own)
             {
                 result.FoldersRemoved.Add(node.Path);
                 // Dass er jetzt wieder erbt, steht nicht dabei: Vielleicht gibt es den Ordner gar nicht mehr
@@ -91,7 +98,7 @@ public static class ScanComparer
         }
         foreach (var (path, node) in newer.OrderBy(kv => kv.Key, PathOrder.Instance))
         {
-            if (older.ContainsKey(path) || !node.PermissionsRead) continue;
+            if (older.ContainsKey(path) || !ownAfter.Contains(node)) continue;
             result.FoldersAdded.Add(node.Path);
             // Ohne verlässlichen Stand im älteren Lauf bleibt es beim Pfad
             if (oldCtx.NodeAt(path, node.IsFile) is not { } before) continue;

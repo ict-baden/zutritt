@@ -1996,6 +1996,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
     <value>在 {1} 下检查了 {0} 个文件夹和 {3} 个文件。其中 {2} 个文件夹具有自身权限或为根，已列入本报告。</value>
   </data>
+  <data name="Pdf_SummaryInheritingMany" xml:space="preserve">
+    <value>另有 {0} 个文件夹仅继承权限，因读取错误而列出。</value>
+  </data>
+  <data name="Pdf_SummaryInheritingOne" xml:space="preserve">
+    <value>另有 {0} 个文件夹仅继承权限，因读取错误而列出。</value>
+  </data>
   <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
     <value>另外列出 {0} 个无法读取权限的文件夹。</value>
   </data>

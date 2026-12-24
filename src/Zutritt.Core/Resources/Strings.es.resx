@@ -2003,6 +2003,12 @@ Los informes ya guardados se conservan.</value>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
     <value>Se comprobaron {0} carpetas y {3} archivos en {1}. {2} de las carpetas tienen permisos propios o son raíces y figuran en este informe.</value>
   </data>
+  <data name="Pdf_SummaryInheritingMany" xml:space="preserve">
+    <value>{0} carpetas más solo heredan y figuran debido a un error de lectura.</value>
+  </data>
+  <data name="Pdf_SummaryInheritingOne" xml:space="preserve">
+    <value>{0} carpeta más solo hereda y figura debido a un error de lectura.</value>
+  </data>
   <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
     <value>Además, figuran {0} carpetas cuyos permisos no se pudieron leer.</value>
   </data>

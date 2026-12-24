@@ -2003,6 +2003,12 @@ Les rapports déjà enregistrés sont conservés.</value>
   <data name="Pdf_SummaryCheckedFiles" xml:space="preserve">
     <value>{0} dossiers et {3} fichiers ont été vérifiés sous {1}. {2} des dossiers ont des autorisations propres ou sont des racines et figurent dans ce rapport.</value>
   </data>
+  <data name="Pdf_SummaryInheritingMany" xml:space="preserve">
+    <value>{0} autres dossiers héritent seulement et sont indiqués en raison d’une erreur de lecture.</value>
+  </data>
+  <data name="Pdf_SummaryInheritingOne" xml:space="preserve">
+    <value>{0} autre dossier hérite seulement et est indiqué en raison d’une erreur de lecture.</value>
+  </data>
   <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
     <value>S’y ajoutent {0} dossiers dont les autorisations n’ont pas pu être lues.</value>
   </data>

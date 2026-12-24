@@ -96,6 +96,10 @@ public sealed class CommandLineScanTests : IDisposable
         file.Aces.Add(new AceEntry { Sid = SampleScan.Everyone, Rights = SampleScan.Read });
         scan.Folders.Add(file);
         scan.Folders.Add(new FolderNode { Path = scan.Folders[0].Path + @"\gesperrt.xlsx", Depth = 1, IsFile = true, Error = "Zugriff verweigert" });
+        // Erbt nur und steht allein wegen des Fehlers im Ergebnis
+        var partly = new FolderNode { Path = scan.Folders[0].Path + @"\Voll", Depth = 1, Error = "Inhalt nicht auflistbar" };
+        partly.Aces.Add(new AceEntry { Sid = SampleScan.Everyone, Rights = SampleScan.Read, IsInherited = true });
+        scan.Folders.Add(partly);
         scan.Request = scan.Request with { IncludeFiles = true };
         scan.FilesVisited = 100;
 
@@ -108,6 +112,7 @@ public sealed class CommandLineScanTests : IDisposable
         var pdf = PdfDom.Text(PdfReport.CreateDocument(data));
         Assert.Contains("42 der Ordner haben eigene Rechte oder sind Wurzeln", pdf);
         Assert.Contains("Dazu sind 2 Ordner aufgeführt, deren Rechte nicht lesbar waren.", pdf);
+        Assert.Contains("1 weiterer Ordner erbt nur und ist wegen eines Lesefehlers aufgeführt.", pdf);
     }
 
     [Fact]

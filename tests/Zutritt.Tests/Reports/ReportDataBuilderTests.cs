@@ -27,7 +27,7 @@ public sealed class ReportDataBuilderTests
         Assert.Equal(1234, h.FoldersVisited);
         // Sechs Ordner gespeichert, einer davon nicht lesbar
         Assert.Equal(5, h.FoldersWithOwnRights);
-        Assert.Equal(1, data.FoldersWithoutRights);
+        Assert.Equal((1, 0), (data.FoldersWithoutRights, data.FoldersInheritingOnly));
         Assert.Equal(0, h.FilesWithOwnRights);
         Assert.Equal(scan.Principals.Count, h.Principals);
         Assert.False(string.IsNullOrWhiteSpace(h.ReportVersion));

@@ -2151,6 +2151,14 @@ Reports that have already been saved are kept.</value>
     <value>{0} folders and {3} files were checked under {1}. {2} of the folders have their own permissions or are roots and are listed in this report.</value>
     <comment>{3} = files checked</comment>
   </data>
+  <data name="Pdf_SummaryInheritingMany" xml:space="preserve">
+    <value>{0} more folders only inherit and are listed because of a read error.</value>
+    <comment>{0} = number of folders; paragraph of its own after Pdf_SummaryChecked</comment>
+  </data>
+  <data name="Pdf_SummaryInheritingOne" xml:space="preserve">
+    <value>{0} more folder only inherits and is listed because of a read error.</value>
+    <comment>{0} = 1; paragraph of its own after Pdf_SummaryChecked</comment>
+  </data>
   <data name="Pdf_SummaryUnreadableMany" xml:space="preserve">
     <value>{0} more folders are listed whose permissions could not be read.</value>
     <comment>{0} = number of folders; follows Pdf_SummaryChecked as a paragraph of its own</comment>

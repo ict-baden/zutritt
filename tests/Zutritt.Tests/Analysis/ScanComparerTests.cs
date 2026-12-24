@@ -374,6 +374,63 @@ public sealed class ScanComparerTests
         Assert.DoesNotContain(result.ResolvedFindings, f => f.RuleId == "ZT03");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)] // auch wenn der andere Lauf den Ordner gar nicht auflisten sollte
+    public void Ordner_die_nur_erben_und_wegen_eines_Fehlers_gespeichert_sind_haben_keine_eigenen_Rechte(int? depth)
+    {
+        // Der Scanner speichert sie, weil sich darunter nichts ableiten lässt; ihre Rechte sind die geerbten
+        var plain = Evaluated(s => s.Request = s.Request with { MaxDepth = depth });
+        var failed = Newer(s =>
+        {
+            AddFolder(s, @"\Voll", 1, false, Inherited(S.System, S.Full), Inherited(S.Administrators, S.Full), Inherited(S.LaborAlle, S.Modify))
+                .Error = "Inhalt nicht auflistbar: Zugriff verweigert";
+        });
+        Assert.Equal(plain.FoldersWithOwnRights, failed.FoldersWithOwnRights);
+        foreach (var c in new[] { ScanComparer.Compare(plain, failed), ScanComparer.Compare(failed, plain) })
+        {
+            Assert.Empty(c.FoldersAdded);
+            Assert.Empty(c.FoldersRemoved);
+            Assert.Empty(c.UncheckedFolders);
+            Assert.Empty(c.AceChanges);
+            Assert.Empty(c.AccessChanges);
+        }
+    }
+
+    [Fact]
+    public void Unterordner_eines_Ordners_mit_Fehler_zaehlen_nur_mit_eigenen_Rechten()
+    {
+        var newer = Newer(s =>
+        {
+            // Zugriffsliste von \Halb nicht lesbar, Inhalt schon: Alle Unterordner stehen im Ergebnis, auch \Halb\Erbt
+            s.Folders.Add(new FolderNode { Path = Root + @"\Halb", Depth = 1, ShareUnc = Root, Error = "Zugriff verweigert" });
+            AddFolder(s, @"\Halb\Erbt", 2, false, Inherited(S.LaborAlle, S.Modify));
+            AddFolder(s, @"\Halb\Eigen", 2, false, Allow(S.Erika, S.Read), Inherited(S.LaborAlle, S.Modify));
+        });
+        var older = Evaluated();
+        Assert.Equal(older.FoldersWithOwnRights + 1, newer.FoldersWithOwnRights);
+        Assert.Equal([Root + @"\Halb\Eigen"], ScanComparer.Compare(older, newer).FoldersAdded);
+        Assert.Equal([Root + @"\Halb\Eigen"], ScanComparer.Compare(newer, older).FoldersRemoved);
+    }
+
+    [Theory]
+    [InlineData("eigen")]
+    [InlineData("unterbrochen")]
+    [InlineData("abweichend")]
+    public void Eigene_Rechte_zaehlen_auch_mit_Fehler(string kind)
+    {
+        var newer = Newer(s =>
+        {
+            var f = AddFolder(s, @"\Voll", 1, broken: kind == "unterbrochen", Allow(S.LaborAlle, S.Modify, inherited: kind != "eigen"));
+            f.InheritanceDiffers = kind == "abweichend";
+            f.Error = "Inhalt nicht auflistbar: Zugriff verweigert";
+        });
+        var older = Evaluated();
+        Assert.Equal(older.FoldersWithOwnRights + 1, newer.FoldersWithOwnRights);
+        Assert.Equal([Root + @"\Voll"], ScanComparer.Compare(older, newer).FoldersAdded);
+        Assert.Equal([Root + @"\Voll"], ScanComparer.Compare(newer, older).FoldersRemoved);
+    }
+
     [Fact]
     public void Unter_nicht_lesbarem_Ordner_wird_nichts_nachgebildet()
     {

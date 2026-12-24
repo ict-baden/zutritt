@@ -212,6 +212,26 @@ public sealed class FakePlatformTests
         Assert.Equal([@"D:\Daten\Alt"], c.FoldersRemoved);
     }
 
+    [Fact]
+    public async Task Nicht_auflistbarer_Ordner_ohne_eigene_Rechte_ist_keine_Rechteaenderung()
+    {
+        static Task<ScanResult> Run(string? error, int? depth = null) =>
+            new Scanner(new FakeScanPlatform().Folder(@"D:\Daten", explicitAce: true).Folder(@"D:\Daten\A", listError: error), (_, _) => { }, FindingRules.Evaluate)
+                .RunAsync(new ScanRequest { Targets = [@"D:\Daten"], MaxDepth = depth });
+        var readable = await Run(null);
+        var locked = await Run("Zugriff verweigert");
+        Assert.Contains(locked.Folders, f => f is { Path: @"D:\Daten\A", PermissionsRead: true });
+        Assert.Equal((1, 1), (readable.FoldersWithOwnRights, locked.FoldersWithOwnRights));
+
+        // Der flache Lauf listet A gar nicht erst auf – am Server ist nichts anders
+        foreach (var (older, newer) in new[] { (readable, locked), (locked, readable), (locked, await Run("Zugriff verweigert", depth: 1)) })
+        {
+            var c = ScanComparer.Compare(older, newer);
+            Assert.Equal(0, c.AclAndFolderChanges);
+            Assert.Empty(c.AccessChanges);
+        }
+    }
+
     /// <summary>Plattform im Speicher: Ordner mit Rechten und Fehlern, auf Wunsch Freigaben und DFS-Ziele.</summary>
     private sealed class FakeScanPlatform : IScanPlatform
     {
