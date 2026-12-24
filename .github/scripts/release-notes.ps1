@@ -69,6 +69,8 @@ $tag = "v$Version"
 $blob = "https://github.com/$Repository/blob/$tag"
 $check = if ($Signed) { 'The programs and the MSI are code-signed.' }
          else { "The files are not code-signed yet – check them against SHA256SUMS.txt ([how]($blob/docs/installation.md#verifying-the-download))." }
+# Den Nachweis legt build.yml für alle Dateien des Releases an (Schritt „Herkunftsnachweis“, nur im öffentlichen Repo)
+$origin = "Where a file was built: ``gh attestation verify <file> -R $Repository`` with the GitHub CLI."
 $notes = @"
 $body
 
@@ -80,7 +82,7 @@ $body
 - **SHA256SUMS.txt** – SHA-256 checksums of all files
 - **$App-$Version-sbom.cdx.json** – bill of materials (CycloneDX)
 
-$check All changes: [CHANGELOG.md]($blob/CHANGELOG.md) (German).
+$check $origin All changes: [CHANGELOG.md]($blob/CHANGELOG.md) (German).
 "@
 # Here-Strings übernehmen die Zeilenenden der Datei (*.ps1 wird mit CRLF ausgecheckt): einheitlich LF
 $notes -replace "`r`n", "`n"

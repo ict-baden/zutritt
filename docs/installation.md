@@ -13,7 +13,7 @@ Which file to download, how to check it, how to roll it out, and which rights th
 
 | Topic | Requirement |
 |---|---|
-| **Operating system** | 64-bit Windows 10 version 1809 (build 17763) or later, or Windows 11. Builds are produced for `win-x64` only. |
+| **Operating system** | 64-bit Windows 10 version 1809 (build 17763) or later, Windows 11, or Windows Server 2019 or later. Builds are produced for `win-x64` only. The CI builds and tests on Windows Server 2025; Server Core has not been tried. |
 | **.NET** | None for the MSI and for `Zutritt.exe` – both carry the .NET 10 runtime. The ZIP variant needs the **.NET 10 Desktop Runtime**. |
 | **Network** | The scanning PC must reach the file servers over SMB. Shares, share permissions, local accounts and account names are queried with the standard Windows network APIs (`NetShareEnum`, `NetShareGetInfo`, `NetLocalGroupGetMembers`, LSA lookups). |
 | **Active Directory** | Optional. Domain accounts are resolved and domain groups expanded only when the scanning PC is a **member of the domain** and a domain controller is reachable. |
@@ -41,11 +41,13 @@ Every variant contains the licence texts: `LICENSE` and `THIRD-PARTY-NOTICES.txt
 
 ## Verifying the download
 
+In the commands on this page, replace `<version>` with that of your download; in the pre-release `latest` the installer is called `Zutritt-x64.msi`.
+
 Each release has a `SHA256SUMS.txt` with one line per file: the checksum and the file name. Compare the checksum of your download with that line:
 
 ```powershell
-(Get-FileHash .\Zutritt-x64.msi -Algorithm SHA256).Hash.ToLower()
-Select-String Zutritt-x64.msi .\SHA256SUMS.txt
+(Get-FileHash .\Zutritt-<version>-x64.msi -Algorithm SHA256).Hash.ToLower()
+Select-String Zutritt-<version>-x64.msi .\SHA256SUMS.txt
 ```
 
 Or check every file of the release that is in the current folder:
@@ -62,7 +64,15 @@ Get-Content .\SHA256SUMS.txt | ForEach-Object {
 
 On Linux or macOS: `sha256sum -c SHA256SUMS.txt --ignore-missing`.
 
-**Signatures.** Once code signing is active, `Get-AuthenticodeSignature .\Zutritt-x64.msi` shows `Valid` and the signer, and SmartScreen no longer warns. Until then it shows `NotSigned`, and SmartScreen may show *Windows protected your PC* when you start `Zutritt.exe` or the MSI: check the checksum, then *More info* › *Run anyway*. The release notes of `latest` say whether a build is signed.
+**Where it was built.** Since 1.0.0, every file of a release – `latest` included – has a build provenance attestation. Check it with the [GitHub CLI](https://cli.github.com/), signed in with any GitHub account:
+
+```powershell
+gh attestation verify .\Zutritt-<version>-x64.msi -R ict-baden/zutritt
+```
+
+Exit code 0 means that exactly this file was built by a GitHub Actions workflow of this repository; a file that was changed afterwards or comes from elsewhere ends with an error. That goes further than `SHA256SUMS.txt`, which lies next to the files and could be exchanged together with them. It does not replace a code signature: Windows does not look at it, and SmartScreen warns all the same.
+
+**Signatures.** Once code signing is active, `Get-AuthenticodeSignature .\Zutritt-<version>-x64.msi` shows `Valid` and the signer, and SmartScreen no longer warns. Until then it shows `NotSigned`, and SmartScreen may show *Windows protected your PC* when you start `Zutritt.exe` or the MSI: check the checksum, then *More info* › *Run anyway*. The release notes of `latest` say whether a build is signed.
 
 ## MSI installer
 
@@ -75,17 +85,17 @@ The MSI installs per machine (administrator rights needed):
 
 ```powershell
 # As administrator
-msiexec /i Zutritt-x64.msi                   # interactive
-msiexec /i Zutritt-x64.msi /qn               # silent, e.g. for software distribution
-msiexec /i Zutritt-x64.msi /qn /l*v msi.log  # silent with a log file
-msiexec /x Zutritt-x64.msi /qn               # uninstall
+msiexec /i Zutritt-<version>-x64.msi                   # interactive
+msiexec /i Zutritt-<version>-x64.msi /qn               # silent, e.g. for software distribution
+msiexec /i Zutritt-<version>-x64.msi /qn /l*v msi.log  # silent with a log file
+msiexec /x Zutritt-<version>-x64.msi /qn               # uninstall
 ```
 
 The installer closes a running Zutritt before it replaces the files. *Apps & features* links to [SUPPORT.md](../SUPPORT.md) for help.
 
 ## Deploying with Intune or Group Policy
 
-- **Intune:** add `Zutritt-x64.msi` as a *line-of-business app* (Intune reads product code and version from the MSI), or package it with the *Microsoft Win32 Content Prep Tool* as a *Windows app (Win32)* with the install command `msiexec /i Zutritt-x64.msi /qn` and an MSI detection rule. Assign it to devices – the MSI installs per machine.
+- **Intune:** add `Zutritt-<version>-x64.msi` as a *line-of-business app* (Intune reads product code and version from the MSI), or package it with the *Microsoft Win32 Content Prep Tool* as a *Windows app (Win32)* with the install command `msiexec /i Zutritt-<version>-x64.msi /qn` and an MSI detection rule. Assign it to devices – the MSI installs per machine.
 - **Group Policy:** put the MSI on a share that the computer accounts can read and assign it under *Computer Configuration › Policies › Software Settings › Software installation*. It is installed at the next start of the PC.
 - **Updates:** every build has its own product code and replaces the previous one (major upgrade, see [Updates](#updates-and-uninstalling)). Deploy the new MSI and let it supersede the old one; there is no need to uninstall first.
 
@@ -96,6 +106,8 @@ Zutritt only needs to be installed on the PCs that scan – usually a few admin 
 **`Zutritt.exe`** is the whole program in one file – runtime and native libraries (SQLite, WPF) are embedded. Copy it anywhere and start it. At the first start .NET unpacks the native libraries (about 10 MB) into `%TEMP%\.net\Zutritt\…` and leaves them there for later starts; set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to use another folder. Where AppLocker or WDAC block programs in `%TEMP%`, use the MSI or the ZIP instead. While it is not signed, SmartScreen may show *Windows protected your PC*; *More info* › *Run anyway* starts it.
 
 Keep it in a folder that only you or administrators can write to, and do not start it from *Downloads* or an open share – above all not *as administrator*. Zutritt's own calls load Windows libraries only from the Windows system folder, but the graphics libraries of the window (WPF) still look for some of them next to the program first, so a planted DLL there would run with your rights. The MSI installs into `C:\Program Files`, where only administrators can write.
+
+**With administrator rights, prefer the MSI** – for *Run as administrator* and for scheduled tasks with highest privileges. .NET does not check the libraries it finds in `%TEMP%\.net\Zutritt\…` from an earlier start: if one of them has been replaced, the next start loads the replacement. In your own `%TEMP%`, any program running under your account can do that without administrator rights. The MSI and the ZIP have these libraries next to the program and unpack nothing. If it has to be the single file, set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a folder that only administrators can write to, for example in the `.cmd` file that starts it; a new folder under `C:\ProgramData` does not qualify without changing its permissions.
 
 **The ZIP** contains a smaller, framework-dependent build, `LICENSE`, `THIRD-PARTY-NOTICES.txt` and a copy of the project's `README.md` (its images and links point into the repository and only work on GitHub). Extract it and start `Zutritt.exe`; Windows asks for the .NET 10 Desktop Runtime if it is missing.
 
@@ -126,7 +138,7 @@ A server, directory or account database that does not answer at all does not sto
 ## Recommended setup
 
 - **Scan from an admin workstation** with an account that is a local administrator on the file servers you scan. This gives Zutritt the share permissions (level 502) and the servers' local groups.
-- **For local folders** start Zutritt *as administrator*; otherwise folders that only administrators may read show up as unreadable.
+- **For local folders** start Zutritt *as administrator*; otherwise folders that only administrators may read show up as unreadable. Install the MSI for that instead of using the single `Zutritt.exe` ([why](#single-exe-and-zip)).
 - **On a domain-joined PC**, so that domain groups are expanded down to people. In a workgroup only local accounts are resolved.
 - **For scheduled runs**, create the task under that same account and enable *Run with highest privileges* if local folders are included. The task's account also determines where the run history is stored – see [Command line › Scheduled tasks](command-line.md#scheduled-tasks).
 
