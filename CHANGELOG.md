@@ -18,6 +18,9 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 - Tests: Vornamen aus der Testliste entfernt (`DemoDataTests`).
 - Pakete aktualisiert: Microsoft.Data.Sqlite, System.DirectoryServices.AccountManagement und System.Security.Cryptography.Pkcs 10.0.16 (bisher 10.0.13), damit SQLitePCLRaw 2.1.14 mit SQLite 3.54.0 (bisher 3.53.3); für Tests und Stückliste Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 und CycloneDX 6.3.2. Ein Test vergleicht jetzt auch die SQLite-Version in `THIRD-PARTY-NOTICES.txt` mit der ausgelieferten Engine.
 
+### Sicherheit
+- Eine `netapi32.dll` oder `dwmapi.dll` im selben Ordner wie `Zutritt.exe` hatte Vorrang vor der von Windows. Wer in diesen Ordner schreiben konnte (Download-Ordner, Freigabe), konnte so Code mit den Rechten dessen ausführen, der Zutritt dort startet. Zutritts eigene Aufrufe laden Windows-Bibliotheken jetzt nur noch aus dem Systemordner; betroffen waren die einzelne `Zutritt.exe` und das ZIP. Die Grafikbibliotheken des Fensters (WPF) suchen einzelne DLLs weiterhin zuerst neben dem Programm: `Zutritt.exe` deshalb nicht aus einem Ordner starten, in den andere schreiben dürfen (`docs/installation.md`).
+
 ## [1.0.0] – 2026-11-23
 
 Erste öffentliche Version. Sie enthält, was als 0.1.3 vorgesehen war (nie veröffentlicht), und die Korrekturen aus dem Test gegen eine echte Domäne (Windows Server 2025, Domänencontroller mit DFS, Mitgliedsserver). Ab jetzt braucht eine Änderung, die Befehlszeile, Exit-Codes oder die Datenbank bricht, eine neue Hauptversion.

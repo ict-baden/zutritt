@@ -95,6 +95,8 @@ Zutritt only needs to be installed on the PCs that scan – usually a few admin 
 
 **`Zutritt.exe`** is the whole program in one file – runtime and native libraries (SQLite, WPF) are embedded. Copy it anywhere and start it. At the first start .NET unpacks the native libraries (about 10 MB) into `%TEMP%\.net\Zutritt\…` and leaves them there for later starts; set `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to use another folder. Where AppLocker or WDAC block programs in `%TEMP%`, use the MSI or the ZIP instead. While it is not signed, SmartScreen may show *Windows protected your PC*; *More info* › *Run anyway* starts it.
 
+Keep it in a folder that only you or administrators can write to, and do not start it from *Downloads* or an open share – above all not *as administrator*. Zutritt's own calls load Windows libraries only from the Windows system folder, but the graphics libraries of the window (WPF) still look for some of them next to the program first, so a planted DLL there would run with your rights. The MSI installs into `C:\Program Files`, where only administrators can write.
+
 **The ZIP** contains a smaller, framework-dependent build, `LICENSE`, `THIRD-PARTY-NOTICES.txt` and a copy of the project's `README.md` (its images and links point into the repository and only work on GitHub). Extract it and start `Zutritt.exe`; Windows asks for the .NET 10 Desktop Runtime if it is missing.
 
 All variants behave the same: same features, same command line, same database location (`%LocalAppData%\Zutritt\zutritt.db` of the user who runs it – see [Data & privacy](data-and-privacy.md)).
