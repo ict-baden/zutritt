@@ -258,6 +258,126 @@ public sealed class ScanStoreHistoryTests
         Assert.Equal(r1.Id, store.FindPrevious(Run(T0.AddDays(2)))?.Id);
     }
 
+    [Fact]
+    public void Mehrere_loeschen_alle_oder_keinen()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var ids = Enumerable.Range(0, 4).Select(i => store.Save(StorageScans.SampleWithFindings(T0.AddDays(i)))).ToList();
+
+        store.Delete([ids[0], ids[2], 424242]);
+
+        Assert.Equal([ids[3], ids[1]], store.List().Select(s => s.Id));
+        Assert.All(CountRows(store, ids[0]).Values.Concat(CountRows(store, ids[2]).Values), n => Assert.Equal(0, n));
+
+        // Der zweite Lauf lässt sich nicht löschen: Dann bleibt auch der erste stehen
+        TestDb.Execute(store.Connection, $"CREATE TRIGGER zt_test BEFORE DELETE ON scan WHEN OLD.id = {ids[3]} BEGIN SELECT RAISE(ABORT, 'Testfehler'); END;");
+        var ex = Assert.Throws<ScanStoreException>(() => store.Delete([ids[1], ids[3]]));
+        Assert.Equal(Core.ErrorCodes.DatabaseDelete, ex.ErrorCode);
+        Assert.StartsWith($"Die Läufe {ids[1]}, {ids[3]} konnten nicht gelöscht werden.", ex.Message);
+        Assert.NotNull(store.Load(ids[1]));
+        Assert.StartsWith($"Lauf {ids[3]} konnte nicht gelöscht werden.", Assert.Throws<ScanStoreException>(() => store.Delete([ids[3]])).Message);
+    }
+
+    [Fact]
+    public void Aufraeumen_behaelt_die_neuesten_Laeufe_derselben_Ziele()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var other = Run(T0.AddDays(-9), targets: [@"\\FS01\Andere"]);
+        var subset = Run(T0.AddDays(-9), targets: [@"\\FS01\Labor", @"\\FS01\Andere"]);
+        var runs = Enumerable.Range(0, 4).Select(i => Run(T0.AddDays(i))).ToList();
+        // Andere Schreibweise, anderer Rechner und andere Einstellungen sind bei einem UNC-Ziel trotzdem derselbe Verlauf
+        runs[0].Request = runs[0].Request with { Targets = [@"\\fs01\LABOR\"], MaxDepth = 1 };
+        runs[1].Machine = "PC-B";
+        foreach (var scan in new[] { other, subset, runs[2], runs[0], runs[3], runs[1] }) store.Save(scan);
+
+        Assert.Equal((2, 2), store.Prune(runs[3], keep: 2));
+        Assert.Equal([runs[3].Id, runs[2].Id, subset.Id, other.Id], store.List().Select(s => s.Id));
+        Assert.Equal((0, 2), store.Prune(runs[3], keep: 2));
+        Assert.Equal((0, 2), store.Prune(runs[3], keep: 50));
+        DeepAssert.Equal(runs[2], store.Load(runs[2].Id));
+    }
+
+    [Fact]
+    public void Aufraeumen_laesst_lokale_Laeufe_anderer_Rechner_stehen_und_kennt_alte_Schluessel()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var old = Run(T0, "PRÜF-PC", "D:");
+        var foreign = Run(T0, "PC-B", "D:");
+        var fresh = Run(T0.AddDays(1), "prüf-pc", @"D:\");
+        foreach (var scan in new[] { old, foreign, fresh }) store.Save(scan);
+        TestDb.Execute(store.Connection, $"UPDATE scan SET targets_key = 'D:' WHERE id = {old.Id};");
+
+        Assert.Equal((1, 1), store.Prune(fresh, keep: 1));
+
+        Assert.Equal([fresh.Id, foreign.Id], store.List().Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Aufraeumen_zaehlt_Laeufe_ohne_geprueftes_Ziel_nicht_mit()
+    {
+        // Drei Wochen Server aus, dann wieder an: Mit „die neuesten 2“ wären sonst nur Fehlläufe und der neue übrig
+        using var db = new TestDb();
+        using var store = db.Open();
+        var oldest = Run(T0);
+        var good = Run(T0.AddDays(1));
+        var failed = Enumerable.Range(2, 3).Select(i => Unreachable(T0.AddDays(i))).ToList();
+        var fresh = Run(T0.AddDays(5));
+        ScanResult[] all = [Unreachable(T0.AddDays(-1)), oldest, good, .. failed, fresh];
+        foreach (var scan in all) store.Save(scan);
+
+        Assert.Equal((2, 5), store.Prune(fresh, keep: 2));
+        Assert.Equal([fresh.Id, .. failed.Select(f => f.Id).Reverse(), good.Id], store.List().Select(s => s.Id));
+
+        // Rechte gelesen, nur der Inhalt nicht auflistbar: Das ist ein geprüftes Ziel und zählt
+        var half = Run(T0.AddDays(6));
+        half.Folders.RemoveRange(1, half.Folders.Count - 1);
+        half.Folders[0].Error = "Inhalt nicht auflistbar";
+        store.Save(half);
+        Assert.Equal((5, 1), store.Prune(half, keep: 1));
+        Assert.Equal(half.Id, Assert.Single(store.List()).Id);
+    }
+
+    [Fact]
+    public void Aufraeumen_loescht_nie_den_neuen_Lauf_oder_spaeter_begonnene()
+    {
+        // Uhr verstellt oder zwei Scans gleichzeitig: Der gerade gespeicherte Lauf ist nicht der mit der spätesten Startzeit
+        using var db = new TestDb();
+        using var store = db.Open();
+        var old = Run(T0);
+        var fresh = Run(T0.AddDays(1));
+        var later = Run(T0.AddDays(2));
+        var latest = Run(T0.AddDays(3));
+        foreach (var scan in new[] { old, later, latest, fresh }) store.Save(scan);
+
+        Assert.Equal((1, 3), store.Prune(fresh, keep: 1));
+
+        Assert.Equal([latest.Id, later.Id, fresh.Id], store.List().Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Aufraeumen_braucht_einen_gespeicherten_Lauf_und_mindestens_einen_zum_Behalten()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var scan = Run(T0);
+        store.Save(scan);
+
+        Assert.Throws<ArgumentException>(() => store.Prune(Run(T0.AddDays(1)), keep: 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => store.Prune(scan, keep: 0));
+        Assert.Single(store.List());
+    }
+
+    /// <summary>Wie ihn der Scanner liefert, wenn der Server aus ist.</summary>
+    private static ScanResult Unreachable(DateTimeOffset started)
+    {
+        var scan = new ScanResult { StartedAt = started, FinishedAt = started, Machine = "ADMIN-PC", Request = SampleScan.Create().Request };
+        scan.Folders.Add(new FolderNode { Path = @"\\FS01\Labor", Error = "Ziel nicht erreichbar: Netzwerkpfad nicht gefunden" });
+        return scan;
+    }
+
     /// <summary>Zeilen eines Laufs je Tabelle.</summary>
     private static Dictionary<string, long> CountRows(ScanStore store, long id) => new()
     {

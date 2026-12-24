@@ -14,8 +14,8 @@ Every error message in the window and on the command line ends with a code such 
 | ZUT-0201 | The database could not be created or opened | Path of `--db`, access rights on the folder, the file is not a database. |
 | ZUT-0202 | The database is not writable | Read-only file or folder, permissions. Checked before a command-line scan starts – nothing was scanned. |
 | ZUT-0203 | A run could not be saved | Disk space, permissions, another program holding the file. On the command line the reports are written anyway and the exit code is 3; in the window the run stays loaded – create a report before closing. |
-| ZUT-0204 | Runs could not be read from the database | The file may be locked by another Zutritt or damaged. |
-| ZUT-0205 | A run could not be deleted | As ZUT-0204. |
+| ZUT-0204 | Runs could not be read from the database, or a run with this ID does not exist | The file may be locked by another Zutritt or damaged. `Zutritt.exe liste` shows the IDs; with `loeschen`, one unknown ID means that nothing was deleted. |
+| ZUT-0205 | A run could not be deleted | The file may be locked by another Zutritt, read-only or damaged. After a scan with `--behalten` only the cleaning up is missing: the new run is saved and the next one catches up. |
 | ZUT-0206 | The database contains invalid data | The file was changed by another program or is damaged; keep a copy for support. |
 | ZUT-0207 | The database comes from a newer Zutritt | Update Zutritt. |
 | ZUT-0208 | The file is an SQLite database, but not one of Zutritt | Choose another file; Zutritt leaves this one unchanged. |

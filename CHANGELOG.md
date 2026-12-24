@@ -6,6 +6,10 @@ Jeder Versionsabschnitt endet mit „English“: Das ist der Text des Releases a
 
 ## [Unveröffentlicht]
 
+### Neu
+- **Befehlszeile:** `loeschen <id> [<id> …]` (englisch `delete`) löscht gespeicherte Läufe endgültig, auch in der Datenbank eines anderen Kontos (`--db`). Bisher ging das nur im Fenster, das die Läufe einer geplanten Aufgabe unter einem Dienstkonto gar nicht zeigt. Es gibt keine Rückfrage; ist eine der Nummern unbekannt, wird nichts gelöscht (Exitcode 3).
+- **Befehlszeile:** `scan … --behalten N` (englisch `--keep`) behält nach dem Scan nur die neuesten N Läufe mit denselben Zielen und löscht die älteren endgültig. Geplante Läufe sammeln so nicht mehr unbegrenzt Namen und Zugriffsrechte. Ohne die Option bleibt alles stehen. Nach einem Lauf mit Exitcode 3 wird nichts gelöscht, und frühere Läufe, die kein Ziel prüfen konnten, zählen nicht mit.
+
 ### Behoben
 - **Gelöschte Läufe** blieben lesbar in der Datenbank stehen: *Lauf löschen* entfernte den Lauf, aber Namen, Pfade und Rechte daraus fanden sich weiter in `zutritt.db` und `zutritt.db-wal`, bis die Stelle zufällig überschrieben wurde. Zutritt überschreibt sie jetzt, schreibt die Datei danach neu und leert die `-wal`-Datei; damit verschwinden beim nächsten Löschen auch die Reste früher gelöschter Läufe. Bei einer großen Datenbank dauert das Löschen dadurch einen Moment länger. Sicherungen der Datei sind nicht betroffen (`docs/data-and-privacy.md`, „Deleting runs“).
 - **Ordner mit lesbaren Rechten, aber nicht auflistbarem Inhalt** zählten als ganz ungeprüft: Ein gelesenes „Jeder: Ändern“ ergab keinen Befund, und auf den Seiten *Ordner* und *Personen* fehlte der Zugriff. Befunde, effektive Rechte, Vergleich und Berichte werten solche Ordner jetzt aus; ZT09 bleibt und sagt, dass darunter etwas fehlen kann. Dasselbe gilt für Ordner mit einem unbekannten Eintragstyp: Ihre übrigen Einträge zählen. Läufe über solche Ordner können dadurch neue Befunde und einen höheren Exitcode ergeben.

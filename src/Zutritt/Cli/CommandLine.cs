@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using System.Globalization;
 using Zutritt.Core;
 using Zutritt.Core.Analysis;
 using Zutritt.Core.Diagnostics;
@@ -12,8 +13,8 @@ using Zutritt.Platform.Windows;
 namespace Zutritt.Cli;
 
 /// <summary>
-/// Befehlszeile derselben Exe: scan, liste, bericht, --hilfe, --version, --info, --lizenzen – jeweils auch mit englischer
-/// Schreibweise (list, report, --help, --files …). Für geplante Aufgaben zählt der Exitcode (0 = nichts ab „Mittel“,
+/// Befehlszeile derselben Exe: scan, liste, bericht, loeschen, --hilfe, --version, --info, --lizenzen – jeweils auch mit englischer
+/// Schreibweise (list, report, delete, --help, --files …). Für geplante Aufgaben zählt der Exitcode (0 = nichts ab „Mittel“,
 /// 1 = „Mittel“, 2 = „Hoch“, 3 = Fehler oder Abbruch, auch wenn kein Ziel geprüft werden konnte). Fehler zeigen
 /// zusätzlich einen Code ZUT-xxxx (Richtlinie 13, Regel 9).
 /// </summary>
@@ -40,6 +41,8 @@ internal static class CommandLine
         ["--licenses"] = "--lizenzen",
         ["list"] = "liste",
         ["report"] = "bericht",
+        ["delete"] = "loeschen",
+        ["löschen"] = "loeschen",
         ["--demo-report"] = "--demo-bericht",
         ["--files"] = "--dateien",
         ["--depth"] = "--tiefe",
@@ -48,6 +51,7 @@ internal static class CommandLine
         ["--include-admin-shares"] = "--mit-admin-freigaben",
         ["--report"] = "--bericht",
         ["--compare"] = "--vergleich",
+        ["--keep"] = "--behalten",
     };
 
     internal static string Canonical(string word) => Aliases.TryGetValue(word, out var german) ? german : word;
@@ -55,6 +59,15 @@ internal static class CommandLine
     public static int Run(string[] args)
     {
         ConsoleSession.Attach();
+        return Execute(args, AppDiagnostics.Start);
+    }
+
+    /// <summary>
+    /// Führt den Befehl aus und gibt den Exitcode zurück, ohne sich an eine Konsole zu hängen – so auch für Tests.
+    /// <paramref name="startLog"/> schaltet bei den Befehlen mit Datenbank das Protokoll ein.
+    /// </summary>
+    internal static int Execute(string[] args, Action<string> startLog)
+    {
         try
         {
             var typed = args.Length == 0 ? "--hilfe" : args[0].Trim();
@@ -69,13 +82,14 @@ internal static class CommandLine
             if (InfoWords.Contains(command, StringComparer.OrdinalIgnoreCase)) return Single(rest, typed, PrintInfo);
             if (LicenseWords.Contains(command, StringComparer.OrdinalIgnoreCase)) return Single(rest, typed, PrintLicenses);
 
-            if (command.ToLowerInvariant() is "scan" or "liste" or "bericht" or "--demo-bericht")
-                AppDiagnostics.Start("Befehlszeile: " + command.ToLowerInvariant());
+            if (command.ToLowerInvariant() is "scan" or "liste" or "bericht" or "loeschen" or "--demo-bericht")
+                startLog("Befehlszeile: " + command.ToLowerInvariant());
             return command.ToLowerInvariant() switch
             {
                 "scan" => Scan(ScanArguments(rest)),
                 "liste" => List(Arguments.Parse(rest, flags: [], values: ["--db"])),
                 "bericht" => Report(Arguments.Parse(rest, flags: ["--vergleich"], values: ["--bericht", "--db"])),
+                "loeschen" => Delete(Arguments.Parse(rest, flags: [], values: ["--db"])),
                 "--screenshots" => throw new UsageException(Strings.Cli_UsageScreenshots),
                 "--demo" => throw new UsageException(Strings.Cli_DemoAlone),
                 // Versteckt (nicht in --hilfe): Beispielberichte aus den Demo-Daten für Doku und Vorführung
@@ -180,7 +194,7 @@ internal static class CommandLine
 
     private static Arguments ScanArguments(string[] args) => Arguments.Parse(args,
         flags: ["--dateien", "--ohne-gruppen", "--mit-admin-freigaben", "--vergleich"],
-        values: ["--tiefe", "--ausnahme-ab", "--bericht", "--db"]);
+        values: ["--tiefe", "--ausnahme-ab", "--bericht", "--behalten", "--db"]);
 
     /// <summary>Was „scan“ mit diesen Angaben prüfen würde – für Tests der Optionen.</summary>
     internal static ScanRequest ScanRequestFor(string[] args) => RequestOf(ScanArguments(args));
@@ -201,6 +215,7 @@ internal static class CommandLine
             throw new UsageException(Strings.Cli_NeedTarget);
         var reports = a.All("--bericht").Select(CheckReportPath).ToList();
         var request = RequestOf(a);
+        int? keep = a.Int("--behalten", min: 1);
         var database = DatabasePath(a);
 
         // Vorher prüfen, was am Ende gebraucht wird: Ein Scan kann Stunden dauern und darf nicht erst danach an der
@@ -223,7 +238,7 @@ internal static class CommandLine
             var scanner = WindowsPlatform.CreateScanner();
             var scan = scanner.RunAsync(request, progress, cts.Token).GetAwaiter().GetResult();
             progress.Finish();
-            return FinishScan(store, scan, a.Has("--vergleich"), reports);
+            return FinishScan(store, scan, a.Has("--vergleich"), reports, keep);
         }
         finally
         {
@@ -281,7 +296,11 @@ internal static class CommandLine
     /// wenn kein einziges Ziel geprüft werden konnte (Server aus, Freigabe nicht lesbar): Ein solcher Lauf darf in der
     /// Aufgabenplanung nicht wie ein sauberer aussehen.
     /// </summary>
-    internal static int FinishScan(ScanStore store, ScanResult scan, bool compare, IReadOnlyList<string> reports)
+    /// <param name="keep">
+    /// Danach nur so viele Läufe mit denselben Zielen behalten (<see cref="ScanStore.Prune"/>), null = alle. Bei Exitcode 3
+    /// bleibt alles stehen: Der neue Lauf ist dann kein Ersatz für die alten, oder ein Bericht mit Vergleich fehlt noch.
+    /// </param>
+    internal static int FinishScan(ScanStore store, ScanResult scan, bool compare, IReadOnlyList<string> reports, int? keep = null)
     {
         var problems = new List<string>();
         try
@@ -314,12 +333,33 @@ internal static class CommandLine
         if (!WriteReports(scan, comparison, reports)) problems.Add(Strings.Cli_ProblemReport);
         var (unchecked_, targets) = ScanCoverage.Count(scan);
         if (targets == 0 || unchecked_ == targets) problems.Add(Strings.Cli_ProblemNothingChecked);
+        if (keep is { } newest)
+        {
+            if (problems.Count > 0) Console.WriteLine(Strings.Cli_PruneSkipped);
+            else DeleteOlder(store, scan, newest);
+        }
         PrintSummary(scan, comparison, unchecked_, targets);
 
         int code = problems.Count > 0 ? ExitError : ExitCodeFor(scan);
         Console.WriteLine();
         Console.WriteLine(Texts.Format(Strings.Cli_ExitCode, code, problems.Count > 0 ? string.Join("; ", problems) : ExitMeaning(code)));
         return code;
+    }
+
+    /// <summary>Aufräumen nach dem Scan. Scheitert es, bleibt es bei einem Hinweis: Der nächste Lauf holt es nach.</summary>
+    private static void DeleteOlder(ScanStore store, ScanResult scan, int keep)
+    {
+        try
+        {
+            var (deleted, kept) = store.Prune(scan, keep);
+            Log.Info($"Aufgeräumt: {deleted} ältere Läufe gelöscht, {kept} behalten");
+            Console.WriteLine(Texts.Format(Texts.Plural(deleted, Strings.Cli_PrunedOne, Strings.Cli_PrunedMany), Labels.Number(deleted), Labels.Number(kept)));
+        }
+        catch (ScanStoreException ex)
+        {
+            Log.Error("Ältere Läufe nicht gelöscht", ex, withStack: false);
+            Console.Error.WriteLine(ErrorLine(ex.Message, ex.ErrorCode));
+        }
     }
 
     // ================= liste =================
@@ -358,12 +398,38 @@ internal static class CommandLine
         var reports = a.All("--bericht").Select(CheckReportPath).ToList();
         if (reports.Count == 0) throw new UsageException(Strings.Cli_NeedReport);
 
-        var database = DatabasePath(a);
-        if (!File.Exists(database)) throw new ScanStoreException(Texts.Format(Strings.Cli_NoSuchDatabase, database), ErrorCodes.DatabaseOpen);
-        using var store = new ScanStore(database);
+        using var store = OpenExisting(DatabasePath(a));
         var scan = store.Load(id) ?? throw new ScanStoreException(Texts.Format(Strings.Cli_NoSuchRun, id), ErrorCodes.DatabaseRead);
         var comparison = a.Has("--vergleich") ? CompareWithPrevious(store, scan) : null;
         return WriteReports(scan, comparison, reports) ? ExitClean : ExitError;
+    }
+
+    // ================= loeschen =================
+
+    /// <summary>
+    /// Zutritt.exe loeschen 12 13 – ohne Rückfrage, damit es auch in Skripten geht. Dafür alle oder keiner: Ist eine der Nummern
+    /// unbekannt, stimmt vielleicht die ganze Angabe nicht (andere Datenbank, vertippt).
+    /// </summary>
+    private static int Delete(Arguments a)
+    {
+        var ids = new List<long>();
+        foreach (var text in a.Positional)
+        {
+            if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id)) throw new UsageException(Strings.Cli_UsageDelete);
+            if (!ids.Contains(id)) ids.Add(id);
+        }
+        if (ids.Count == 0) throw new UsageException(Strings.Cli_UsageDelete);
+
+        using var store = OpenExisting(DatabasePath(a));
+        var dates = store.List().ToDictionary(r => r.Id, r => r.StartedAt);
+        var unknown = ids.Where(id => !dates.ContainsKey(id)).ToList();
+        if (unknown.Count > 0)
+            throw new ScanStoreException(Texts.Format(Strings.Cli_DeleteUnknown, string.Join(", ", unknown)), ErrorCodes.DatabaseRead);
+
+        store.Delete(ids);
+        Log.Info($"{ids.Count} Läufe gelöscht");
+        foreach (var id in ids) Console.WriteLine(Texts.Format(Strings.Cli_RunDeleted, id, Labels.Date(dates[id])));
+        return ExitClean;
     }
 
     // ================= Demo-Bericht =================
@@ -382,6 +448,11 @@ internal static class CommandLine
 
     private static string DatabasePath(Arguments a) =>
         a.Value("--db") is { } db ? Path.GetFullPath(Environment.ExpandEnvironmentVariables(db)) : ScanStore.DefaultPath;
+
+    /// <summary>Für Befehle, die nur mit gespeicherten Läufen etwas tun: eine fehlende Datei nicht erst anlegen.</summary>
+    private static ScanStore OpenExisting(string database) => File.Exists(database)
+        ? new ScanStore(database)
+        : throw new ScanStoreException(Texts.Format(Strings.Cli_NoSuchDatabase, database), ErrorCodes.DatabaseOpen);
 
     private static string CheckReportPath(string path)
     {

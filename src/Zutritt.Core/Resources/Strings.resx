@@ -231,6 +231,10 @@
   <data name="Cli_DemoAlone" xml:space="preserve">
     <value>“--demo” stands alone: Zutritt.exe --demo</value>
   </data>
+  <data name="Cli_DeleteUnknown" xml:space="preserve">
+    <value>Nothing was deleted. Unknown id: {0}. “Zutritt.exe list” shows the saved runs.</value>
+    <comment>{0} = one or more ids, separated by commas</comment>
+  </data>
   <data name="Cli_ErrorLine" xml:space="preserve">
     <value>Error {1}: {0}</value>
     <comment>{0} = message, {1} = error code</comment>
@@ -255,6 +259,7 @@ Usage:
   Zutritt.exe scan &lt;target&gt; [&lt;target&gt; …] [options]
   Zutritt.exe list [--db &lt;path&gt;]
   Zutritt.exe report &lt;id&gt; --report &lt;file&gt; [--compare] [--db &lt;path&gt;]
+  Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;path&gt;]
   Zutritt.exe --demo                  window with built-in demo data
   Zutritt.exe --screenshots &lt;folder&gt; [--theme light|dark|both]
   Zutritt.exe --help
@@ -278,14 +283,17 @@ Options for “scan”:
   --report &lt;file&gt;          write a report, .xlsx or .pdf (can be repeated)
   --compare                determine the changes since the last run with the same targets
                            and include them in the reports
+  --keep N                 afterwards keep only the newest N runs with the same targets and
+                           delete older ones for good (default: keep all)
   --db &lt;path&gt;              another database (default: %LocalAppData%\Zutritt\zutritt.db,
                            i.e. per user)
 
 “list” shows the saved runs with their id, “report” writes reports for one of them
-afterwards.
+afterwards, “delete” removes runs for good and does not ask first.
 
-The German spellings work as well: liste, bericht, --hilfe, --lizenzen, --dateien, --tiefe,
---ausnahme-ab, --ohne-gruppen, --mit-admin-freigaben, --bericht, --vergleich.
+The German spellings work as well: liste, bericht, loeschen, --hilfe, --lizenzen, --dateien,
+--tiefe, --ausnahme-ab, --ohne-gruppen, --mit-admin-freigaben, --bericht, --vergleich,
+--behalten.
 Output language: as Windows, otherwise set with the environment variable ZUTRITT_LANGUAGE
 (en, de, es, fr, zh-Hans) or on the Info page of the window.
 
@@ -420,6 +428,17 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Cli_ProblemReport" xml:space="preserve">
     <value>at least one report could not be written</value>
   </data>
+  <data name="Cli_PrunedMany" xml:space="preserve">
+    <value>{0} older runs with the same targets deleted, {1} kept.</value>
+    <comment>{0} = number deleted, {1} = number of runs with these targets that are left, the new one included</comment>
+  </data>
+  <data name="Cli_PrunedOne" xml:space="preserve">
+    <value>{0} older run with the same targets deleted, {1} kept.</value>
+    <comment>{0} = 1 (French: also 0), {1} = number kept</comment>
+  </data>
+  <data name="Cli_PruneSkipped" xml:space="preserve">
+    <value>Older runs were not deleted, because this run ends with exit code 3.</value>
+  </data>
   <data name="Cli_Progress" xml:space="preserve">
     <value>{0}: {1} folders, {2} with own permissions, {3} errors</value>
   </data>
@@ -431,6 +450,10 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cli_ReportWritten" xml:space="preserve">
     <value>Report written: {0}</value>
+  </data>
+  <data name="Cli_RunDeleted" xml:space="preserve">
+    <value>Run {0} of {1} deleted.</value>
+    <comment>{0} = id, {1} = date and time</comment>
   </data>
   <data name="Cli_RunSaved" xml:space="preserve">
     <value>Run {0} saved in {1}</value>
@@ -461,6 +484,9 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>Attention: {0} of {1} targets or shares could not be checked – the result is incomplete.</value>
+  </data>
+  <data name="Cli_UsageDelete" xml:space="preserve">
+    <value>Usage: Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;path&gt;] – “Zutritt.exe list” shows the id.</value>
   </data>
   <data name="Cli_UsageReport" xml:space="preserve">
     <value>Usage: Zutritt.exe report &lt;id&gt; --report &lt;file.xlsx|file.pdf&gt; [--compare] [--db &lt;path&gt;] – “Zutritt.exe list” shows the id.</value>
@@ -3237,6 +3263,13 @@ Reports that have already been saved are kept.</value>
   <data name="Store_DeleteFailed" xml:space="preserve">
     <value>Run {0} could not be deleted.</value>
     <comment>{0} = id</comment>
+  </data>
+  <data name="Store_DeleteManyFailed" xml:space="preserve">
+    <value>The runs {0} could not be deleted.</value>
+    <comment>{0} = several ids, separated by commas</comment>
+  </data>
+  <data name="Store_PruneFailed" xml:space="preserve">
+    <value>The older runs could not be deleted.</value>
   </data>
   <data name="Store_DiskFull" xml:space="preserve">
     <value>The drive is full.</value>

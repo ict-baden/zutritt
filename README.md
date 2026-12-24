@@ -112,7 +112,7 @@
   </tr>
   <tr>
     <td valign="top"><b>History per user</b><br>Every run is stored unchanged in a SQLite file under <code>%LocalAppData%\Zutritt</code> and can be reopened, compared and reported later</td>
-    <td valign="top"><b>Command line and scheduled tasks</b><br><code>Zutritt.exe scan … --vergleich --bericht …</code> with exit codes 0–3 for monitoring</td>
+    <td valign="top"><b>Command line and scheduled tasks</b><br><code>Zutritt.exe scan … --vergleich --bericht …</code> with exit codes 0–3 for monitoring, <code>--behalten N</code> to keep only the newest runs</td>
   </tr>
 </table>
 
@@ -212,7 +212,7 @@ Zutritt answers one question well – *who can access what, and why* – for adm
     <td width="50%" valign="top"><a href="docs/usage.md"><b>Using the app</b></a><br><sub>Every page with screenshots: overview and scan, findings, folders, people, comparison, report, info – the German labels of the screenshots explained</sub></td>
   </tr>
   <tr>
-    <td valign="top"><a href="docs/command-line.md"><b>Command line</b></a><br><sub><code>scan</code>, <code>liste</code>, <code>bericht</code>, <code>--version</code>, <code>--info</code>, options, exit codes, scheduled tasks, logging and encoding</sub></td>
+    <td valign="top"><a href="docs/command-line.md"><b>Command line</b></a><br><sub><code>scan</code>, <code>liste</code>, <code>bericht</code>, <code>loeschen</code>, <code>--version</code>, <code>--info</code>, options, exit codes, scheduled tasks, logging and encoding</sub></td>
     <td valign="top"><a href="docs/rules.md"><b>Rules reference</b></a><br><sub>All 15 rules: what they mean, why they matter, what to do, and the deliberate exceptions</sub></td>
   </tr>
   <tr>

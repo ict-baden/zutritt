@@ -50,28 +50,56 @@ internal static class ScanReader
         // Der Rechnername wird hier verglichen, nicht per COLLATE NOCASE: SQLite faltet nur ASCII,
         // „PRÜF-PC“ und „prüf-pc“ wären dort verschiedene Rechner. Der Index liefert die Läufe schon
         // absteigend; gelesen wird nur bis zum ersten mit gleichem Umfang.
-        using var cmd = db.CreateCommand();
-        var keys = string.Join(", ", legacyKeys.Select((_, i) => $"$legacy{i}").Prepend("$key"));
-        cmd.CommandText = $"""
-            SELECT {SummaryColumns}, machine, request_json FROM scan
-            WHERE targets_key IN ({keys}) AND started_utc < $started AND id <> $id
-            ORDER BY started_utc DESC, id DESC;
-            """;
-        cmd.Parameters.AddWithValue("$key", targetsKey);
-        for (int i = 0; i < legacyKeys.Count; i++) cmd.Parameters.AddWithValue($"$legacy{i}", legacyKeys[i]);
+        using var cmd = SelectSameTargets(db, tx: null, $"{SummaryColumns}, machine, request_json", "AND started_utc < $started AND id <> $id",
+            targetsKey, legacyKeys);
         cmd.Parameters.AddWithValue("$started", startedUtc);
         cmd.Parameters.AddWithValue("$id", excludeId);
         using var r = cmd.ExecuteReader();
         ScanSummary? fallback = null;
         while (r.Read())
         {
-            if (machine is not null && !string.Equals(r.GetString(SummaryColumnCount), machine, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!SameMachine(r.GetString(SummaryColumnCount), machine)) continue;
             var summary = ReadSummary(r);
             if (request is null || SameScope(r.GetString(SummaryColumnCount + 1), request)) return summary;
             fallback ??= summary;
         }
         return fallback;
     }
+
+    /// <summary>
+    /// Alle Läufe mit diesen Zielen, neueste zuerst; <c>Checked</c>: Der Lauf hat wenigstens die Rechte eines Ordners gelesen
+    /// (<see cref="FolderNode.PermissionsRead"/>).
+    /// </summary>
+    /// <param name="legacyKeys">Wie bei <see cref="FindPrevious"/>, ebenso <paramref name="machine"/>.</param>
+    public static List<(long Id, long StartedUtc, bool Checked)> SameTargets(SqliteConnection db, SqliteTransaction tx, string targetsKey,
+        IReadOnlyList<string> legacyKeys, string? machine)
+    {
+        using var cmd = SelectSameTargets(db, tx, """
+            id, started_utc, machine, EXISTS (
+                SELECT 1 FROM folder f
+                WHERE f.scan_id = scan.id AND (f.error IS NULL OR EXISTS (SELECT 1 FROM ace a WHERE a.folder_id = f.id)))
+            """, "", targetsKey, legacyKeys);
+        using var r = cmd.ExecuteReader();
+        var list = new List<(long, long, bool)>();
+        while (r.Read())
+            if (SameMachine(r.GetString(2), machine)) list.Add((r.GetInt64(0), r.GetInt64(1), r.GetBoolean(3)));
+        return list;
+    }
+
+    private static SqliteCommand SelectSameTargets(SqliteConnection db, SqliteTransaction? tx, string columns, string condition,
+        string targetsKey, IReadOnlyList<string> legacyKeys)
+    {
+        var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
+        var keys = string.Join(", ", legacyKeys.Select((_, i) => $"$legacy{i}").Prepend("$key"));
+        cmd.CommandText = $"SELECT {columns} FROM scan WHERE targets_key IN ({keys}) {condition} ORDER BY started_utc DESC, id DESC;";
+        cmd.Parameters.AddWithValue("$key", targetsKey);
+        for (int i = 0; i < legacyKeys.Count; i++) cmd.Parameters.AddWithValue($"$legacy{i}", legacyKeys[i]);
+        return cmd;
+    }
+
+    private static bool SameMachine(string stored, string? machine) =>
+        machine is null || string.Equals(stored, machine, StringComparison.OrdinalIgnoreCase);
 
     private static bool SameScope(string json, ScanRequest request)
     {

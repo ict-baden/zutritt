@@ -216,6 +216,9 @@
   <data name="Cli_DemoAlone" xml:space="preserve">
     <value>« --demo » s’utilise seul : Zutritt.exe --demo</value>
   </data>
+  <data name="Cli_DeleteUnknown" xml:space="preserve">
+    <value>Rien n’a été supprimé. Id inconnu : {0}. « Zutritt.exe list » affiche les analyses enregistrées.</value>
+  </data>
   <data name="Cli_ErrorLine" xml:space="preserve">
     <value>Erreur {1} : {0}</value>
   </data>
@@ -239,6 +242,7 @@ Utilisation :
   Zutritt.exe scan &lt;cible&gt; [&lt;cible&gt; …] [options]
   Zutritt.exe list [--db &lt;chemin&gt;]
   Zutritt.exe report &lt;id&gt; --report &lt;fichier&gt; [--compare] [--db &lt;chemin&gt;]
+  Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;chemin&gt;]
   Zutritt.exe --demo                  fenêtre avec les données de démonstration intégrées
   Zutritt.exe --screenshots &lt;dossier&gt; [--theme light|dark|both]
   Zutritt.exe --help
@@ -262,14 +266,18 @@ Options de « scan » :
   --report &lt;fichier&gt;       écrire un rapport, .xlsx ou .pdf (peut être répété)
   --compare                déterminer les modifications depuis la dernière analyse avec les mêmes
                            cibles et les inclure dans les rapports
+  --keep N                 ne conserver ensuite que les N analyses les plus récentes avec les
+                           mêmes cibles et supprimer définitivement les plus anciennes
+                           (par défaut : tout conserver)
   --db &lt;chemin&gt;            autre base de données (par défaut : %LocalAppData%\Zutritt\zutritt.db,
                            donc par utilisateur)
 
 « list » affiche les analyses enregistrées avec leur id, « report » écrit ensuite des rapports
-pour l’une d’elles.
+pour l’une d’elles, « delete » supprime des analyses définitivement et sans confirmation.
 
-Les graphies allemandes fonctionnent aussi : liste, bericht, --hilfe, --lizenzen, --dateien,
---tiefe, --ausnahme-ab, --ohne-gruppen, --mit-admin-freigaben, --bericht, --vergleich.
+Les graphies allemandes fonctionnent aussi : liste, bericht, loeschen, --hilfe, --lizenzen,
+--dateien, --tiefe, --ausnahme-ab, --ohne-gruppen, --mit-admin-freigaben, --bericht,
+--vergleich, --behalten.
 Langue de la sortie : comme Windows, sinon avec la variable d’environnement ZUTRITT_LANGUAGE
 (en, de, es, fr, zh-Hans) ou sur la page Info de la fenêtre.
 
@@ -400,6 +408,15 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Cli_ProblemReport" xml:space="preserve">
     <value>au moins un rapport n’a pas pu être écrit</value>
   </data>
+  <data name="Cli_PrunedMany" xml:space="preserve">
+    <value>{0} analyses plus anciennes avec les mêmes cibles supprimées ; conservées : {1}.</value>
+  </data>
+  <data name="Cli_PrunedOne" xml:space="preserve">
+    <value>{0} analyse plus ancienne avec les mêmes cibles supprimée ; conservées : {1}.</value>
+  </data>
+  <data name="Cli_PruneSkipped" xml:space="preserve">
+    <value>Aucune analyse plus ancienne n’a été supprimée, car cette analyse se termine avec le code de sortie 3.</value>
+  </data>
   <data name="Cli_Progress" xml:space="preserve">
     <value>{0} : {1} dossiers, {2} avec autorisations propres, {3} erreurs</value>
   </data>
@@ -411,6 +428,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Cli_ReportWritten" xml:space="preserve">
     <value>Rapport écrit : {0}</value>
+  </data>
+  <data name="Cli_RunDeleted" xml:space="preserve">
+    <value>Analyse {0} du {1} supprimée.</value>
   </data>
   <data name="Cli_RunSaved" xml:space="preserve">
     <value>Analyse {0} enregistrée dans {1}</value>
@@ -441,6 +461,9 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>Attention : {0} cibles ou partages sur {1} n’ont pas pu être vérifiés – le résultat est incomplet.</value>
+  </data>
+  <data name="Cli_UsageDelete" xml:space="preserve">
+    <value>Utilisation : Zutritt.exe delete &lt;id&gt; [&lt;id&gt; …] [--db &lt;chemin&gt;] – « Zutritt.exe list » affiche l’id.</value>
   </data>
   <data name="Cli_UsageReport" xml:space="preserve">
     <value>Utilisation : Zutritt.exe report &lt;id&gt; --report &lt;fichier.xlsx|fichier.pdf&gt; [--compare] [--db &lt;chemin&gt;] – « Zutritt.exe list » affiche l’id.</value>
@@ -2971,6 +2994,12 @@ Les rapports déjà enregistrés sont conservés.</value>
   </data>
   <data name="Store_DeleteFailed" xml:space="preserve">
     <value>L’analyse {0} n’a pas pu être supprimée.</value>
+  </data>
+  <data name="Store_DeleteManyFailed" xml:space="preserve">
+    <value>Les analyses {0} n’ont pas pu être supprimées.</value>
+  </data>
+  <data name="Store_PruneFailed" xml:space="preserve">
+    <value>Les analyses plus anciennes n’ont pas pu être supprimées.</value>
   </data>
   <data name="Store_DiskFull" xml:space="preserve">
     <value>Le lecteur est plein.</value>

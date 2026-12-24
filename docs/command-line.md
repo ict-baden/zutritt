@@ -2,9 +2,9 @@
 
 # Command line
 
-The same `Zutritt.exe` that opens the window also runs without one: given a command, it scans, stores the run, writes reports and ends with an exit code – suitable for scheduled tasks and monitoring. Output and reports follow the language of the window ([Using the app › Languages](usage.md#languages)); for scripts, set it with the environment variable `ZUTRITT_LANGUAGE` (`en`, `de`, `es`, `fr`, `zh-Hans`). Every command and option has an English spelling as well (`list`, `report`, `--files`, `--depth`, `--deep-from`, `--no-groups`, `--include-admin-shares`, `--report`, `--compare`, `--help`, `--licenses`); the German ones below keep working. Errors end with a code such as `ZUT-0202` ([Error codes](error-codes.md)).
+The same `Zutritt.exe` that opens the window also runs without one: given a command, it scans, stores the run, writes reports and ends with an exit code – suitable for scheduled tasks and monitoring. Output and reports follow the language of the window ([Using the app › Languages](usage.md#languages)); for scripts, set it with the environment variable `ZUTRITT_LANGUAGE` (`en`, `de`, `es`, `fr`, `zh-Hans`). Every command and option has an English spelling as well (`list`, `report`, `delete`, `--files`, `--depth`, `--deep-from`, `--no-groups`, `--include-admin-shares`, `--report`, `--compare`, `--keep`, `--help`, `--licenses`); the German ones below keep working. Errors end with a code such as `ZUT-0202` ([Error codes](error-codes.md)).
 
-**Contents:** [Overview](#overview) · [Targets](#targets) · [scan](#scan) · [liste](#liste) · [bericht](#bericht) · [Exit codes](#exit-codes) · [Waiting for the end](#waiting-for-the-end) · [Scheduled tasks](#scheduled-tasks) · [Logs and encoding](#logs-and-encoding) · [Other switches](#other-switches)
+**Contents:** [Overview](#overview) · [Targets](#targets) · [scan](#scan) · [liste](#liste) · [bericht](#bericht) · [loeschen](#loeschen) · [Exit codes](#exit-codes) · [Waiting for the end](#waiting-for-the-end) · [Scheduled tasks](#scheduled-tasks) · [Logs and encoding](#logs-and-encoding) · [Other switches](#other-switches)
 
 ## Overview
 
@@ -13,6 +13,7 @@ Zutritt.exe                         start the window
 Zutritt.exe scan <ziel> [<ziel> …] [Optionen]
 Zutritt.exe liste [--db <pfad>]
 Zutritt.exe bericht <id> --bericht <datei> [--vergleich] [--db <pfad>]
+Zutritt.exe loeschen <id> [<id> …] [--db <pfad>]
 Zutritt.exe --demo                  window with built-in demo data
 Zutritt.exe --screenshots <ordner> [--theme hell|dunkel|beide]
 Zutritt.exe --hilfe                 help (also --help, -h, /?)
@@ -26,9 +27,10 @@ Zutritt.exe --lizenzen              licence text and third-party licences
 | `scan` | Scans the targets, saves the run, optionally compares with the previous run and writes reports |
 | `liste` | Lists the saved runs with their ID |
 | `bericht` | Writes reports for a saved run afterwards |
+| `loeschen` | Deletes saved runs for good, without asking |
 | `--version`, `--info`, `--lizenzen` | Information about Zutritt itself – see [Other switches](#other-switches) |
 
-Commands and options are not case-sensitive. Options start with `--`; everything else is a target (for `scan`) or the run ID (for `bericht`). An unknown command or option ends with an error message and exit code 3.
+Commands and options are not case-sensitive. Options start with `--`; everything else is a target (for `scan`) or a run ID (for `bericht` and `loeschen`). An unknown command or option ends with an error message and exit code 3.
 
 ## Targets
 
@@ -59,6 +61,7 @@ Zutritt.exe scan \\FS01 --vergleich --bericht D:\Berichte\Zutritt.pdf --bericht 
     <tr><td><code>--mit-admin-freigaben</code></td><td>Also scan <code>C$</code>, <code>ADMIN$</code> and other shares ending in <code>$</code></td><td>skipped</td></tr>
     <tr><td><code>--bericht &lt;datei&gt;</code></td><td>Write a report: <code>.xlsx</code> (Excel) or <code>.pdf</code>. Can be given several times.</td><td>none</td></tr>
     <tr><td><code>--vergleich</code></td><td>Compare with the last run <b>with the same targets</b> and include the changes in the reports. What this run could not check – a server that is off, an unreadable folder – does not count as resolved; a line starting with <i>Achtung</i> gives the number</td><td>no comparison</td></tr>
+    <tr><td><code>--behalten N</code></td><td>Afterwards keep only the newest <code>N</code> runs <b>with the same targets</b>, the new one included, and delete older ones for good; <code>N</code> ≥ 1</td><td>all runs are kept</td></tr>
     <tr><td><code>--db &lt;pfad&gt;</code></td><td>Use a different database</td><td><code>%LocalAppData%\Zutritt\zutritt.db</code> (per user)</td></tr>
   </tbody>
 </table>
@@ -68,6 +71,11 @@ Notes:
 - **Report paths** are checked before the scan starts – only `.xlsx` and `.pdf` are accepted. Missing folders are created. A report is first written to a temporary file next to the target and then moved into place, so an existing report is never left half-written; if the file is open in Excel or a PDF viewer, writing fails with a clear message. One failed report does not stop the others, but the exit code becomes 3.
 - **Environment variables** in `--bericht` and `--db` are expanded by Zutritt itself, so `--bericht %USERPROFILE%\Berichte\Zutritt.pdf` also works in PowerShell.
 - **The comparison** looks for the newest earlier run whose set of targets is the same (order, upper/lower case, a trailing `\` and `D:` instead of `D:\` do not matter), preferring one with the same options; with other options only the common scope is compared and the summary says *Achtung: Umfang weicht ab …* ([How it works › Comparison](how-it-works.md#comparison)). For targets that depend on the machine – `.`, local paths, `\\localhost\…` – only runs from the same PC count. Without such a run, Zutritt says so (*Vergleich: Es gibt noch keinen früheren Lauf mit denselben Zielen.*) and continues.
+- **`--behalten N`** (`--keep N`) deletes at the very end, after saving, comparing and writing the reports, and says how many: *3 ältere Läufe mit denselben Zielen gelöscht, 10 behalten.* “The same targets” means the same as for the comparison, so runs of other targets – and for local targets runs from other PCs – are never touched; the options of the runs do not matter, so a quick run with `--tiefe 1` counts like a full one.
+  - **If the run ends with exit code 3, nothing is deleted** – it could not check a single target, could not be saved, or a report is missing. A run in which only some targets could be checked counts like any other.
+  - Earlier runs that could not check any target do not count towards `N`: a few weeks with the server off do not push out the last useful run. They are deleted once they are older than the oldest run that is kept.
+  - If deleting fails, for example because the database is locked, Zutritt prints an error with ZUT-0205; the exit code still follows the findings, and the next run catches up.
+  - With `N` = 1 there is always one run, and each comparison is made just before the older run goes. Reports you have saved are not touched.
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> while targets, folders and accounts are processed cancels cleanly: *Abgebrochen.*, exit code 3, nothing is saved. Once the findings are being evaluated (*Befunde*), the run is completed and saved.
 
 **Output** (example, shortened). In a console window the progress is one line that updates itself; when the output is redirected, only the phases are printed.
@@ -126,9 +134,23 @@ Zutritt.exe bericht 12 --bericht D:\Berichte\FS01-Oktober.pdf --vergleich
 
 Writes one or more reports for a saved run, as stored – the findings are not re-evaluated. `--vergleich` compares with the run before it that has the same targets. Exit code 0 on success, 3 if the run does not exist or a report could not be written.
 
+## loeschen
+
+```bat
+Zutritt.exe loeschen 11 12
+Zutritt.exe loeschen 11 --db D:\Zutritt\zutritt.db
+```
+
+```text
+Lauf 11 vom 05.10.2026, 06:00 gelöscht.
+Lauf 12 vom 12.10.2026, 06:00 gelöscht.
+```
+
+Deletes one or more saved runs for good – **without asking**, so that it works in scripts (`delete` and `löschen` do the same). `liste` shows the IDs. All or nothing: if one of the IDs does not exist, nothing is deleted and the exit code is 3 (ZUT-0204), because then the database may be the wrong one. What “deleted” covers: [Data & privacy › Deleting runs](data-and-privacy.md#deleting-runs).
+
 ## Exit codes
 
-| Code | `scan` | `liste`, `bericht` |
+| Code | `scan` | `liste`, `bericht`, `loeschen` |
 |---|---|---|
 | `0` | no findings of severity *Mittel* or higher | success |
 | `1` | findings *Mittel*, none *Hoch* | – |
@@ -166,7 +188,15 @@ Things to decide when you create the task:
 
 - **The account.** The task needs the [rights for scanning](installation.md#rights-for-scanning) – typically an account that is local administrator on the file servers. Add `/ru <account> /rp *` to `schtasks`, or set it in the Task Scheduler UI, and use *Run with highest privileges* (`/rl highest`) when local folders are scanned.
 - **The database.** Without `--db`, runs go to `%LocalAppData%\Zutritt\zutritt.db` **of the task's account** – if that is not your own account, they do not show up in your window, and `--vergleich` compares only with that account's history. The window has no `--db` option: it always opens the database of the user who starts it. To see the task's runs there, run the task under your own account, or point the task's `--db` at the database in your profile, e.g. `--db C:\Users\<you>\AppData\Local\Zutritt\zutritt.db` (the task's account then needs write access to that folder). Runs in any other database can be listed and reported with `liste --db …` and `bericht <id> --db …`. See [Data & privacy](data-and-privacy.md) before choosing a shared location.
-- **The report file.** A fixed name such as `Zutritt.pdf` is overwritten every week. Run a small `.cmd` file that builds a dated name if you want to keep every report – the database keeps every run anyway, and `bericht <id>` can recreate any report later.
+- **The report file.** A fixed name such as `Zutritt.pdf` is overwritten every week. Run a small `.cmd` file that builds a dated name if you want to keep every report – the database keeps every run unless you delete it, and `bericht <id>` can recreate the report of any stored run later.
+- **How long to keep runs.** Every run contains names and access rights of your staff, and without a limit they pile up. `--behalten N` keeps the newest `N` runs of these targets, for example a year of weekly runs:
+
+  ```bat
+  schtasks /create /tn "Zutritt Wochenbericht" /sc weekly /d MO /st 06:00 /tr ^
+    "\"C:\Program Files\Zutritt\Zutritt.exe\" scan \\FS01 --vergleich --bericht D:\Berichte\Zutritt.pdf --behalten 52"
+  ```
+
+  It counts runs, not days: with a time limit to meet, choose `N` by how often the task runs, and note that a week without a successful run keeps the older ones longer. When you change the targets of the task, the runs of the old targets stay; delete them with `loeschen`.
 
 ## Logs and encoding
 

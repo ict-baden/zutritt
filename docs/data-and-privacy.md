@@ -58,9 +58,11 @@ The demo (`--demo`) uses a separate temporary database that is deleted when the 
 
 ## Deleting runs
 
-There is no automatic retention: runs accumulate until you delete them.
+By default nothing is deleted automatically: runs accumulate until you delete them or a scheduled scan is told how many to keep.
 
 - **App:** *Übersicht* › *Letzte Läufe* › select a run › <kbd>Del</kbd> or *Lauf löschen*. The run and everything belonging to it is removed, and the database file shrinks accordingly.
+- **Command line:** `Zutritt.exe loeschen <id> [<id> …]` deletes runs without asking, with `--db` also in the database of another account ([Command line › loeschen](command-line.md#loeschen)).
+- **Automatically:** `scan … --behalten N` keeps the newest `N` runs of the same targets and deletes the older ones after every scan ([Command line › scan](command-line.md#scan)). It is off unless the task asks for it, and deletes nothing after a scan that ends with exit code 3.
 - **Everything:** close Zutritt and delete `%LocalAppData%\Zutritt` (database and log).
 
 **Deleted means gone from the database.** Zutritt overwrites the content of the run, writes the database file anew without it and empties the write-ahead log (`zutritt.db-wal`), so that names and paths of the run can no longer be found in these files. For a large history this takes a moment and temporarily needs free disk space of up to twice the size of the database. This also removes what version 1.0.0 and older left in the file when they deleted runs – the next time you delete any run.

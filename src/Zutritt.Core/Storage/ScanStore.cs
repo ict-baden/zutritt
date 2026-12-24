@@ -160,11 +160,61 @@ public sealed class ScanStore : IDisposable
     /// -wal-Datei. Dafür wird die Datei neu geschrieben, das dauert bei einer großen Datenbank einen Moment. Unbekannte
     /// Nummern werden ignoriert.
     /// </summary>
-    public void Delete(long id) => Run(Texts.Format(Strings.Store_DeleteFailed, id), ErrorCodes.DatabaseDelete, () =>
+    public void Delete(long id) => Delete([id]);
+
+    /// <summary>
+    /// Löscht mehrere Läufe wie <see cref="Delete(long)"/>, aber alle oder keinen, und schreibt die Datei nur einmal neu.
+    /// </summary>
+    public void Delete(IReadOnlyCollection<long> ids)
     {
-        int deleted;
+        ArgumentNullException.ThrowIfNull(ids);
+        var action = Texts.Format(ids.Count == 1 ? Strings.Store_DeleteFailed : Strings.Store_DeleteManyFailed, string.Join(", ", ids));
+        Run(action, ErrorCodes.DatabaseDelete, () => DeleteRuns(_ => ids));
+    }
+
+    /// <summary>
+    /// Behält von den Läufen mit denselben Zielen wie <paramref name="scan"/> die neuesten <paramref name="keep"/> und löscht die
+    /// älteren wie <see cref="Delete(long)"/>. Dieselben Ziele heißt dasselbe wie bei <see cref="FindPrevious"/>, die
+    /// Einstellungen spielen keine Rolle. <paramref name="scan"/> selbst zählt mit und bleibt immer stehen, ebenso alles, was
+    /// später begonnen hat. Läufe, die gar nichts prüfen konnten (Server aus), zählen nicht mit: Sonst verdrängten ein paar
+    /// Ausfälle hintereinander den letzten brauchbaren Stand.
+    /// </summary>
+    /// <returns>Zahl der gelöschten und der übrigen Läufe mit diesen Zielen.</returns>
+    public (int Deleted, int Kept) Prune(ScanResult scan, int keep)
+    {
+        ArgumentNullException.ThrowIfNull(scan);
+        ArgumentOutOfRangeException.ThrowIfLessThan(keep, 1);
+        if (scan.Id <= 0) throw new ArgumentException("Der Lauf ist nicht gespeichert.", nameof(scan));
+        var targets = scan.Request?.Targets;
+        var machine = TargetSet.DependsOnMachine(targets) ? scan.Machine ?? "" : null;
+        int total = 0;
+        int deleted = Run(Strings.Store_PruneFailed, ErrorCodes.DatabaseDelete, () => DeleteRuns(tx =>
+        {
+            var runs = ScanReader.SameTargets(_db, tx, TargetSet.Key(targets), TargetSet.LegacyKeys(targets), machine);
+            total = runs.Count;
+            var old = new List<long>();
+            int kept = 0;
+            foreach (var run in runs)
+            {
+                bool isNew = run.Id == scan.Id;
+                if (kept >= keep && !isNew && run.StartedUtc <= scan.StartedAt.UtcTicks) old.Add(run.Id);
+                else if (isNew || run.Checked) kept++;
+            }
+            return old;
+        }));
+        return (deleted, total - deleted);
+    }
+
+    /// <summary>
+    /// Löscht in einer Transaktion, was <paramref name="choose"/> darin auswählt, und räumt danach einmal auf. Gibt die Zahl der
+    /// wirklich gelöschten Läufe zurück.
+    /// </summary>
+    private int DeleteRuns(Func<SqliteTransaction, IReadOnlyCollection<long>> choose)
+    {
+        int deleted = 0;
         using (var tx = _db.BeginTransaction())
         {
+            var ids = choose(tx);
             using var cmd = _db.CreateCommand();
             cmd.Transaction = tx;
             // Kinder zuerst und ausdrücklich: schneller als die Kaskade Zeile für Zeile
@@ -179,14 +229,18 @@ public sealed class ScanStore : IDisposable
                 DELETE FROM error WHERE scan_id = $id;
                 DELETE FROM scan WHERE id = $id;
                 """;
-            cmd.Parameters.AddWithValue("$id", id);
-            deleted = cmd.ExecuteNonQuery();
+            var parameter = cmd.Parameters.Add("$id", SqliteType.Integer);
+            foreach (var id in ids)
+            {
+                parameter.Value = id;
+                if (cmd.ExecuteNonQuery() > 0) deleted++;
+            }
             tx.Commit();
         }
 
         if (deleted > 0) RemoveTraces();
-        return true;
-    });
+        return deleted;
+    }
 
     /// <summary>
     /// Räumt nach dem Löschen die Reste aus der Datei. Gelöscht und überschrieben (secure_delete, siehe

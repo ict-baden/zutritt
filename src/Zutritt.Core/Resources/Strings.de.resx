@@ -216,6 +216,9 @@
   <data name="Cli_DemoAlone" xml:space="preserve">
     <value>„--demo“ steht allein: Zutritt.exe --demo</value>
   </data>
+  <data name="Cli_DeleteUnknown" xml:space="preserve">
+    <value>Es wurde nichts gelöscht. Unbekannte Id: {0}. „Zutritt.exe liste“ zeigt die gespeicherten Läufe.</value>
+  </data>
   <data name="Cli_ErrorLine" xml:space="preserve">
     <value>Fehler {1}: {0}</value>
   </data>
@@ -239,6 +242,7 @@ Aufruf:
   Zutritt.exe scan &lt;ziel&gt; [&lt;ziel&gt; …] [Optionen]
   Zutritt.exe liste [--db &lt;pfad&gt;]
   Zutritt.exe bericht &lt;id&gt; --bericht &lt;datei&gt; [--vergleich] [--db &lt;pfad&gt;]
+  Zutritt.exe loeschen &lt;id&gt; [&lt;id&gt; …] [--db &lt;pfad&gt;]
   Zutritt.exe --demo                  Oberfläche mit eingebauten Demo-Daten
   Zutritt.exe --screenshots &lt;ordner&gt; [--theme hell|dunkel|beide]
   Zutritt.exe --hilfe
@@ -262,14 +266,16 @@ Optionen für „scan“:
   --bericht &lt;datei&gt;        Bericht schreiben, .xlsx oder .pdf (mehrfach möglich)
   --vergleich              Änderungen seit dem letzten Lauf mit denselben Zielen
                            ermitteln und in die Berichte aufnehmen
+  --behalten N             danach nur die neuesten N Läufe mit denselben Zielen behalten und
+                           ältere endgültig löschen (Standard: alle behalten)
   --db &lt;pfad&gt;              andere Datenbank (Standard: %LocalAppData%\Zutritt\zutritt.db,
                            also pro Benutzer)
 
 „liste“ zeigt die gespeicherten Läufe mit ihrer Id, „bericht“ schreibt für einen davon
-nachträglich Berichte.
+nachträglich Berichte, „loeschen“ entfernt Läufe endgültig und ohne Rückfrage.
 
-Englische Schreibweisen gehen ebenso: list, report, --help, --licenses, --files, --depth,
---deep-from, --no-groups, --include-admin-shares, --report, --compare.
+Englische Schreibweisen gehen ebenso: list, report, delete, --help, --licenses, --files,
+--depth, --deep-from, --no-groups, --include-admin-shares, --report, --compare, --keep.
 Sprache der Ausgabe: wie Windows, sonst mit der Umgebungsvariable ZUTRITT_LANGUAGE
 (en, de, es, fr, zh-Hans) oder auf der Seite Info der Oberfläche.
 
@@ -400,6 +406,15 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Cli_ProblemReport" xml:space="preserve">
     <value>mindestens ein Bericht ließ sich nicht schreiben</value>
   </data>
+  <data name="Cli_PrunedMany" xml:space="preserve">
+    <value>{0} ältere Läufe mit denselben Zielen gelöscht, {1} behalten.</value>
+  </data>
+  <data name="Cli_PrunedOne" xml:space="preserve">
+    <value>{0} älterer Lauf mit denselben Zielen gelöscht, {1} behalten.</value>
+  </data>
+  <data name="Cli_PruneSkipped" xml:space="preserve">
+    <value>Ältere Läufe wurden nicht gelöscht, weil dieser Lauf mit Exitcode 3 endet.</value>
+  </data>
   <data name="Cli_Progress" xml:space="preserve">
     <value>{0}: {1} Ordner, {2} mit eigenen Rechten, {3} Fehler</value>
   </data>
@@ -411,6 +426,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Cli_ReportWritten" xml:space="preserve">
     <value>Bericht geschrieben: {0}</value>
+  </data>
+  <data name="Cli_RunDeleted" xml:space="preserve">
+    <value>Lauf {0} vom {1} gelöscht.</value>
   </data>
   <data name="Cli_RunSaved" xml:space="preserve">
     <value>Lauf {0} gespeichert in {1}</value>
@@ -441,6 +459,9 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Cli_UnreachableTargets" xml:space="preserve">
     <value>Achtung: {0} von {1} Zielen bzw. Freigaben konnten nicht geprüft werden – das Ergebnis ist unvollständig.</value>
+  </data>
+  <data name="Cli_UsageDelete" xml:space="preserve">
+    <value>Aufruf: Zutritt.exe loeschen &lt;id&gt; [&lt;id&gt; …] [--db &lt;pfad&gt;] – die Id zeigt „Zutritt.exe liste“.</value>
   </data>
   <data name="Cli_UsageReport" xml:space="preserve">
     <value>Aufruf: Zutritt.exe bericht &lt;id&gt; --bericht &lt;datei.xlsx|datei.pdf&gt; [--vergleich] [--db &lt;pfad&gt;] – die Id zeigt „Zutritt.exe liste“.</value>
@@ -2944,6 +2965,12 @@ Berichte, die schon gespeichert sind, bleiben erhalten.</value>
   </data>
   <data name="Store_DeleteFailed" xml:space="preserve">
     <value>Lauf {0} konnte nicht gelöscht werden.</value>
+  </data>
+  <data name="Store_DeleteManyFailed" xml:space="preserve">
+    <value>Die Läufe {0} konnten nicht gelöscht werden.</value>
+  </data>
+  <data name="Store_PruneFailed" xml:space="preserve">
+    <value>Die älteren Läufe konnten nicht gelöscht werden.</value>
   </data>
   <data name="Store_DiskFull" xml:space="preserve">
     <value>Der Datenträger ist voll.</value>

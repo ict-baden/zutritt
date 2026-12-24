@@ -5,7 +5,7 @@ using Zutritt.Core.Localization;
 namespace Zutritt;
 
 /// <summary>
-/// Einstieg. Mit Befehl (scan, liste, bericht, --hilfe, --version, --info, --lizenzen) läuft Zutritt als
+/// Einstieg. Mit Befehl (scan, liste, bericht, loeschen, --hilfe, --version, --info, --lizenzen) läuft Zutritt als
 /// Befehlszeilenprogramm ganz ohne WPF, sonst startet die Oberfläche – normal, mit Demo-Daten oder zum Erzeugen der Screenshots.
 /// </summary>
 internal static class Program

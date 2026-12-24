@@ -353,6 +353,32 @@ public sealed class ScanStoreFileTests
         Assert.True(Occurrences(db, "BleibtDavor") > 0);
     }
 
+    [Fact]
+    public void Mehrere_geloeschte_und_aufgeraeumte_Laeufe_stehen_nicht_mehr_in_Datei_und_WAL()
+    {
+        using var db = new TestDb();
+        ScanResult MarkedAt(string text, int day)
+        {
+            var scan = Marked(text);
+            scan.StartedAt = scan.StartedAt.AddDays(day);
+            scan.Request = scan.Request with { Targets = [@"\\FS01\Labor"] };  // Marked hat je Text ein eigenes Ziel
+            return scan;
+        }
+        var runs = new[] { MarkedAt("WegEins", 1), MarkedAt("WegZwei", 2), MarkedAt("BleibtDavor", 3), MarkedAt("BleibtNeu", 4) };
+        using var store = db.Open();
+        var single = Marked("WegEinzeln");
+        store.Save(single);
+        foreach (var scan in runs) store.Save(scan);
+        Assert.All(new[] { "WegEins", "WegZwei", "WegEinzeln" }, text => Assert.True(Occurrences(db, text) > 0, text));
+
+        Assert.Equal((2, 2), store.Prune(runs[3], keep: 2));
+        Assert.Equal((0, 0), (Occurrences(db, "WegEins"), Occurrences(db, "WegZwei")));
+        store.Delete([single.Id]);
+        Assert.Equal(0, Occurrences(db, "WegEinzeln"));
+        DeepAssert.Equal(runs[2], store.Load(runs[2].Id));
+        DeepAssert.Equal(runs[3], store.Load(runs[3].Id));
+    }
+
     /// <summary>Bis 1.0.0 blieb der Inhalt gelöschter Läufe in der Datei stehen; das nächste Löschen räumt ihn mit weg.</summary>
     [Fact]
     public void Reste_frueherer_Loeschungen_verschwinden_beim_naechsten_Loeschen()
