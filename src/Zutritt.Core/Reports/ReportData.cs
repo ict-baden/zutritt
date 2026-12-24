@@ -152,10 +152,12 @@ internal sealed record ReportNote(NoteKind Kind, string Text);
 internal sealed record ComparisonData
 {
     public DateTimeOffset OlderStartedAt { get; init; }
-    /// <summary>Hinweis, dass die Läufe einen anderen Umfang hatten und nur der gemeinsame verglichen ist; sonst leer.</summary>
-    public string ScopeNote { get; init; } = "";
+    /// <summary>Was der Vergleich nicht sagen kann: anderer Umfang, im neueren Lauf nicht Prüfbares … (siehe <see cref="Analysis.ComparisonNotes"/>).</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
     public int NewFindings { get; init; }
     public int ResolvedFindings { get; init; }
+    public int UncheckedFindings { get; init; }
+    public int UncheckedFolders { get; init; }
     public int MoreAccess { get; init; }
     public int LessAccess { get; init; }
     public int AceChanges { get; init; }
@@ -205,6 +207,8 @@ internal static class ChangeText
     public static string New => Strings.Change_New;
     public static string Resolved => Strings.Change_Resolved;
     public static string Joined => Strings.Change_Joined;
+    /// <summary>Im älteren Lauf vorhanden, im neueren nicht prüfbar – weder behoben noch entfallen.</summary>
+    public static string NotChecked => Strings.Change_NotChecked;
     public static string FolderAdded => Strings.Change_FolderAdded;
     public static string FolderRemoved => Strings.Change_FolderRemoved;
     public static string MoreAccess => Strings.Change_MoreAccess;

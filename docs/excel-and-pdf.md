@@ -45,7 +45,7 @@ Details that help when filtering:
 - *Gilt für* uses the wording of the Windows dialog *Erweiterte Sicherheitseinstellungen* – *Nur diesen Ordner*, *Diesen Ordner, Unterordner und Dateien*, *Nur Dateien* …, with *(nur eine Ebene)* for “this level only”. *Rechte-Maske* gives the raw mask, e.g. `0x001301BF`.
 - *Über Gruppen* shows the chain from the person to the entry, e.g. *QC-Team → Labor-Alle*, or *direkt*. *Über Freigabe* is *–* when the folder is not reached through a share or the share permissions could not be read.
 - On *Gruppen*, *Mitglieder gesamt (Personen)* counts people through nested groups; *Vollständig = Nein* and the *Hinweis* say when members could not be read, or when the group contains *Jeder* or *Authentifizierte Benutzer* and thus practically all users.
-- On *Änderungen*, the areas (*Bereich*) are *Befund*, *Berechtigung* (ACL entry), *Mitgliedschaft*, *Ordner* and *Zugriff* (access of a person: *Mehr Zugriff* / *Weniger Zugriff*). If an entry changed only in detail, *Vorher* and *Nachher* show the mask as well.
+- On *Änderungen*, the areas (*Bereich*) are *Befund*, *Berechtigung* (ACL entry), *Mitgliedschaft*, *Ordner* and *Zugriff* (access of a person: *Mehr Zugriff* / *Weniger Zugriff*). If an entry changed only in detail, *Vorher* and *Nachher* show the mask as well. *Nicht geprüft* in *Änderung* marks findings and folders of the older run that the newer one could not check – they are neither resolved nor gone ([details](how-it-works.md#comparison)).
 
 ## PDF
 

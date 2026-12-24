@@ -454,7 +454,7 @@ internal static class CommandLine
             Console.WriteLine();
             Console.WriteLine(Texts.Format(Strings.Cli_SinceRun, Labels.Date(comparison.Older.StartedAt), comparison.NewFindings.Count,
                 comparison.ResolvedFindings.Count, comparison.AccessChanges.Count, comparison.AceChanges.Count, comparison.MembershipChanges.Count));
-            if (comparison.ScopeDiffers) Console.WriteLine(Texts.Format(Strings.Cli_Attention, ScanScope.Describe(comparison)));
+            foreach (var note in ComparisonNotes.Of(comparison)) Console.WriteLine(Texts.Format(Strings.Cli_Attention, note));
         }
     }
 

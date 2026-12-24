@@ -180,6 +180,9 @@
   <data name="Change_New" xml:space="preserve">
     <value>新增</value>
   </data>
+  <data name="Change_NotChecked" xml:space="preserve">
+    <value>未检查</value>
+  </data>
   <data name="Change_Removed" xml:space="preserve">
     <value>已删除</value>
   </data>
@@ -458,6 +461,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Cmp_Failed" xml:space="preserve">
     <value>比较失败</value>
   </data>
+  <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
+    <value>有 {0} 个组的成员只在其中一次扫描中可读——通过这些组获得的权限未作比较。</value>
+  </data>
+  <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
+    <value>有 {0} 个组的成员只在其中一次扫描中可读——通过该组获得的权限未作比较。</value>
+  </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value>（继承）</value>
   </data>
@@ -515,6 +524,12 @@ Zutritt 只读取——不会更改任何权限或文件。
   <data name="Cmp_NoSameTargets" xml:space="preserve">
     <value>没有目标相同的更早扫描。请在上方选择要比较的扫描。</value>
   </data>
+  <data name="Cmp_NotCheckedBeforeMany" xml:space="preserve">
+    <value>有 {0} 个新发现项位于较早扫描无法检查的位置——它们可能之前就已存在。</value>
+  </data>
+  <data name="Cmp_NotCheckedBeforeOne" xml:space="preserve">
+    <value>有 {0} 个新发现项位于较早扫描无法检查的位置——它可能之前就已存在。</value>
+  </data>
   <data name="Cmp_OneDayBefore" xml:space="preserve">
     <value>1 天前</value>
   </data>
@@ -535,6 +550,15 @@ Zutritt 只读取——不会更改任何权限或文件。
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>同一天</value>
+  </data>
+  <data name="Cmp_Unchecked" xml:space="preserve">
+    <value>无法比较：较早扫描中的{0}。较新的扫描无法在那里进行检查（目标、文件夹、共享或账户不可读，或不在其目标之内）。这并不表示它们已解决或已消失。</value>
+  </data>
+  <data name="Cmp_UncheckedFindings" xml:space="preserve">
+    <value>未重新检查的发现项</value>
+  </data>
+  <data name="Cmp_UncheckedFolders" xml:space="preserve">
+    <value>未重新检查的文件夹</value>
   </data>
   <data name="Col_Account" xml:space="preserve">
     <value>账户</value>

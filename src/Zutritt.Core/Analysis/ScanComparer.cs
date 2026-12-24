@@ -15,11 +15,15 @@ public static class ScanComparer
     /// Vererbung, Weitergabe); gleicher Schlüssel mit anderen Rechten = geändert. Ordner ohne gelesene Rechte werden
     /// nicht verglichen (das zeigen die Befunde ZT09).</item>
     /// <item>Befunde über <see cref="Finding.Key"/> – verglichen werden die in den Läufen gespeicherten Befunde.</item>
+    /// <item>„Behoben“ und „entfallen“ nur, wo der neuere Lauf nachsehen konnte (<see cref="ScanReach"/>). Alles andere steht in
+    /// <see cref="ComparisonResult.UncheckedFindings"/> und <see cref="ComparisonResult.UncheckedFolders"/>. Neue Befunde bleiben
+    /// neu, auch wo der ältere Lauf nichts prüfen konnte – lieber einen zu viel zeigen; ihre Zahl steht dabei.</item>
     /// <item>Effektive Rechte: für alle Benutzer beider Läufe auf allen gespeicherten Ordnern. Ist ein Ordner nur in
     /// einem Lauf gespeichert (z. B. weil seine Vererbung neu unterbrochen wurde), gilt im anderen Lauf, was er vom
     /// nächsthöheren gespeicherten Ordner erbt – sonst sähe jede neue Ausnahme so aus, als hätten alle Personen
     /// dort gerade erst Zugriff bekommen. Hat einer der Läufe keine Gruppen aufgelöst, werden die effektiven Rechte
-    /// auf beiden Seiten ohne Gruppenmitgliedschaften verglichen (direkte Einträge, Jeder, Authentifizierte Benutzer).</item>
+    /// auf beiden Seiten ohne Gruppenmitgliedschaften verglichen (direkte Einträge, Jeder, Authentifizierte Benutzer).
+    /// Ebenso zählt eine einzelne Gruppe nicht, deren Mitglieder in einem der Läufe nicht lesbar waren.</item>
     /// <item>Mitgliedschaften nur für Gruppen, deren Mitglieder in beiden Läufen bekannt sind.</item>
     /// <item>Haben die Läufe einen anderen Umfang (Dateien, Tiefe, administrative Freigaben, Gruppen, Ebene für ZT06), wird nur
     /// der gemeinsame Umfang verglichen (<see cref="ScanScope.Restrict"/>); <see cref="ComparisonResult.ScopeDifferences"/>
@@ -39,8 +43,11 @@ public static class ScanComparer
         var oldFolders = IndexFolders(older);
         var newFolders = IndexFolders(newer);
 
-        CompareFolders(oldFolders, newFolders, result);
-        CompareFindings(older, newer, result);
+        var oldReach = new ScanReach(older, oldFolders, newer, newFolders);
+        var newReach = new ScanReach(newer, newFolders, older, oldFolders);
+
+        CompareFolders(oldFolders, newFolders, newReach, result);
+        CompareFindings(older, newer, oldReach, newReach, result);
         CompareAccess(older, newer, oldFolders, newFolders, result);
         CompareMemberships(older, newer, result);
         return result;
@@ -55,17 +62,14 @@ public static class ScanComparer
 
     // ---------- Ordner und Einträge ----------
 
-    private static void CompareFolders(Dictionary<string, FolderNode> older, Dictionary<string, FolderNode> newer, ComparisonResult result)
+    private static void CompareFolders(Dictionary<string, FolderNode> older, Dictionary<string, FolderNode> newer, ScanReach newReach, ComparisonResult result)
     {
         foreach (var (path, node) in older.OrderBy(kv => kv.Key, PathOrder.Instance))
         {
-            if (!newer.TryGetValue(path, out var other))
-            {
-                if (node.PermissionsRead) result.FoldersRemoved.Add(node.Path);
-                continue;
-            }
-            if (!node.PermissionsRead || !other.PermissionsRead) continue;
-            CompareAces(node, other, result.AceChanges);
+            if (!node.PermissionsRead) continue;
+            if (!newReach.Covers(path)) result.UncheckedFolders.Add(node.Path);
+            else if (newer.TryGetValue(path, out var other)) CompareAces(node, other, result.AceChanges);
+            else result.FoldersRemoved.Add(node.Path);
         }
         foreach (var (path, node) in newer.OrderBy(kv => kv.Key, PathOrder.Instance))
             if (!older.ContainsKey(path) && node.PermissionsRead) result.FoldersAdded.Add(node.Path);
@@ -113,7 +117,7 @@ public static class ScanComparer
 
     // ---------- Befunde ----------
 
-    private static void CompareFindings(ScanResult older, ScanResult newer, ComparisonResult result)
+    private static void CompareFindings(ScanResult older, ScanResult newer, ScanReach oldReach, ScanReach newReach, ComparisonResult result)
     {
         var oldKeys = older.Findings.Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
         var newKeys = newer.Findings.Select(f => f.Key).ToHashSet(StringComparer.Ordinal);
@@ -122,7 +126,8 @@ public static class ScanComparer
             if (!oldKeys.Contains(f.Key) && seen.Add(f.Key)) result.NewFindings.Add(f);
         seen.Clear();
         foreach (var f in older.Findings)
-            if (!newKeys.Contains(f.Key) && seen.Add(f.Key)) result.ResolvedFindings.Add(f);
+            if (!newKeys.Contains(f.Key) && seen.Add(f.Key)) (newReach.Covers(f) ? result.ResolvedFindings : result.UncheckedFindings).Add(f);
+        result.NewFindingsNotCheckedBefore = result.NewFindings.Count(f => !oldReach.Covers(f));
     }
 
     // ---------- Effektive Rechte ----------
@@ -133,8 +138,11 @@ public static class ScanComparer
         // Hat ein Lauf keine Gruppen aufgelöst, fehlen dort alle Mitgliedschaften. Dann zählen auf beiden Seiten nur
         // direkte Einträge, Jeder und Authentifizierte Benutzer – sonst sähe jedes Gruppenrecht neu vergeben aus.
         bool membership = older.Request.ResolveGroups && newer.Request.ResolveGroups;
-        var oldCtx = new AccessContext(older, membership);
-        var newCtx = new AccessContext(newer, membership);
+        // Dasselbe im Kleinen: Waren die Mitglieder einer Gruppe in einem Lauf nicht lesbar, zählt sie auf keiner Seite
+        var unreadable = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.MembersUnknown)
+            .Select(p => p.Sid).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var oldCtx = new AccessContext(older, membership, unreadable);
+        var newCtx = new AccessContext(newer, membership, unreadable);
 
         var people = older.Principals.Values.Concat(newer.Principals.Values)
             .Where(p => p.Kind == PrincipalKind.Benutzer)
@@ -305,8 +313,9 @@ public static class ScanComparer
         foreach (var oldGroup in older.Principals.Values.OrderBy(p => p.Label, StringComparer.OrdinalIgnoreCase))
         {
             if (!newer.Principals.TryGetValue(oldGroup.Sid, out var newGroup)) continue;
-            if (oldGroup.MembersUnknown || newGroup.MembersUnknown) continue;
             if (!IsGroup(oldGroup) || !IsGroup(newGroup)) continue;
+            if (oldGroup.MembersUnknown != newGroup.MembersUnknown) result.GroupsNotCompared.Add(newGroup.Sid);
+            if (oldGroup.MembersUnknown || newGroup.MembersUnknown) continue;
 
             var before = new HashSet<string>(oldGroup.Members, StringComparer.OrdinalIgnoreCase);
             var after = new HashSet<string>(newGroup.Members, StringComparer.OrdinalIgnoreCase);

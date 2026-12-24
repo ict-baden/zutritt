@@ -156,13 +156,23 @@ A comparison takes an older and a newer run. By default the older one is the **n
 
 | Compared | How |
 |---|---|
-| Findings | by key (rule, path, account): *Neu* (new) and *Behoben* (resolved) |
+| Findings | by key (rule, path, account): *Neu* (new), *Behoben* (resolved) and, if the newer run could not check, *Nicht geprüft* (not checked) |
 | ACL entries | per folder path; entries matched by account, allow/deny, inherited/explicit and inheritance flags; same key with other rights = *Geändert* (changed) |
-| Folders | newly stored or no longer stored – *Eigene Rechte neu* / *Eigene Rechte entfallen* in the app, *Neu mit eigenen Rechten* / *Keine eigenen Rechte mehr* in the reports |
+| Folders | newly stored or no longer stored – *Eigene Rechte neu* / *Eigene Rechte entfallen* in the app, *Neu mit eigenen Rechten* / *Keine eigenen Rechte mehr* in the reports; *Nicht geprüft* if the newer run could not check |
 | Group memberships | members added (*Hinzugekommen* in the app, *Aufgenommen* in the reports) or removed (*Entfernt*), only for groups whose members are known in both runs |
 | Access of people | for every user account of both runs on every stored, readable path of either run: the effective right before and after – *mehr Rechte* / *weniger Rechte* in the app, *Mehr Zugriff* / *Weniger Zugriff* in the reports |
 
-If a folder is stored in only one of the runs – say its inheritance was broken in the meantime – the other side uses what it inherits from its nearest stored folder; otherwise every new exception would look as if all people had just gained access there. Unreadable folders are not compared. If either run was made without group resolution, both sides are compared without memberships, so that group rights do not appear as new.
+If a folder is stored in only one of the runs – say its inheritance was broken in the meantime – the other side uses what it inherits from its nearest stored folder; otherwise every new exception would look as if all people had just gained access there. If either run was made without group resolution, both sides are compared without memberships, so that group rights do not appear as new. The same goes for a single group whose members were unreadable in one of the runs: it counts on neither side, and a note says how many groups that concerns.
+
+**Resolved only where the newer run looked.** A server that is switched off resolves nothing. If something from the older run is missing in the newer one, Zutritt first checks whether the newer run could have found it. If not, it counts neither as resolved nor as gone, but as *Nicht geprüft* (not checked). That is the case when
+
+- the target, the server's list of shares or the folder was not reachable or readable, or a folder above it could not be read,
+- the path lies outside the targets of the newer run (possible if you choose a run with other targets),
+- the share permissions were not readable (findings about a share),
+- the entry or the owner is still there, but the account behind it could not be resolved any more, or the members of the group could not be read (ZT03, ZT04, ZT10, ZT11, ZT12),
+- the parent folder was unreadable, so nothing can be said about inheritance (ZT14).
+
+The *Vergleich* page and the command line give the number; the reports list each finding and folder. The other way round, new findings stay *Neu* even where the older run could not check – better one too many –, with a note on how many may have existed before. A share or folder that is really gone, with nothing unreadable in the way, is resolved as usual.
 
 The calculation groups people whose tokens contain the same relevant SIDs and evaluates each group once, which keeps comparisons of large runs fast.
 

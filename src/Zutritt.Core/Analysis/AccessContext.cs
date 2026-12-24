@@ -79,13 +79,15 @@ internal sealed class AccessContext
     /// false: Gruppenmitgliedschaften aus <see cref="Principal.Members"/> ignorieren. Für den Vergleich mit einem Lauf
     /// ohne Gruppenauflösung – dort fehlen alle Mitgliedschaften, beide Seiten müssen gleich wenig wissen.
     /// </param>
-    public AccessContext(ScanResult scan, bool useMembership = true)
+    /// <param name="ignoredGroups">Gruppen, deren Mitgliedschaft nicht zählt – aus demselben Grund: im anderen Lauf nicht lesbar.</param>
+    public AccessContext(ScanResult scan, bool useMembership = true, IReadOnlySet<string>? ignoredGroups = null)
     {
         Scan = scan;
         if (useMembership)
         {
             foreach (var group in scan.Principals.Values)
             {
+                if (ignoredGroups?.Contains(group.Sid) == true) continue;
                 foreach (var member in group.Members)
                 {
                     if (string.IsNullOrEmpty(member)) continue;

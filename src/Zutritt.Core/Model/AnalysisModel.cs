@@ -41,11 +41,26 @@ public sealed class ComparisonResult
     public List<string> FoldersRemoved { get; } = [];
     public List<Finding> NewFindings { get; } = [];
     public List<Finding> ResolvedFindings { get; } = [];
+    /// <summary>
+    /// Befunde des älteren Laufs, die im neueren fehlen, weil er dort nichts prüfen konnte (Ziel nicht erreichbar, Ordner oder
+    /// Freigabe nicht lesbar, Konto nicht zuzuordnen) – weder behoben noch bestätigt.
+    /// </summary>
+    public List<Finding> UncheckedFindings { get; } = [];
+    /// <summary>Ordner mit eigenen Rechten im älteren Lauf, an denen der neuere aus demselben Grund nicht nachsehen konnte.</summary>
+    public List<string> UncheckedFolders { get; } = [];
+    /// <summary>So viele der <see cref="NewFindings"/> liegen dort, wo der ältere Lauf nichts prüfen konnte – sie können älter sein.</summary>
+    public int NewFindingsNotCheckedBefore { get; set; }
+    /// <summary>
+    /// Gruppen (SIDs), deren Mitglieder nur in einem der Läufe lesbar waren. Rechte über sie sind nicht verglichen: Sonst sähe es
+    /// aus, als hätten alle Mitglieder ihren Zugriff verloren oder gerade bekommen.
+    /// </summary>
+    public List<string> GroupsNotCompared { get; } = [];
     /// <summary>Wer irgendwo mehr bzw. weniger darf als vorher (effektiv, nach Gruppenauflösung).</summary>
     public List<AccessChange> AccessChanges { get; } = [];
     /// <summary>Gruppenmitgliedschaften, die dazugekommen oder weggefallen sind.</summary>
     public List<MembershipChange> MembershipChanges { get; } = [];
 
+    /// <summary>Hat sich etwas geändert? Was nicht verglichen werden konnte, zählt nicht (siehe <see cref="Analysis.ComparisonNotes"/>).</summary>
     public bool HasChanges => AceChanges.Count + FoldersAdded.Count + FoldersRemoved.Count + NewFindings.Count
         + ResolvedFindings.Count + AccessChanges.Count + MembershipChanges.Count > 0;
 }

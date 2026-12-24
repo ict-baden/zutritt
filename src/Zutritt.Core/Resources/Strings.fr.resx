@@ -180,6 +180,9 @@
   <data name="Change_New" xml:space="preserve">
     <value>Nouveau</value>
   </data>
+  <data name="Change_NotChecked" xml:space="preserve">
+    <value>Non vérifié</value>
+  </data>
   <data name="Change_Removed" xml:space="preserve">
     <value>Supprimé</value>
   </data>
@@ -463,6 +466,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Cmp_Failed" xml:space="preserve">
     <value>La comparaison a échoué</value>
   </data>
+  <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
+    <value>Les membres de {0} groupes n’ont pu être lus que dans une des analyses – les droits obtenus par ces groupes ne sont pas comparés.</value>
+  </data>
+  <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
+    <value>Les membres de {0} groupe n’ont pu être lus que dans une des analyses – les droits obtenus par ce groupe ne sont pas comparés.</value>
+  </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (hérité)</value>
   </data>
@@ -520,6 +529,12 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   <data name="Cmp_NoSameTargets" xml:space="preserve">
     <value>Il n’existe pas d’analyse antérieure avec les mêmes cibles. Choisissez ci-dessus une analyse à comparer.</value>
   </data>
+  <data name="Cmp_NotCheckedBeforeMany" xml:space="preserve">
+    <value>{0} nouveaux constats se trouvent là où l’analyse précédente n’a rien pu vérifier – ils ont pu exister auparavant.</value>
+  </data>
+  <data name="Cmp_NotCheckedBeforeOne" xml:space="preserve">
+    <value>{0} nouveau constat se trouve là où l’analyse précédente n’a rien pu vérifier – il a pu exister auparavant.</value>
+  </data>
   <data name="Cmp_OneDayBefore" xml:space="preserve">
     <value>1 jour avant</value>
   </data>
@@ -540,6 +555,15 @@ Zutritt se contente de lire – il ne modifie ni les autorisations ni les fichie
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>le même jour</value>
+  </data>
+  <data name="Cmp_Unchecked" xml:space="preserve">
+    <value>Non comparable : {0} de l’analyse précédente. L’analyse la plus récente n’a rien pu y vérifier (cible, dossier, partage ou compte illisible, ou hors de ses cibles). Cela ne signifie pas qu’ils sont résolus ou supprimés.</value>
+  </data>
+  <data name="Cmp_UncheckedFindings" xml:space="preserve">
+    <value>Constats non revérifiés</value>
+  </data>
+  <data name="Cmp_UncheckedFolders" xml:space="preserve">
+    <value>Dossiers non revérifiés</value>
   </data>
   <data name="Col_Account" xml:space="preserve">
     <value>Compte</value>

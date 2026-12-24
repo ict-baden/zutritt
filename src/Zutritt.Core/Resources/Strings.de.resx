@@ -180,6 +180,9 @@
   <data name="Change_New" xml:space="preserve">
     <value>Neu</value>
   </data>
+  <data name="Change_NotChecked" xml:space="preserve">
+    <value>Nicht geprüft</value>
+  </data>
   <data name="Change_Removed" xml:space="preserve">
     <value>Entfernt</value>
   </data>
@@ -463,6 +466,12 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>Der Vergleich ist fehlgeschlagen</value>
   </data>
+  <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
+    <value>Die Mitglieder von {0} Gruppen waren nur in einem der Läufe lesbar – Rechte über sie sind nicht verglichen.</value>
+  </data>
+  <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
+    <value>Die Mitglieder von {0} Gruppe waren nur in einem der Läufe lesbar – Rechte über sie sind nicht verglichen.</value>
+  </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (geerbt)</value>
   </data>
@@ -520,6 +529,12 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   <data name="Cmp_NoSameTargets" xml:space="preserve">
     <value>Es gibt keinen früheren Lauf mit denselben Zielen. Wählen Sie oben einen Lauf, mit dem verglichen werden soll.</value>
   </data>
+  <data name="Cmp_NotCheckedBeforeMany" xml:space="preserve">
+    <value>{0} neue Befunde liegen dort, wo der ältere Lauf nichts prüfen konnte – sie können schon vorher bestanden haben.</value>
+  </data>
+  <data name="Cmp_NotCheckedBeforeOne" xml:space="preserve">
+    <value>{0} neuer Befund liegt dort, wo der ältere Lauf nichts prüfen konnte – er kann schon vorher bestanden haben.</value>
+  </data>
   <data name="Cmp_OneDayBefore" xml:space="preserve">
     <value>1 Tag vorher</value>
   </data>
@@ -540,6 +555,15 @@ Es wird nur gelesen – an Rechten und Dateien ändert Zutritt nichts.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>am selben Tag</value>
+  </data>
+  <data name="Cmp_Unchecked" xml:space="preserve">
+    <value>Nicht vergleichbar: {0} aus dem älteren Lauf. Der neuere Lauf konnte dort nichts prüfen (Ziel, Ordner, Freigabe oder Konto nicht lesbar oder nicht unter seinen Zielen). Das heißt nicht, dass sie behoben oder entfallen sind.</value>
+  </data>
+  <data name="Cmp_UncheckedFindings" xml:space="preserve">
+    <value>Nicht erneut geprüfte Befunde</value>
+  </data>
+  <data name="Cmp_UncheckedFolders" xml:space="preserve">
+    <value>Nicht erneut geprüfte Ordner</value>
   </data>
   <data name="Col_Account" xml:space="preserve">
     <value>Konto</value>

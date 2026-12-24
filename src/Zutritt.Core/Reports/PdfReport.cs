@@ -356,7 +356,7 @@ public static class PdfReport
             if (data.Comparison is { } c)
             {
                 Heading2(Strings.Pdf_ComparisonHeading);
-                if (c.ScopeNote.Length > 0) Note(NoteKind.Warnung, c.ScopeNote);
+                foreach (var note in c.Notes) Note(NoteKind.Warnung, note);
                 if (!c.HasChanges)
                 {
                     Paragraph(Texts.Format(Strings.Pdf_NoChangesSince, ReportText.DateTime(c.OlderStartedAt)));
@@ -367,10 +367,12 @@ public static class PdfReport
                 KeyValue(table, Strings.Pdf_PreviousRun, ReportText.DateTime(c.OlderStartedAt));
                 KeyValue(table, Strings.Cmp_NewFindings, ReportText.Number(c.NewFindings), warn: c.NewFindings > 0);
                 KeyValue(table, Strings.Cmp_ResolvedFindings, ReportText.Number(c.ResolvedFindings));
+                if (c.UncheckedFindings > 0) KeyValue(table, Strings.Cmp_UncheckedFindings, ReportText.Number(c.UncheckedFindings), warn: true);
                 KeyValue(table, Strings.Cmp_ChangedAces, ReportText.Number(c.AceChanges));
                 KeyValue(table, Strings.Cmp_ChangedMemberships, ReportText.Number(c.MembershipChanges));
                 KeyValue(table, Strings.Pdf_FoldersAddedRemoved,
                     $"{ReportText.Number(c.FoldersAdded)} / {ReportText.Number(c.FoldersRemoved)}");
+                if (c.UncheckedFolders > 0) KeyValue(table, Strings.Cmp_UncheckedFolders, ReportText.Number(c.UncheckedFolders), warn: true);
                 KeyValue(table, Strings.Cmp_MoreAccess, ReportText.Number(c.MoreAccess), warn: c.MoreAccess > 0);
                 KeyValue(table, Strings.Cmp_LessAccess, ReportText.Number(c.LessAccess));
                 KeepStart(table, whole: true);
@@ -680,7 +682,7 @@ public static class PdfReport
         private void Changes(ComparisonData comparison)
         {
             Heading1(Strings.Pdf_SectionChanges);
-            if (comparison.ScopeNote.Length > 0) Note(NoteKind.Warnung, comparison.ScopeNote);
+            foreach (var note in comparison.Notes) Note(NoteKind.Warnung, note);
             if (!comparison.HasChanges)
             {
                 Intro(Texts.Format(Strings.Pdf_ComparedWithRun, ReportText.DateTime(comparison.OlderStartedAt)));

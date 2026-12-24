@@ -71,7 +71,8 @@ These decisions are deliberate:
 - **Deleted or no longer special?** A folder that is no longer stored appears as *Eigene Rechte entfallen* (app) or *Keine eigenen Rechte mehr* (reports) – whether it was deleted or its exception was removed cannot be told apart.
 - **Renamed or moved folders** are matched by path, so they appear as one removed and one new folder.
 - **Different targets.** By default only runs with the same targets are compared. If you choose another run on *Vergleich*, differences may come from the targets – the app warns about that.
-- **Runs without group resolution** are compared without memberships on both sides.
+- **Runs without group resolution** are compared without memberships on both sides, and so is a single group whose members were unreadable in one of the runs.
+- **What the newer run could not check** is neither resolved nor gone, but *Nicht geprüft* ([details](how-it-works.md#comparison)). Two cases remain where the comparison cannot know better: if it is unknown in the newer run whether an account is disabled, [ZT12](rules.md#zt12--disabled-account-has-rights) appears as resolved; and if the permissions of a share were readable in only one of the runs, access is rated with the share there and by NTFS alone in the other, so it appears as changed.
 - **Different options** (files, depth, administrative shares, group resolution, ZT06 level): only the scope both runs covered is compared, with the note *Umfang weicht ab*. A folder exactly at the smaller depth was listed only by the deeper run, so an error while listing its contents can appear as a ZT09 change.
 
 ## Reports

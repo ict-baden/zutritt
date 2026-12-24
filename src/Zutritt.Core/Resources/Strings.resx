@@ -194,6 +194,9 @@
   <data name="Change_New" xml:space="preserve">
     <value>New</value>
   </data>
+  <data name="Change_NotChecked" xml:space="preserve">
+    <value>Not checked</value>
+  </data>
   <data name="Change_Removed" xml:space="preserve">
     <value>Removed</value>
   </data>
@@ -484,6 +487,14 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>The comparison failed</value>
   </data>
+  <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
+    <value>The members of {0} groups could be read in only one of the runs – access through them is not compared.</value>
+    <comment>{0} = number of groups</comment>
+  </data>
+  <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
+    <value>The members of {0} group could be read in only one of the runs – access through it is not compared.</value>
+    <comment>{0} = 1</comment>
+  </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (inherited)</value>
   </data>
@@ -542,6 +553,14 @@ Zutritt only reads – it changes no permissions and no files.
   <data name="Cmp_NoSameTargets" xml:space="preserve">
     <value>There is no earlier run with the same targets. Choose a run above to compare with.</value>
   </data>
+  <data name="Cmp_NotCheckedBeforeMany" xml:space="preserve">
+    <value>{0} new findings are in places the older run could not check – they may have existed before.</value>
+    <comment>{0} = number of findings</comment>
+  </data>
+  <data name="Cmp_NotCheckedBeforeOne" xml:space="preserve">
+    <value>{0} new finding is in a place the older run could not check – it may have existed before.</value>
+    <comment>{0} = 1</comment>
+  </data>
   <data name="Cmp_OneDayBefore" xml:space="preserve">
     <value>1 day before</value>
   </data>
@@ -563,6 +582,16 @@ Zutritt only reads – it changes no permissions and no files.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>on the same day</value>
+  </data>
+  <data name="Cmp_Unchecked" xml:space="preserve">
+    <value>Not comparable: {0} from the older run. The newer run could not check there (target, folder, share or account not readable, or not among its targets). That does not mean they are resolved or gone.</value>
+    <comment>{0} = “5 findings and 3 folders”</comment>
+  </data>
+  <data name="Cmp_UncheckedFindings" xml:space="preserve">
+    <value>Findings not checked again</value>
+  </data>
+  <data name="Cmp_UncheckedFolders" xml:space="preserve">
+    <value>Folders not checked again</value>
   </data>
   <data name="Col_Account" xml:space="preserve">
     <value>Account</value>

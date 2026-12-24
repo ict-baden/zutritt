@@ -53,8 +53,11 @@ public sealed class ScanComparerEquivalenceTests
     private static List<string> BruteForce(ScanResult older, ScanResult newer)
     {
         bool membership = older.Request.ResolveGroups && newer.Request.ResolveGroups;
-        var oldCtx = new AccessContext(older, membership);
-        var newCtx = new AccessContext(newer, membership);
+        // Gruppen, deren Mitglieder ein Lauf nicht kennt, zählen auf beiden Seiten nicht
+        var unreadable = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.MembersUnknown).Select(p => p.Sid)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var oldCtx = new AccessContext(older, membership, unreadable);
+        var newCtx = new AccessContext(newer, membership, unreadable);
         var people = older.Principals.Values.Concat(newer.Principals.Values).Where(p => p.Kind == PrincipalKind.Benutzer)
             .Select(p => p.Sid).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var paths = older.Folders.Concat(newer.Folders).Where(f => f.PermissionsRead)
@@ -68,8 +71,8 @@ public sealed class ScanComparerEquivalenceTests
             if (before is null || after is null) continue;
             foreach (var sid in people)
             {
-                var b = EffectiveAccess.EffectiveLevel(new AccessContext(older, membership), before, sid);
-                var a = EffectiveAccess.EffectiveLevel(new AccessContext(newer, membership), after, sid);
+                var b = EffectiveAccess.EffectiveLevel(new AccessContext(older, membership, unreadable), before, sid);
+                var a = EffectiveAccess.EffectiveLevel(new AccessContext(newer, membership, unreadable), after, sid);
                 if (a != b) changes.Add($"{folder.Path.ToUpperInvariant()}|{sid.ToUpperInvariant()}|{b}|{a}");
             }
         }
@@ -168,7 +171,8 @@ public sealed class ScanComparerEquivalenceTests
         {
             if (p.Kind == PrincipalKind.Benutzer && random.Next(10) == 0) continue; // Konto fehlt im neuen Lauf
             var copy = new Principal { Sid = p.Sid, Name = p.Name, Kind = p.Kind };
-            copy.Members.AddRange(p.Members);
+            copy.MembersUnknown = p.Kind == PrincipalKind.Gruppe && random.Next(8) == 0;
+            if (!copy.MembersUnknown) copy.Members.AddRange(p.Members);
             if (p.Kind == PrincipalKind.Gruppe && random.Next(3) == 0)
             {
                 var someone = Pick(random, Users);

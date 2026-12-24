@@ -264,9 +264,9 @@ public sealed class ScanScopeTests
 
         var data = ReportDataBuilder.Build(newer, comparison);
 
-        Assert.StartsWith("Umfang weicht ab", data.Comparison!.ScopeNote);
+        Assert.StartsWith("Umfang weicht ab", data.Comparison!.Notes[0]);
         Assert.Equal(NoteKind.Warnung, data.Notes[0].Kind);
-        Assert.Equal(data.Comparison.ScopeNote, data.Notes[0].Text);
+        Assert.Equal(data.Comparison.Notes[0], data.Notes[0].Text);
         Assert.Equal(0, data.Comparison.ResolvedFindings);
     }
 }

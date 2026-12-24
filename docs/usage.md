@@ -143,7 +143,7 @@ The table lists stored folders; subfolders without permissions of their own inhe
   <img alt="Vergleich: “Verglichen mit 05.10.2026, 06:00 · \\FS01 · 36 Befunde”, seven days earlier; five tiles for new findings, resolved findings, access changes, ACL changes and memberships; the list of the four new findings." src="assets/screenshots/comparison-light.png" width="900">
 </picture>
 
-*Verglichen mit* (compared with) preselects the previous run with the same targets; you can choose any earlier run instead. If that run had different targets, a warning says that differences may come from that. The tiles select the list below:
+*Verglichen mit* (compared with) preselects the previous run with the same targets; you can choose any earlier run instead. If that run had different targets, a warning says that differences may come from that. A warning also names how many findings and folders of the older run the newer one could not check – they do not count as resolved ([details](how-it-works.md#comparison)); the reports list them as *Nicht geprüft*. The tiles select the list below:
 
 | Tile | Lists |
 |---|---|

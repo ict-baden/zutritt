@@ -58,7 +58,7 @@ Zutritt.exe scan \\FS01 --vergleich --bericht D:\Berichte\Zutritt.pdf --bericht 
     <tr><td><code>--ohne-gruppen</code></td><td>Do not resolve groups down to people</td><td>groups are resolved</td></tr>
     <tr><td><code>--mit-admin-freigaben</code></td><td>Also scan <code>C$</code>, <code>ADMIN$</code> and other shares ending in <code>$</code></td><td>skipped</td></tr>
     <tr><td><code>--bericht &lt;datei&gt;</code></td><td>Write a report: <code>.xlsx</code> (Excel) or <code>.pdf</code>. Can be given several times.</td><td>none</td></tr>
-    <tr><td><code>--vergleich</code></td><td>Compare with the last run <b>with the same targets</b> and include the changes in the reports</td><td>no comparison</td></tr>
+    <tr><td><code>--vergleich</code></td><td>Compare with the last run <b>with the same targets</b> and include the changes in the reports. What this run could not check – a server that is off, an unreadable folder – does not count as resolved; a line starting with <i>Achtung</i> gives the number</td><td>no comparison</td></tr>
     <tr><td><code>--db &lt;pfad&gt;</code></td><td>Use a different database</td><td><code>%LocalAppData%\Zutritt\zutritt.db</code> (per user)</td></tr>
   </tbody>
 </table>

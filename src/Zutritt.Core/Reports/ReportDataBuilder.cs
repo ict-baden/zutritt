@@ -397,8 +397,8 @@ internal static class ReportDataBuilder
             warnings.Add(Texts.Format(Texts.Plural(truncated, Strings.Report_WarnGrantsTruncatedOne, Strings.Report_WarnGrantsTruncatedMany),
                 ReportText.Number(maxGrants), ReportText.Number(truncated)));
 
-        // Vergleich mit anderem Umfang: zuerst, denn er relativiert alle Zahlen der Änderungen
-        if (comparison is { ScopeDiffers: true }) warnings.Insert(0, ScanScope.Describe(comparison));
+        // Was der Vergleich nicht sagen kann: zuerst, denn es relativiert alle Zahlen der Änderungen
+        if (comparison is not null) warnings.InsertRange(0, ComparisonNotes.Of(comparison));
 
         var notes = warnings.Select(w => new ReportNote(NoteKind.Warnung, w)).ToList();
         notes.Add(new ReportNote(NoteKind.Hinweis,
@@ -428,6 +428,8 @@ internal static class ReportDataBuilder
             rows.Add(new ChangeRow(ChangeArea.Finding, ChangeText.New, f.Path, Account(f.Sid), "", Describe(f)));
         foreach (var f in c.ResolvedFindings.OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId).ThenBy(f => f.Path, PathOrder.Instance))
             rows.Add(new ChangeRow(ChangeArea.Finding, ChangeText.Resolved, f.Path, Account(f.Sid), Describe(f), ""));
+        foreach (var f in c.UncheckedFindings.OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId).ThenBy(f => f.Path, PathOrder.Instance))
+            rows.Add(new ChangeRow(ChangeArea.Finding, ChangeText.NotChecked, f.Path, Account(f.Sid), Describe(f), ""));
 
         foreach (var a in c.AceChanges.OrderBy(a => a.Path, PathOrder.Instance).ThenBy(a => names.Name(a.Sid), ReportText.NameOrder))
         {
@@ -448,6 +450,8 @@ internal static class ReportDataBuilder
             rows.Add(new ChangeRow(ChangeArea.Folder, ChangeText.FolderAdded, p, "", "", Strings.Report_OwnPermissions));
         foreach (var p in c.FoldersRemoved.OrderBy(p => p, PathOrder.Instance))
             rows.Add(new ChangeRow(ChangeArea.Folder, ChangeText.FolderRemoved, p, "", Strings.Report_OwnPermissions, ""));
+        foreach (var p in c.UncheckedFolders.OrderBy(p => p, PathOrder.Instance))
+            rows.Add(new ChangeRow(ChangeArea.Folder, ChangeText.NotChecked, p, "", Strings.Report_OwnPermissions, ""));
 
         // Folgen für Personen zuletzt, „Mehr Zugriff“ (das Risiko) vor „Weniger Zugriff“
         foreach (var a in c.AccessChanges.OrderBy(a => a.After > a.Before ? 0 : 1).ThenBy(a => a.Path, PathOrder.Instance)
@@ -458,9 +462,11 @@ internal static class ReportDataBuilder
         return new ComparisonData
         {
             OlderStartedAt = c.Older.StartedAt,
-            ScopeNote = ScanScope.Describe(c),
+            Notes = ComparisonNotes.Of(c),
             NewFindings = c.NewFindings.Count,
             ResolvedFindings = c.ResolvedFindings.Count,
+            UncheckedFindings = c.UncheckedFindings.Count,
+            UncheckedFolders = c.UncheckedFolders.Count,
             MoreAccess = c.AccessChanges.Count(a => a.After > a.Before),
             LessAccess = c.AccessChanges.Count(a => a.After < a.Before),
             AceChanges = c.AceChanges.Count,

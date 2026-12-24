@@ -161,7 +161,7 @@ public partial class ComparisonPage : UserControl, IPage
         var warnings = new List<string>();
         if (!ScanScope.SameTargets(c.Older.Request.Targets, c.Newer.Request.Targets))
             warnings.Add(Texts.Format(Strings.Cmp_OtherTargets, Labels.Targets(c.Older.Request.Targets)));
-        if (c.ScopeDiffers) warnings.Add(ScanScope.Describe(c));
+        warnings.AddRange(ComparisonNotes.Of(c));
         TargetsWarning.Visibility = warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TargetsWarningText.Text = string.Join(Environment.NewLine, warnings);
 

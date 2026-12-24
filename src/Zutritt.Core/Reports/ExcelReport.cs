@@ -144,15 +144,17 @@ public static class ExcelReport
         if (data.Comparison is { } c)
         {
             Section(Texts.Format(Strings.Excel_ComparisonWithRun, ReportText.DateTime(c.OlderStartedAt)));
-            if (c.ScopeNote.Length > 0) Note(NoteKind.Warnung, c.ScopeNote);
+            foreach (var note in c.Notes) Note(NoteKind.Warnung, note);
             if (!c.HasChanges) Pair(Strings.Excel_Result, Strings.Pdf_NoChanges);
             // Reihenfolge wie im Blatt „Änderungen“: Befunde, Ursachen, Folgen für Personen
             Number(Strings.Cmp_NewFindings, c.NewFindings, warn: c.NewFindings > 0);
             Number(Strings.Cmp_ResolvedFindings, c.ResolvedFindings);
+            if (c.UncheckedFindings > 0) Number(Strings.Cmp_UncheckedFindings, c.UncheckedFindings, warn: true);
             Number(Strings.Cmp_ChangedAces, c.AceChanges);
             Number(Strings.Cmp_ChangedMemberships, c.MembershipChanges);
             Number(Strings.Excel_FoldersAdded, c.FoldersAdded);
             Number(Strings.Excel_FoldersRemoved, c.FoldersRemoved);
+            if (c.UncheckedFolders > 0) Number(Strings.Cmp_UncheckedFolders, c.UncheckedFolders, warn: true);
             Number(Strings.Cmp_MoreAccess, c.MoreAccess, warn: c.MoreAccess > 0);
             Number(Strings.Cmp_LessAccess, c.LessAccess);
             row++;

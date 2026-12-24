@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Zutritt.Cli;
+using Zutritt.Core.Analysis;
+using Zutritt.Core.Model;
 using Zutritt.Core.Storage;
 using Zutritt.Tests.Storage;
 using Zutritt.Tests.TestSupport;
@@ -61,6 +63,27 @@ public sealed class CommandLineScanTests : IDisposable
         Assert.Equal(CommandLine.ExitCodeFor(scan), code);
         Assert.Single(store.List());
         Assert.Contains($"Lauf {scan.Id} gespeichert", _stdout.ToString());
+    }
+
+    [Fact]
+    public void Vergleich_mit_nicht_erreichbarem_Ziel_meldet_nichts_als_behoben()
+    {
+        using var db = new TestDb();
+        using var store = db.Open();
+        var older = SampleScan.Create(DateTimeOffset.Now.AddDays(-1));
+        older.Findings.AddRange(FindingRules.Evaluate(older));
+        store.Save(older);
+        // Wie ihn der Scanner liefert, wenn der Server aus ist
+        const string unreachable = "Ziel nicht erreichbar: Netzwerkpfad nicht gefunden";
+        var newer = new ScanResult { StartedAt = DateTimeOffset.Now, FinishedAt = DateTimeOffset.Now, Request = older.Request };
+        newer.Folders.Add(new FolderNode { Path = @"\\FS01\Labor", Error = unreachable });
+        newer.Errors.Add(new ScanError(@"\\FS01\Labor", unreachable));
+        newer.Findings.AddRange(FindingRules.Evaluate(newer));
+
+        CommandLine.FinishScan(store, newer, compare: true, []);
+
+        Assert.Contains("1 neue, 0 behobene Befunde", _stdout.ToString());
+        Assert.Contains($"Achtung: Nicht vergleichbar: {older.Findings.Count} Befunde und 5 Ordner", _stdout.ToString());
     }
 
     [Fact]

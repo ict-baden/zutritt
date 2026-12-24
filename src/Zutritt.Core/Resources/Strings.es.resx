@@ -180,6 +180,9 @@
   <data name="Change_New" xml:space="preserve">
     <value>Nuevo</value>
   </data>
+  <data name="Change_NotChecked" xml:space="preserve">
+    <value>No comprobado</value>
+  </data>
   <data name="Change_Removed" xml:space="preserve">
     <value>Eliminado</value>
   </data>
@@ -463,6 +466,12 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Cmp_Failed" xml:space="preserve">
     <value>La comparación ha fallado</value>
   </data>
+  <data name="Cmp_GroupsNotComparedMany" xml:space="preserve">
+    <value>Los miembros de {0} grupos solo se pudieron leer en uno de los análisis; los permisos a través de ellos no se comparan.</value>
+  </data>
+  <data name="Cmp_GroupsNotComparedOne" xml:space="preserve">
+    <value>Los miembros de {0} grupo solo se pudieron leer en uno de los análisis; los permisos a través de él no se comparan.</value>
+  </data>
   <data name="Cmp_InheritedSuffix" xml:space="preserve">
     <value> (heredado)</value>
   </data>
@@ -520,6 +529,12 @@ Zutritt solo lee: no cambia permisos ni archivos.
   <data name="Cmp_NoSameTargets" xml:space="preserve">
     <value>No hay ningún análisis anterior con los mismos destinos. Elija arriba un análisis con el que comparar.</value>
   </data>
+  <data name="Cmp_NotCheckedBeforeMany" xml:space="preserve">
+    <value>{0} hallazgos nuevos están donde el análisis anterior no pudo comprobar nada; puede que ya existieran antes.</value>
+  </data>
+  <data name="Cmp_NotCheckedBeforeOne" xml:space="preserve">
+    <value>{0} hallazgo nuevo está donde el análisis anterior no pudo comprobar nada; puede que ya existiera antes.</value>
+  </data>
   <data name="Cmp_OneDayBefore" xml:space="preserve">
     <value>1 día antes</value>
   </data>
@@ -540,6 +555,15 @@ Zutritt solo lee: no cambia permisos ni archivos.
   </data>
   <data name="Cmp_SameDay" xml:space="preserve">
     <value>el mismo día</value>
+  </data>
+  <data name="Cmp_Unchecked" xml:space="preserve">
+    <value>No comparable: {0} del análisis anterior. El análisis más reciente no pudo comprobar nada allí (destino, carpeta, recurso compartido o cuenta no legible, o fuera de sus destinos). Eso no significa que estén resueltos o hayan desaparecido.</value>
+  </data>
+  <data name="Cmp_UncheckedFindings" xml:space="preserve">
+    <value>Hallazgos no comprobados de nuevo</value>
+  </data>
+  <data name="Cmp_UncheckedFolders" xml:space="preserve">
+    <value>Carpetas no comprobadas de nuevo</value>
   </data>
   <data name="Col_Account" xml:space="preserve">
     <value>Cuenta</value>
